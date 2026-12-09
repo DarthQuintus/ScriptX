@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+build/
+dist/
+DerivedData/
+xcuserdata/
+hosts/mac/Sources/ScriptXKit/CoreBundle.generated.swift
+.build/

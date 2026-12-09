@@ -1,0 +1,113 @@
+# Plan: Scriptable-kompatible Laufzeit für Mac (später Linux)
+
+Arbeitstitel: **ScriptX** · Ort: `~/Projekte/ScriptX` · Stand: 2026-12-08 · Bauweise **B** (gemeinsamer JS-Kern + dünne Hüllen je System)
+
+## Ziel
+
+Eigene Scripts („Apps“) laufen unverändert auf allen Geräten – ohne App Store und ohne Claude:
+
+| Gerät | Laufzeit |
+|---|---|
+| iPad / iPhone | Scriptable (wie bisher) |
+| Mac | ScriptX – eigene App, lokal mit Xcode gebaut |
+| Linux (später) | ScriptX – Linux-Hülle über demselben Kern |
+
+Gemeinsame Quelle ist der Scriptable-iCloud-Ordner
+`~/Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents`.
+Abnahmetests sind die echten Scripts darin: `Countdown.js`, `Kcal-Widget.js`, `InsiderApp.js` (+ Module),
+`ScriptSCAD Studio.js`, `ScriptSCAD Slicer.js`.
+
+## Grundsätze
+
+1. **Engine überall JavaScriptCore** (wie Scriptable): Mac über JavaScriptCore.framework, Linux über libjavascriptcoregtk, Tests über das in macOS eingebaute `jsc` (optional Bun, z. B. für Linux-CI).
+2. **So viel wie möglich in reinem JS** (`core/`), so wenig wie nötig nativ (`hosts/*`).
+3. **Kern ↔ Host nur über eine versionierte JSON-Schnittstelle** mit synchronen *und* asynchronen Aufrufen. Synchron ist nötig, weil Scriptable-Befehle wie `fm.readString`, `Keychain.get` und `importModule` synchron sind. Keine direkte Bindung des Kerns an Swift-Klassen (`JSExport`).
+4. **Keine Apple-Annahmen im Kern**: Pfade, Schlüsselbund, Widgets und Kurzbefehle sind Host-Fähigkeiten.
+5. **Unterstützt der Host einen Befehl nicht, kommt überall derselbe Fehler**: `UnsupportedError("Location", platform)`. Abstürze oder stille Fehlschläge darf es nicht geben.
+
+## Architektur
+
+```
+┌──────────────── Script des Nutzers (unverändert) ────────────────┐
+│  Scriptable-API: Alert, UITable, ListWidget, FileManager, …      │
+├──────────────── core/  (reines JS, plattformneutral) ────────────┤
+│  runtime: Script-Wrapper (async, top-level await), importModule, │
+│           module.exports, args, config, console                  │
+│  api:     Color, Font, Size/Point/Rect, Data, DateFormatter,     │
+│           Request, FileManager, Keychain, Timer, Device, …       │
+│  models:  Alert-/UITable-/WebView-Modelle → an Host senden       │
+│  widget:  ListWidget/WidgetStack/DrawContext → JSON-Baum         │
+│  render-html: JSON-Baum → HTML (Vorschau + Linux)                │
+├──────────────── host-Schnittstelle v1 (JSON, async) ─────────────┤
+├─ hosts/mac (Swift)  ─┬─ hosts/linux (später) ─┬─ hosts/test (Bun) ┤
+│ SwiftUI, WKWebView,  │ Tauri o. GTK+WebKit,   │ Mock, für CI       │
+│ WidgetKit, App       │ libsecret, libnotify,  │                    │
+│ Intents, Keychain    │ CLI statt Kurzbefehle  │                    │
+└──────────────────────┴────────────────────────┴────────────────────┘
+```
+
+## Host-Schnittstelle v1 (Entwurf)
+
+Maßgeblich ist [docs/host-api.md](docs/host-api.md); die maschinenlesbare Fassung steht in `core/src/host-api.js`, und ein Test prüft, dass beide übereinstimmen.
+
+Aufrufe aus dem Kern: `host.callSync(name, params)` (Dateien, Schlüsselbund, Zwischenablage, Widgets) oder `await host.call(name, params)` (Netz, Dialoge, WebView, Mitteilungen) → JSON-Ergebnis oder Fehler `{code, message}`.
+Ereignisse vom Host an den Kern: `host.on(event, fn)` (z. B. WebView-Nachrichten, Timer).
+
+| Gruppe | Aufrufe |
+|---|---|
+| meta | `host.info` → `{platform, version, capabilities[], locale, darkMode}` |
+| fs | `fs.read`, `fs.write`, `fs.list`, `fs.stat`, `fs.mkdir`, `fs.remove`, `fs.move`, `fs.roots` → `{icloud, local, cache, temp}` |
+| net | `net.request` (Methode, Header, Body base64, Timeout) → `{status, headers, body}` |
+| ui | `ui.alert` (Modell), `ui.table` (Modell + Updates), `ui.quicklook`, `ui.pickFile`, `ui.exportFile`, `ui.share` |
+| web | `web.open`, `web.loadHTML`, `web.loadURL`, `web.evaluate`, `web.close` + Ereignis `web.message` |
+| secret | `secret.get`, `secret.set`, `secret.remove`, `secret.contains` |
+| sys | `sys.clipboardRead/Write`, `sys.openURL`, `sys.notify`, `sys.photoSave` |
+| widget | `widget.publish` (JSON-Baum, Familie, nächster Refresh) |
+
+Binärdaten werden als Base64 übertragen. Ab 1 MB übergibt der Host stattdessen ein Datei-Handle. ScriptSCAD lädt WASM-Dateien, die so groß sind.
+
+## Ordnerstruktur
+
+```
+ScriptX/
+  core/            reines JS (ES-Module, gebündelt zu core.js)
+  core/tests/      Kompatibilitätstests (jsc oder Bun, gegen hosts/test)
+  tools/test.sh    startet alle Tests
+  hosts/test/      Mock-Host
+  hosts/mac/       Xcode-Projekt (App, Widget-Extension, App Intents)
+  hosts/linux/     später
+  cli/             scriptx run|list|new  (Mac zuerst)
+  editor/          CodeMirror-Editor (Web, von allen Hosts genutzt)
+  docs/host-api.md Spezifikation der Host-Schnittstelle
+```
+
+Wiederverwendung: Das Verhalten der Befehle übernehmen wir aus `ScriptSCAD-Mac/host/host.js` und
+`ScriptSCAD-Studio/tests/scriptable-sim.mjs`. Danach ersetzt ScriptX diese beiden.
+
+## Phasen
+
+| # | Inhalt | Meilenstein |
+|---|---|---|
+| 0 ✅ | `docs/host-api.md` v1, Ordnerstruktur, Testlauf mit `jsc`, Mock-Host, Bridge, Script-Wrapper, `console` | Tests laufen grün auf dem Mock-Host |
+| 1 ✅ | Kern-Runtime (Wrapper, `importModule`, `args`, `config`, `console`, Platzhalter für fehlende APIs) + Mac-Hülle (SwiftPM: App, CLI `scriptx`, Tests): Script-Liste aus iCloud mit Icon/Farbe aus dem Script-Kopf, Starten, Konsole | `examples/Hallo ScriptX.js` läuft vollständig; die echten Scripts starten und melden die erste fehlende API mit Phase |
+| 2 | Grundbefehle: `FileManager`, `Data`, `Request`, `Keychain`, `Device`, `Timer`, `Script`, `DateFormatter`, `Color`, `Font` | `InsiderApp` läuft |
+| 3 | Fenster und Dialoge: `Alert`, `UITable`, `WebView`, `QuickLook`, `DocumentPicker`, `ShareSheet`, `Pasteboard`, `Safari`, `Photos` | ScriptSCAD Studio und Slicer laufen unverändert |
+| 4 | Widgets: JSON-Baum, HTML-Renderer (Vorschau), SwiftUI-Renderer + WidgetKit-Extension (dafür Wechsel von SwiftPM zu einem Xcode-Projekt) | `Countdown.js` und `Kcal-Widget` erscheinen auf dem Mac-Schreibtisch |
+| 5 | Anbindung: App Intents („Script ausführen“, Ein- und Ausgabe), URL-Schema `scriptx://run?scriptName=`, Mitteilungen, Menüleiste, Tastenkürzel, Start bei Anmeldung, CLI | Kurzbefehl auf dem Mac ruft ein Script auf |
+| 6 | Editor: CodeMirror + Autovervollständigung der Scriptable-API, „In VS Code öffnen“, Neuladen bei Dateiänderung | Scripts lassen sich in der App bearbeiten |
+| 7 | Build-Script `.app`, Signierung (persönliches Team), optional Beglaubigung durch Apple (Notarisierung) | Installierbare App |
+| 8 | **Linux-Hülle**: Scripts laufen direkt in libjavascriptcoregtk (nicht über WebView-IPC, die nur asynchron ist), Oberfläche mit GTK+WebKitGTK oder Tauri, libsecret, libnotify, Widgets als HTML-Fenster, CLI, Ordner-Abgleich | Dieselben Abnahmetests laufen auf Linux |
+| 9 | Optional: eigene iPad-/iPhone-Hülle (Sideload über Xcode) | – |
+
+Geschätzter Zusatzaufwand für Linux (Phase 8) mit dieser Bauweise: **ca. 30–40 %** des Mac-Aufwands.
+
+## Offene Punkte / Risiken
+
+- **Keychain**: Mac- und iPad-Schlüsselbund werden nicht abgeglichen. Für API-Schlüssel brauchen wir einen eigenen Weg, z. B. sie einmal pro Gerät eingeben oder eine verschlüsselte Datei in iCloud.
+- **Ordner-Abgleich unter Linux**: Für rclone-iCloud-Backend prüfen, ob es mit dem erweiterten Datenschutz (ADP) funktioniert und wie stabil es ist. Ersatzweise gleicht der Mac den Scriptable-Ordner per Syncthing, Nextcloud oder Git ab.
+- **Nur auf iOS**: `Location`, Kamera, Haptik, `Speech` usw. → `UnsupportedError`.
+- **Widget-Laufzeit**: Mac-Widgets dürfen im Hintergrund nur kurz rechnen und Daten laden. Aufwendige Scripts sollten Daten vorab in der App abrufen und zwischenspeichern.
+- **Große Binärdaten**: Über die JSON-Schnittstelle werden ab 1 MB Datei-Handles übergeben statt Base64 (siehe oben).
+- **Sandbox**: Die Mac-App läuft ohne Sandbox, nicht über den App Store. Nur so hat sie direkten Zugriff auf den iCloud-Ordner.
+- **Fehlerzeilen in Modulen**: Laufzeitfehler aus Funktionen eines per `importModule` geladenen Moduls zeigen die richtige Zeile, aber den Namen des Haupt-Scripts. Fehler beim Laden des Moduls werden richtig zugeordnet.
+- **Abbrechen**: Ein laufendes Script lässt sich noch nicht stoppen (JSContext hat dafür keine API). Kommt mit `Timer`/`Script.complete` in Phase 2.

@@ -1,0 +1,39 @@
+import { test, eq, throws } from './harness.js';
+import { utf8Encode, utf8Decode, base64Encode, base64Decode } from '../src/encoding.js';
+
+const bytes = (b) => Array.from(b);
+
+test('UTF-8: ASCII, Umlaute, Emoji hin und zurück', () => {
+  for (const s of ['', 'abc', 'Grüße aus Köln', '🎉 ok', '日本語', '\u0000\u007f\u0080߿ࠀ￿']) {
+    eq(utf8Decode(utf8Encode(s)), s, s);
+  }
+  eq(bytes(utf8Encode('ü')), [0xc3, 0xbc]);
+  eq(bytes(utf8Encode('🎉')), [0xf0, 0x9f, 0x8e, 0x89]);
+});
+
+test('UTF-8: einzelnes Surrogat → Ersatzzeichen', () => {
+  eq(bytes(utf8Encode('\ud800')), [0xef, 0xbf, 0xbd]);
+});
+
+test('UTF-8: ungültige Bytes → Ersatzzeichen', () => {
+  eq(utf8Decode(Uint8Array.from([0x61, 0xff, 0x62])), 'a�b');
+  eq(utf8Decode(Uint8Array.from([0xc3])), '�'); // abgeschnitten
+  eq(utf8Decode(Uint8Array.from([0xe2, 0x28, 0xa1])), '�(�');
+  eq(utf8Decode(Uint8Array.from([0xc0, 0x80])), '�'); // überlange Kodierung
+});
+
+test('Base64: Testvektoren aus RFC 4648', () => {
+  const v = { '': '', f: 'Zg==', fo: 'Zm8=', foo: 'Zm9v', foob: 'Zm9vYg==', fooba: 'Zm9vYmE=', foobar: 'Zm9vYmFy' };
+  for (const [plain, enc] of Object.entries(v)) {
+    eq(base64Encode(utf8Encode(plain)), enc, plain);
+    eq(utf8Decode(base64Decode(enc)), plain, enc);
+  }
+});
+
+test('Base64: alle Bytewerte, URL-sicher, Leerraum', () => {
+  const all = Uint8Array.from({ length: 256 }, (_, i) => i);
+  eq(bytes(base64Decode(base64Encode(all))), bytes(all));
+  eq(bytes(base64Decode('-_8')), [0xfb, 0xff]);
+  eq(utf8Decode(base64Decode('Zm9v\nYmFy')), 'foobar');
+  throws(() => base64Decode('Zm9v*'));
+});

@@ -1,0 +1,240 @@
+import Foundation
+import JavaScriptCore
+
+public enum LogLevel: String, Sendable {
+    case log, warn, error
+}
+
+public struct LogEntry: Sendable, Identifiable {
+    public let id = UUID()
+    public let level: LogLevel
+    public let text: String
+    public let date: Date
+
+    public init(level: LogLevel, text: String, date: Date = Date()) {
+        self.level = level
+        self.text = text
+        self.date = date
+    }
+}
+
+/// Ein Eintrag der Script-Liste (aus listScripts im Kern).
+public struct ScriptInfo: Decodable, Sendable, Identifiable, Hashable {
+    public var id: String { path }
+    public let name: String
+    public let path: String
+    public let iconColor: String
+    public let iconGlyph: String?
+    public let colorHex: String
+    public let modified: Double?
+}
+
+/// Startparameter eines Laufs (→ args und config im Script).
+public struct RunOptions: Sendable {
+    public var queryParameters: [String: String] = [:]
+    public var widgetParameter: String?
+    public var shortcutParameter: String?
+    /// Gesetzt → das Script läuft „als Widget“ (config.runsInWidget, config.widgetFamily).
+    public var widgetFamily: String?
+
+    public init(queryParameters: [String: String] = [:], widgetParameter: String? = nil,
+                shortcutParameter: String? = nil, widgetFamily: String? = nil) {
+        self.queryParameters = queryParameters
+        self.widgetParameter = widgetParameter
+        self.shortcutParameter = shortcutParameter
+        self.widgetFamily = widgetFamily
+    }
+
+    func json() -> String {
+        var args: [String: Any] = ["queryParameters": queryParameters]
+        if let widgetParameter { args["widgetParameter"] = widgetParameter }
+        if let shortcutParameter { args["shortcutParameter"] = shortcutParameter }
+        var config: [String: Any] = [:]
+        if let widgetFamily { config = ["runsInApp": false, "runsInWidget": true, "widgetFamily": widgetFamily] }
+        let data = (try? JSONSerialization.data(withJSONObject: ["args": args, "config": config])) ?? Data("{}".utf8)
+        return String(decoding: data, as: UTF8.self)
+    }
+}
+
+public struct RunResult: Sendable, Equatable {
+    public let ok: Bool
+    public let errorName: String?
+    public let errorMessage: String?
+    /// Zeile im Script, falls der Fehler dort entstand.
+    public let errorLine: Int?
+
+    init(json: String) {
+        let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+        let err = obj["error"] as? [String: Any]
+        ok = (obj["ok"] as? Bool) ?? false
+        errorName = err?["name"] as? String
+        errorMessage = err?["message"] as? String ?? (ok ? nil : "Unbekanntes Ergebnis: \(json)")
+        errorLine = err?["line"] as? Int
+    }
+
+    public init(failure message: String) {
+        ok = false
+        errorName = "Error"
+        errorMessage = message
+        errorLine = nil
+    }
+}
+
+public enum EngineError: Error, LocalizedError {
+    case setup(String)
+    case javaScript(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .setup(let m): return "ScriptX konnte nicht starten: \(m)"
+        case .javaScript(let m): return m
+        }
+    }
+}
+
+/// Eine JavaScriptCore-Umgebung mit geladenem Kern. Wie in Scriptable bekommt jeder Script-Lauf
+/// eine eigene Engine; alle Zugriffe auf den JSContext laufen über eine eigene serielle Queue.
+public final class ScriptEngine: @unchecked Sendable {
+    public let roots: ScriptXRoots
+    private let queue = DispatchQueue(label: "scriptx.engine")
+    private let host: HostDispatcher
+    private var context: JSContext?
+    private var api: JSValue?
+    private var messageHandler: JSValue?
+    private var lastException: String?
+
+    public init(roots: ScriptXRoots, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
+        self.roots = roots
+        self.host = HostDispatcher(roots: roots, onLog: onLog)
+        roots.createOwnDirectories()
+        var failure: String?
+        queue.sync { failure = self.setUp() }
+        if let failure { throw EngineError.setup(failure) }
+    }
+
+    private func setUp() -> String? {
+        guard let ctx = JSContext() else { return "JSContext konnte nicht erzeugt werden" }
+        ctx.name = "ScriptX"
+        ctx.exceptionHandler = { [weak self] _, exception in
+            self?.lastException = exception?.toString() ?? "Unbekannter Fehler"
+        }
+
+        let callSync: @convention(block) (String) -> String = { [weak self] raw in
+            self?.host.handleSync(raw)
+                ?? #"{"ok":false,"error":{"code":"host_error","message":"Engine beendet"}}"#
+        }
+        let post: @convention(block) (String) -> Void = { [weak self] raw in
+            self?.host.handleAsync(raw) { [weak self] response in
+                self?.queue.async { _ = self?.messageHandler?.call(withArguments: [response]) }
+            }
+        }
+        let onMessage: @convention(block) (JSValue) -> Void = { [weak self] fn in
+            self?.messageHandler = fn
+        }
+        guard let transport = JSValue(newObjectIn: ctx) else { return "Transport-Objekt fehlt" }
+        transport.setObject(unsafeBitCast(callSync, to: AnyObject.self), forKeyedSubscript: "callSync" as NSString)
+        transport.setObject(unsafeBitCast(post, to: AnyObject.self), forKeyedSubscript: "post" as NSString)
+        transport.setObject(unsafeBitCast(onMessage, to: AnyObject.self), forKeyedSubscript: "onMessage" as NSString)
+
+        // Die Quell-URL ist wichtig: Daran erkennt der Kern, ob ein Fehler im Script oder im Kern entstand.
+        ctx.evaluateScript(coreBundleSource, withSourceURL: URL(string: "scriptx://core/core.bundle.js"))
+        if let e = lastException { return "Kern konnte nicht geladen werden: \(e)" }
+        guard let sx = ctx.objectForKeyedSubscript("ScriptX"), sx.isObject else { return "globalThis.ScriptX fehlt" }
+        let booted = sx.invokeMethod("boot", withArguments: [transport])
+        if let e = lastException { return "Kern-Start fehlgeschlagen: \(e)" }
+        context = ctx
+        api = booted
+        return nil
+    }
+
+    /// host.info als Wörterbuch (zur Anzeige).
+    public func hostInfo() throws -> [String: Any] {
+        let json = try callJSON("infoJSON")
+        return (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+    }
+
+    /// Alle Scripts im iCloud-Ordner (bzw. dem eingestellten Ordner), mit Icon-Angaben.
+    public func listScripts() throws -> [ScriptInfo] {
+        let json = try callJSON("listScriptsJSON")
+        return try JSONDecoder().decode([ScriptInfo].self, from: Data(json.utf8))
+    }
+
+    private func callJSON(_ method: String) throws -> String {
+        try queue.sync {
+            lastException = nil
+            let value = api?.invokeMethod(method, withArguments: [])
+            if let e = lastException { throw EngineError.javaScript(e) }
+            guard let s = value?.toString() else { throw EngineError.javaScript("\(method) lieferte nichts") }
+            return s
+        }
+    }
+
+    /// Führt ein Script aus. `completion` kommt auf einer Hintergrund-Queue.
+    /// Die Engine hält sich selbst am Leben, bis der Lauf fertig ist.
+    public func run(path: String, options: RunOptions = RunOptions(),
+                    completion: @escaping @Sendable (RunResult) -> Void) {
+        queue.async {
+            self.lastException = nil
+            let promise = self.api?.invokeMethod("runFileJSON", withArguments: [path, options.json()])
+            if let e = self.lastException {
+                completion(RunResult(failure: e))
+                return
+            }
+            let done: @convention(block) (String) -> Void = { json in
+                withExtendedLifetime(self) { completion(RunResult(json: json)) }
+            }
+            let failed: @convention(block) (JSValue) -> Void = { error in
+                withExtendedLifetime(self) { completion(RunResult(failure: error.toString() ?? "Unbekannter Fehler")) }
+            }
+            _ = promise?.invokeMethod("then", withArguments: [
+                unsafeBitCast(done, to: AnyObject.self),
+                unsafeBitCast(failed, to: AnyObject.self),
+            ])
+        }
+    }
+
+    /// Nur für Tests: asynchroner Host-Aufruf über die Bridge; liefert "ok" oder "<Fehlername>:<code>".
+    func callHostAsyncForTesting(_ name: String, _ params: [String: Any], timeout: TimeInterval = 10) -> String {
+        let box = StringBox()
+        let done = DispatchSemaphore(value: 0)
+        let paramsJSON = String(decoding: (try? JSONSerialization.data(withJSONObject: params)) ?? Data("{}".utf8), as: UTF8.self)
+        queue.async {
+            let finish: @convention(block) (String) -> Void = { s in box.value = s; done.signal() }
+            guard let ctx = self.context else { finish("keine Engine"); return }
+            ctx.setObject(unsafeBitCast(finish, to: AnyObject.self), forKeyedSubscript: "__scriptxTestFinish" as NSString)
+            ctx.setObject(self.api, forKeyedSubscript: "__scriptxTestApi" as NSString)
+            ctx.evaluateScript("""
+            __scriptxTestApi.bridge.call(\(Self.jsString(name)), \(paramsJSON))
+              .then(() => __scriptxTestFinish('ok'), (e) => __scriptxTestFinish(e.name + ':' + e.code))
+            """)
+        }
+        return done.wait(timeout: .now() + timeout) == .timedOut ? "Zeitüberschreitung" : (box.value ?? "")
+    }
+
+    private static func jsString(_ s: String) -> String {
+        let data = (try? JSONSerialization.data(withJSONObject: [s])) ?? Data("[\"\"]".utf8)
+        return String(String(decoding: data, as: UTF8.self).dropFirst().dropLast())
+    }
+
+    /// Bequeme Variante für Tests und CLI: wartet auf das Ende des Laufs.
+    public func runAndWait(path: String, options: RunOptions = RunOptions(), timeout: TimeInterval = 120) -> RunResult {
+        let box = ResultBox()
+        let done = DispatchSemaphore(value: 0)
+        run(path: path, options: options) { result in
+            box.value = result
+            done.signal()
+        }
+        if done.wait(timeout: .now() + timeout) == .timedOut {
+            return RunResult(failure: "Zeitüberschreitung nach \(Int(timeout)) s")
+        }
+        return box.value ?? RunResult(failure: "Kein Ergebnis")
+    }
+}
+
+private final class ResultBox: @unchecked Sendable {
+    var value: RunResult?
+}
+
+private final class StringBox: @unchecked Sendable {
+    var value: String?
+}
