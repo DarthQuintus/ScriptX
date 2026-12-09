@@ -64,6 +64,11 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Bricht einen laufenden Script-Lauf ab.
+    func stop(_ script: ScriptInfo) {
+        engines[script.path]?.stop()
+    }
+
     func clearLog(for script: ScriptInfo) {
         logs[script.path] = []
         lastResult[script.path] = nil

@@ -22,7 +22,14 @@ build/scriptx list                                   # Scripts im iCloud-Ordner 
 build/scriptx run Countdown                          # Script nach Name starten
 build/scriptx run "Hallo ScriptX" --root examples --query name=Anna
 build/scriptx run Countdown --widget small --param "2026-12-24;Weihnachten"
+build/scriptx run Grundbefehle --root examples        # Phase-2-Beispiel (Timer, Dateien, Datum …)
 ```
+
+Ctrl-C bricht ein laufendes Script ab (Timer und offene Anfragen), ein zweites Ctrl-C beendet sofort.
+`Script.setShortcutOutput(…)` landet auf der Standardausgabe. In der App stoppt ⌘. ein laufendes Script.
+
+Der Mac-Schlüsselbund (`Keychain`) ist nicht mit dem des iPads abgeglichen: API-Schlüssel einmal pro Gerät
+eingeben. Einträge liegen als „Generisches Passwort“ mit Dienst „ScriptX“ im Anmelde-Schlüsselbund.
 
 Ein anderer Scripts-Ordner lässt sich mit `--root`, der Umgebungsvariable `SCRIPTX_ICLOUD` oder
 `defaults write local.scriptx.mac icloudRoot <Ordner>` einstellen.

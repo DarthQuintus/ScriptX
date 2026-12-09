@@ -1,6 +1,6 @@
 # Plan: Scriptable-kompatible Laufzeit für Mac (später Linux)
 
-Arbeitstitel: **ScriptX** · Ort: `~/Projekte/ScriptX` · Stand: 2026-12-08 · Bauweise **B** (gemeinsamer JS-Kern + dünne Hüllen je System)
+Arbeitstitel: **ScriptX** · Ort: `~/Projekte/ScriptX` · Stand: 2026-12-09 · Bauweise **B** (gemeinsamer JS-Kern + dünne Hüllen je System)
 
 ## Ziel
 
@@ -90,7 +90,7 @@ Wiederverwendung: Das Verhalten der Befehle übernehmen wir aus `ScriptSCAD-Mac/
 |---|---|---|
 | 0 ✅ | `docs/host-api.md` v1, Ordnerstruktur, Testlauf mit `jsc`, Mock-Host, Bridge, Script-Wrapper, `console` | Tests laufen grün auf dem Mock-Host |
 | 1 ✅ | Kern-Runtime (Wrapper, `importModule`, `args`, `config`, `console`, Platzhalter für fehlende APIs) + Mac-Hülle (SwiftPM: App, CLI `scriptx`, Tests): Script-Liste aus iCloud mit Icon/Farbe aus dem Script-Kopf, Starten, Konsole | `examples/Hallo ScriptX.js` läuft vollständig; die echten Scripts starten und melden die erste fehlende API mit Phase |
-| 2 | Grundbefehle: `FileManager`, `Data`, `Request`, `Keychain`, `Device`, `Timer`, `Script`, `DateFormatter`, `Color`, `Font` | `InsiderApp` läuft |
+| 2 ✅ | Grundbefehle: `FileManager`, `Data`, `Request`, `Keychain`, `Device`, `Timer`, `Script`, `DateFormatter`, `RelativeDateTimeFormatter`, `Color`, `Font`, `Point`/`Size`/`Rect`, `UUID`, `URLScheme`, `XMLParser`; Lauf-Ende wie Scriptable (wartet auf offene Aufrufe/Timer), `Script.complete()`, Abbrechen (App: Stoppen/⌘., CLI: Ctrl-C) | `InsiderApp` läuft im täglichen Modus bis zur Mitteilung durch (Netz, Rechnen, Speichern); App-Modus braucht `Alert`/`WebView` (Phase 3), Mitteilung Phase 5 |
 | 3 | Fenster und Dialoge: `Alert`, `UITable`, `WebView`, `QuickLook`, `DocumentPicker`, `ShareSheet`, `Pasteboard`, `Safari`, `Photos` | ScriptSCAD Studio und Slicer laufen unverändert |
 | 4 | Widgets: JSON-Baum, HTML-Renderer (Vorschau), SwiftUI-Renderer + WidgetKit-Extension (dafür Wechsel von SwiftPM zu einem Xcode-Projekt) | `Countdown.js` und `Kcal-Widget` erscheinen auf dem Mac-Schreibtisch |
 | 5 | Anbindung: App Intents („Script ausführen“, Ein- und Ausgabe), URL-Schema `scriptx://run?scriptName=`, Mitteilungen, Menüleiste, Tastenkürzel, Start bei Anmeldung, CLI | Kurzbefehl auf dem Mac ruft ein Script auf |
@@ -110,4 +110,6 @@ Geschätzter Zusatzaufwand für Linux (Phase 8) mit dieser Bauweise: **ca. 30–
 - **Große Binärdaten**: Über die JSON-Schnittstelle werden ab 1 MB Datei-Handles übergeben statt Base64 (siehe oben).
 - **Sandbox**: Die Mac-App läuft ohne Sandbox, nicht über den App Store. Nur so hat sie direkten Zugriff auf den iCloud-Ordner.
 - **Fehlerzeilen in Modulen**: Laufzeitfehler aus Funktionen eines per `importModule` geladenen Moduls zeigen die richtige Zeile, aber den Namen des Haupt-Scripts. Fehler beim Laden des Moduls werden richtig zugeordnet.
-- **Abbrechen**: Ein laufendes Script lässt sich noch nicht stoppen (JSContext hat dafür keine API). Kommt mit `Timer`/`Script.complete` in Phase 2.
+- **Abbrechen**: Stoppen beendet den Lauf sofort, hält Timer an und lässt jeden weiteren Host-Aufruf des Scripts fehlschlagen. Reiner JS-Code ohne Host-Aufrufe (z. B. eine Endlosschleife) läuft trotzdem weiter, bis er von selbst endet – JSContext kann ihn nicht unterbrechen. Abhilfe später ggf. über einen eigenen Thread je Lauf.
+- **Schlüsselbund-Abfragen**: Ohne feste Signatur (ad hoc, neuer Hash bei jedem Build) fragt macOS nach jedem Neubau einmal, ob ScriptX/`scriptx` den Eintrag lesen darf. Erledigt sich mit Phase 7 (Signierung).
+- **Lauf-Ende**: Ein Lauf gilt als fertig, wenn der oberste Code durch ist, keine Host-Aufrufe (Netz, Download …) und keine Timer mehr ausstehen. Ein Promise, das nie erfüllt wird und auf nichts im Host wartet, beendet den Lauf (wie in Scriptable) nicht von selbst – dafür gibt es Stoppen.

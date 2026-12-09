@@ -3,6 +3,8 @@
 // und Platzhaltern für noch fehlende Scriptable-Klassen.
 import { createModuleLoader, scriptLineOf } from './modules.js';
 import { createStubs } from './stubs.js';
+import { createApi } from './api.js';
+import { createRun } from './run.js';
 import { basename, dirname } from './paths.js';
 
 const AsyncFunction = (async () => {}).constructor;
@@ -59,29 +61,51 @@ export function createConsole(bridge) {
 /**
  * Führt ein Script aus. Jedes echte Script läuft in einem eigenen JSContext;
  * die Globals werden deshalb direkt auf das globale Objekt gesetzt (wie in Scriptable).
- * @returns {Promise<{ok: boolean, exports?: any, error?: Error}>}
+ * Der Lauf endet, wenn der Code durch ist und nichts mehr aussteht, bei Script.complete() oder beim Abbrechen
+ * (onRun bekommt das Lauf-Objekt; run.cancel() bricht ab).
+ * @returns {Promise<{ok: boolean, exports?: any, error?: Error, shortcutOutput?: any, widget?: any}>}
  */
-export async function runScript(source, { bridge, name = 'Script', dir = null, args = {}, config = {}, globals = {}, target = globalThis } = {}) {
+export async function runScript(source, { bridge, name = 'Script', dir = null, args = {}, config = {}, globals = {}, target = globalThis, onRun = null } = {}) {
   if (!bridge) throw new TypeError('runScript braucht eine Bridge');
   const console = createConsole(bridge);
+  const run = createRun(bridge);
+  if (onRun) onRun(run);
   const module = { exports: {}, filename: name };
-  const scope = { console, args: { ...DEFAULT_ARGS, ...args }, config: { ...DEFAULT_CONFIG, ...config }, module };
+  const fullArgs = { ...DEFAULT_ARGS, ...args };
+  const scope = { console, args: fullArgs, config: { ...DEFAULT_CONFIG, ...config }, module };
   if (bridge.supports('fs')) {
     const searchRoot = bridge.callSync('fs.roots').icloud;
-    scope.importModule = createModuleLoader(bridge, { searchRoot }).importModuleFrom(dir || searchRoot);
+    scope.importModule = createModuleLoader(run.bridge, { searchRoot }).importModuleFrom(dir || searchRoot);
   }
-  Object.assign(target, createStubs(globals), scope, globals);
+  const api = createApi({ bridge: run.bridge, run, name, args: fullArgs });
+  Object.assign(target, createStubs({ ...api, ...globals }), api, scope, globals);
+
+  let fn;
   try {
-    const fn = new AsyncFunction(source);
-    await fn.call(undefined);
-    return { ok: true, exports: module.exports };
+    fn = new AsyncFunction(source);
   } catch (error) {
-    if (error && typeof error === 'object' && error.scriptLine === undefined && !error.scriptxModule) {
-      error.scriptLine = scriptLineOf(error);
-    }
-    console.error(describeError(error, name));
-    return { ok: false, error };
+    run.mainFailed(error);
   }
+  if (fn) {
+    Promise.resolve()
+      .then(() => fn.call(undefined))
+      .then(() => run.mainFinished(), (error) => run.mainFailed(error));
+  }
+  const end = await run.ended;
+  const out = { ok: end.ok, exports: module.exports, ...run.output };
+  if (!end.ok) {
+    const error = end.error;
+    out.error = error;
+    if (run.cancelled) {
+      console.warn('Script wurde abgebrochen.');
+    } else {
+      if (error && typeof error === 'object' && error.scriptLine === undefined && !error.scriptxModule) {
+        error.scriptLine = scriptLineOf(error);
+      }
+      console.error(describeError(error, name));
+    }
+  }
+  return out;
 }
 
 /** Liest ein Script über den Host und führt es aus; importModule sucht relativ zu seinem Ordner. */

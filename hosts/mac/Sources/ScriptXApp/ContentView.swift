@@ -137,13 +137,20 @@ struct ScriptDetail: View {
             Button { model.openInEditor(script) } label: { Label("Bearbeiten", systemImage: "pencil") }
             Button { model.clearLog(for: script) } label: { Label("Leeren", systemImage: "trash") }
                 .disabled(entries.isEmpty)
-            Button { model.run(script) } label: {
-                Label(isRunning ? "Läuft …" : "Ausführen", systemImage: isRunning ? "hourglass" : "play.fill")
-                    .frame(minWidth: 90)
+            if isRunning {
+                Button { model.stop(script) } label: {
+                    Label("Stoppen", systemImage: "stop.fill").frame(minWidth: 90)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .keyboardShortcut(".", modifiers: .command)
+            } else {
+                Button { model.run(script) } label: {
+                    Label("Ausführen", systemImage: "play.fill").frame(minWidth: 90)
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut("r", modifiers: .command)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(isRunning)
-            .keyboardShortcut("r", modifiers: .command)
         }
         .padding(16)
     }

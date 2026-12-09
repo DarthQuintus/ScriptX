@@ -53,7 +53,7 @@ struct FileSystemHost {
         let target: String
         if fm.fileExists(atPath: p) { target = p }
         else if fm.fileExists(atPath: Self.placeholder(for: p)) { target = Self.placeholder(for: p) }
-        else { return ["exists": false, "isDirectory": false, "size": 0, "created": NSNull(), "modified": NSNull()] }
+        else { return ["exists": false, "isDirectory": false, "size": 0, "created": NSNull(), "modified": NSNull(), "downloaded": false] }
         let attrs = (try? fm.attributesOfItem(atPath: target)) ?? [:]
         let isDir = (attrs[.type] as? FileAttributeType) == .typeDirectory
         let size = target == p ? ((attrs[.size] as? NSNumber)?.intValue ?? 0) : 0
@@ -63,6 +63,7 @@ struct FileSystemHost {
             "size": size,
             "created": Self.ms(attrs[.creationDate] as? Date),
             "modified": Self.ms(attrs[.modificationDate] as? Date),
+            "downloaded": target == p,
         ]
     }
 

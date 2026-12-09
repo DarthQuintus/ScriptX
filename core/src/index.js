@@ -1,6 +1,6 @@
 import { createBridge } from './bridge.js';
 import { listScripts } from './scripts.js';
-import { runFile, runScript } from './runtime.js';
+import { runFile, runScript, formatValue } from './runtime.js';
 
 export { HOST_API_VERSION, HOST_CALLS, HOST_EVENTS, CAPABILITIES } from './host-api.js';
 export { HostError, UnsupportedError } from './errors.js';
@@ -10,6 +10,14 @@ export { createModuleLoader } from './modules.js';
 export { listScripts, parseHeader, ICON_COLORS } from './scripts.js';
 export { createStubs, NotImplementedError, SCRIPTABLE_APIS } from './stubs.js';
 export { dirname, basename, joinPath, normalize } from './paths.js';
+export { createApi } from './api.js';
+export { createRun } from './run.js';
+export { Color } from './color.js';
+export { Font } from './font.js';
+export { Point, Size, Rect } from './geometry.js';
+export { Data } from './data.js';
+export { XMLParser } from './xmlparser.js';
+export { formatDatePattern, parseDatePattern } from './dateformat.js';
 export { utf8Encode, utf8Decode, base64Encode, base64Decode } from './encoding.js';
 
 /**
@@ -21,14 +29,22 @@ export function boot(transport) {
   const resultJSON = (r) =>
     JSON.stringify(
       r.ok
-        ? { ok: true }
+        ? { ok: true, shortcutOutput: r.shortcutOutput === undefined ? null : formatValue(r.shortcutOutput) }
         : { ok: false, error: { name: r.error?.name ?? 'Error', message: r.error?.message ?? String(r.error), line: r.error?.scriptLine ?? null } },
     );
+  let current = null;
+  const track = (opts) => ({
+    ...JSON.parse(opts),
+    bridge,
+    onRun: (r) => { current = r; },
+  });
   return {
     bridge,
+    /** Bricht den laufenden Script-Lauf ab; "true", wenn einer lief. */
+    stopJSON: () => JSON.stringify(current ? current.cancel() : false),
     infoJSON: () => JSON.stringify(bridge.info()),
     listScriptsJSON: () => JSON.stringify(listScripts(bridge)),
-    runFileJSON: (path, optsJSON = '{}') => runFile(path, { ...JSON.parse(optsJSON), bridge }).then(resultJSON),
-    runScriptJSON: (source, optsJSON = '{}') => runScript(source, { ...JSON.parse(optsJSON), bridge }).then(resultJSON),
+    runFileJSON: (path, optsJSON = '{}') => runFile(path, track(optsJSON)).then(resultJSON),
+    runScriptJSON: (source, optsJSON = '{}') => runScript(source, track(optsJSON)).then(resultJSON),
   };
 }

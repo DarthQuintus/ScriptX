@@ -25,14 +25,20 @@ final class HostDispatcher: @unchecked Sendable {
     static let hostVersion = "0.1.0"
 
     /// Fähigkeiten, die dieser Host schon kann. Wächst mit jeder Phase.
-    let capabilities = ["fs"]
+    let capabilities = ["fs", "net", "secret"]
 
     let roots: ScriptXRoots
     let fs = FileSystemHost()
+    let net = NetworkHost()
+    let secrets: SecretStore
+    let device: [String: Any]
     let onLog: @Sendable (LogEntry) -> Void
 
-    init(roots: ScriptXRoots, onLog: @escaping @Sendable (LogEntry) -> Void) {
+    init(roots: ScriptXRoots, secrets: SecretStore = KeychainSecretStore(),
+         onLog: @escaping @Sendable (LogEntry) -> Void) {
         self.roots = roots
+        self.secrets = secrets
+        self.device = DeviceInfo.current()
         self.onLog = onLog
     }
 
@@ -50,15 +56,18 @@ final class HostDispatcher: @unchecked Sendable {
     func handleAsync(_ raw: String, reply: @escaping @Sendable (String) -> Void) {
         guard let (name, params, id) = try? Self.parse(raw), let id else { return }
         let idValue = id as? NSNumber ?? 0
-        DispatchQueue.global(qos: .userInitiated).async {
+        let finish: @Sendable (Result<Any?, Error>) -> Void = { result in
             var payload: [String: Any]
-            do {
-                payload = ["ok": true, "result": try self.async(name, params) ?? NSNull()]
-            } catch {
-                payload = Self.errorPayload(error)
+            switch result {
+            case .success(let value): payload = ["ok": true, "result": value ?? NSNull()]
+            case .failure(let error): payload = Self.errorPayload(error)
             }
             payload["id"] = idValue
             reply(Self.encode(payload))
+        }
+        let p = UncheckedParams(value: params)
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.async(name, p.value, finish)
         }
     }
 
@@ -75,6 +84,7 @@ final class HostDispatcher: @unchecked Sendable {
                 "locale": Locale.current.identifier.replacingOccurrences(of: "_", with: "-"),
                 "languages": Locale.preferredLanguages,
                 "darkMode": UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark",
+                "device": device,
             ]
         case "log.write":
             let level = LogLevel(rawValue: (p["level"] as? String) ?? "log") ?? .log
@@ -103,12 +113,38 @@ final class HostDispatcher: @unchecked Sendable {
         case "fs.copy":
             try fs.copy(from: try str(p, "from"), to: try str(p, "to"))
             return nil
+        case "secret.get":
+            let key = try str(p, "key")
+            guard let value = try secrets.get(key) else { throw WireError("not_found", "Kein Eintrag im Schlüsselbund: \(key)") }
+            return ["value": value]
+        case "secret.set":
+            try secrets.set(try str(p, "key"), try str(p, "value"))
+            return nil
+        case "secret.remove":
+            try secrets.remove(try str(p, "key"))
+            return nil
+        case "secret.contains":
+            return ["exists": try secrets.get(try str(p, "key")) != nil]
         default:
             throw unsupported(name)
         }
     }
 
-    private func async(_ name: String, _ p: [String: Any]) throws -> Any? {
+    /// Asynchrone Aufrufe; `done` genau einmal aufrufen (beliebiger Thread).
+    private func async(_ name: String, _ p: [String: Any], _ done: @escaping @Sendable (Result<Any?, Error>) -> Void) {
+        switch name {
+        case "sys.sleep":
+            let ms = max(0, (p["ms"] as? NSNumber)?.doubleValue ?? 0)
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + ms / 1000) { done(.success(nil)) }
+        case "net.request":
+            net.request(p, completion: done)
+        default:
+            done(Result { try self.asyncBlocking(name, p) })
+        }
+    }
+
+    /// Asynchrone Aufrufe, die im Hintergrund blockierend arbeiten dürfen.
+    private func asyncBlocking(_ name: String, _ p: [String: Any]) throws -> Any? {
         switch name {
         case "fs.download":
             try fs.download(path: try str(p, "path"))
@@ -162,4 +198,9 @@ final class HostDispatcher: @unchecked Sendable {
         }
         return String(decoding: data, as: UTF8.self)
     }
+}
+
+/// JSON-Parameter (nur Foundation-Werte) über Thread-Grenzen reichen.
+private struct UncheckedParams: @unchecked Sendable {
+    let value: [String: Any]
 }

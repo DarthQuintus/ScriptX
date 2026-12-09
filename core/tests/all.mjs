@@ -6,5 +6,7 @@ import './bridge.test.js';
 import './runtime.test.js';
 import './modules.test.js';
 import './scripts.test.js';
+import './api-basic.test.js';
+import './api-host.test.js';
 
 await run();

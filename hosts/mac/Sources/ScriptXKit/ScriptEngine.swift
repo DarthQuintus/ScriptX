@@ -62,6 +62,11 @@ public struct RunResult: Sendable, Equatable {
     public let errorMessage: String?
     /// Zeile im Script, falls der Fehler dort entstand.
     public let errorLine: Int?
+    /// Script.setShortcutOutput(…) als Text, sonst nil.
+    public let shortcutOutput: String?
+
+    /// Der Lauf wurde mit stop() abgebrochen.
+    public var wasCancelled: Bool { !ok && errorName == "HostError" && errorMessage == "Script wurde abgebrochen." }
 
     init(json: String) {
         let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
@@ -70,6 +75,7 @@ public struct RunResult: Sendable, Equatable {
         errorName = err?["name"] as? String
         errorMessage = err?["message"] as? String ?? (ok ? nil : "Unbekanntes Ergebnis: \(json)")
         errorLine = err?["line"] as? Int
+        shortcutOutput = obj["shortcutOutput"] as? String
     }
 
     public init(failure message: String) {
@@ -77,6 +83,7 @@ public struct RunResult: Sendable, Equatable {
         errorName = "Error"
         errorMessage = message
         errorLine = nil
+        shortcutOutput = nil
     }
 }
 
@@ -103,9 +110,13 @@ public final class ScriptEngine: @unchecked Sendable {
     private var messageHandler: JSValue?
     private var lastException: String?
 
-    public init(roots: ScriptXRoots, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
+    public convenience init(roots: ScriptXRoots, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
+        try self.init(roots: roots, secrets: KeychainSecretStore(), onLog: onLog)
+    }
+
+    init(roots: ScriptXRoots, secrets: SecretStore, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
         self.roots = roots
-        self.host = HostDispatcher(roots: roots, onLog: onLog)
+        self.host = HostDispatcher(roots: roots, secrets: secrets, onLog: onLog)
         roots.createOwnDirectories()
         var failure: String?
         queue.sync { failure = self.setUp() }
@@ -193,6 +204,13 @@ public final class ScriptEngine: @unchecked Sendable {
         }
     }
 
+    /// Bricht den laufenden Script-Lauf ab: Timer stoppen, jeder weitere Host-Aufruf des Scripts schlägt fehl,
+    /// der Lauf endet sofort mit „Script wurde abgebrochen.“. (Reiner JS-Code ohne Host-Aufrufe läuft weiter,
+    /// bis er von selbst endet – JSContext kann ihn nicht unterbrechen.)
+    public func stop() {
+        queue.async { _ = self.api?.invokeMethod("stopJSON", withArguments: []) }
+    }
+
     /// Nur für Tests: asynchroner Host-Aufruf über die Bridge; liefert "ok" oder "<Fehlername>:<code>".
     func callHostAsyncForTesting(_ name: String, _ params: [String: Any], timeout: TimeInterval = 10) -> String {
         let box = StringBox()
@@ -224,7 +242,8 @@ public final class ScriptEngine: @unchecked Sendable {
             box.value = result
             done.signal()
         }
-        if done.wait(timeout: .now() + timeout) == .timedOut {
+        let deadline: DispatchTime = timeout.isFinite ? .now() + timeout : .distantFuture
+        if done.wait(timeout: deadline) == .timedOut {
             return RunResult(failure: "Zeitüberschreitung nach \(Int(timeout)) s")
         }
         return box.value ?? RunResult(failure: "Kein Ergebnis")

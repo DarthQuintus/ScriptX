@@ -1,0 +1,121 @@
+// FileManager wie in Scriptable, über die fs.*-Aufrufe des Hosts.
+// FileManager.iCloud() arbeitet im Scripts-Ordner (fs.roots.icloud), FileManager.local() im lokalen Ordner.
+import { Data } from './data.js';
+import { utf8Encode, base64Encode } from './encoding.js';
+import { HostError } from './errors.js';
+import { NotImplementedError } from './stubs.js';
+import { basename, dirname, joinPath, normalize } from './paths.js';
+
+const UTI_BY_EXT = {
+  txt: 'public.plain-text', js: 'com.netscape.javascript-source', json: 'public.json', html: 'public.html',
+  htm: 'public.html', css: 'public.css', xml: 'public.xml', csv: 'public.comma-separated-values-text',
+  md: 'net.daringfireball.markdown', pdf: 'com.adobe.pdf', png: 'public.png', jpg: 'public.jpeg',
+  jpeg: 'public.jpeg', gif: 'com.compuserve.gif', heic: 'public.heic', svg: 'public.svg-image',
+  zip: 'public.zip-archive', mp3: 'public.mp3', mp4: 'public.mpeg-4', mov: 'com.apple.quicktime-movie',
+  wasm: 'org.webassembly.wasm', stl: 'public.standard-tesselated-geometry-format', '3mf': 'public.3mf',
+};
+
+export function createFileManagerClass(bridge) {
+  let roots = null;
+  const getRoots = () => roots || (roots = bridge.callSync('fs.roots'));
+  const stat = (path) => bridge.callSync('fs.stat', { path: String(path) });
+
+  class FileManager {
+    constructor(kind) {
+      this._kind = kind;
+    }
+
+    static local() { return new FileManager('local'); }
+    static iCloud() { return new FileManager('icloud'); }
+
+    // Ordner
+    documentsDirectory() { return getRoots()[this._kind]; }
+    libraryDirectory() { return joinPath(dirname(getRoots()[this._kind]), 'Library'); }
+    cacheDirectory() { return getRoots().cache; }
+    temporaryDirectory() { return getRoots().temp; }
+
+    // Lesen
+    read(filePath) {
+      const p = String(filePath);
+      if (!this.fileExists(p)) throw fmNotFound(p);
+      return Data.fromFile(p);
+    }
+    readString(filePath) {
+      return bridge.callSync('fs.read', { path: String(filePath), encoding: 'utf8' }).data;
+    }
+    readImage() { throw new NotImplementedError('FileManager.readImage (braucht Image)', 3); }
+
+    // Schreiben
+    write(filePath, data) {
+      const bytes = data instanceof Data ? data._bytes : utf8Encode(String(data));
+      bridge.callSync('fs.write', { path: String(filePath), data: base64Encode(bytes), encoding: 'base64' });
+    }
+    writeString(filePath, content) {
+      bridge.callSync('fs.write', { path: String(filePath), data: String(content), encoding: 'utf8' });
+    }
+    writeImage() { throw new NotImplementedError('FileManager.writeImage (braucht Image)', 3); }
+
+    remove(filePath) { bridge.callSync('fs.remove', { path: String(filePath) }); }
+    move(sourceFilePath, destinationFilePath) {
+      bridge.callSync('fs.move', { from: String(sourceFilePath), to: String(destinationFilePath) });
+    }
+    copy(sourceFilePath, destinationFilePath) {
+      bridge.callSync('fs.copy', { from: String(sourceFilePath), to: String(destinationFilePath) });
+    }
+    createDirectory(path, intermediateDirectories = false) {
+      bridge.callSync('fs.mkdir', { path: String(path), recursive: !!intermediateDirectories });
+    }
+
+    // Abfragen
+    fileExists(filePath) { return stat(filePath).exists; }
+    isDirectory(path) { const s = stat(path); return s.exists && s.isDirectory; }
+    listContents(directoryPath) { return bridge.callSync('fs.list', { path: String(directoryPath) }).names; }
+    fileName(filePath, includeFileExtension = false) {
+      const name = basename(normalize(String(filePath)));
+      if (includeFileExtension) return name;
+      const dot = name.lastIndexOf('.');
+      return dot > 0 ? name.slice(0, dot) : name;
+    }
+    fileExtension(filePath) {
+      const name = basename(String(filePath));
+      const dot = name.lastIndexOf('.');
+      return dot > 0 ? name.slice(dot + 1) : '';
+    }
+    joinPath(lhsPath, rhsPath) {
+      const l = String(lhsPath), r = String(rhsPath);
+      if (!l) return r;
+      return l.replace(/\/+$/, '') + '/' + r.replace(/^\/+/, '');
+    }
+    getUTI(filePath) { return UTI_BY_EXT[this.fileExtension(filePath).toLowerCase()] || 'public.data'; }
+    creationDate(filePath) { const s = stat(filePath); return s.exists && s.created != null ? new Date(s.created) : null; }
+    modificationDate(filePath) { const s = stat(filePath); return s.exists && s.modified != null ? new Date(s.modified) : null; }
+    /** Wie Scriptable: Größe in Kilobyte. */
+    fileSize(filePath) { const s = stat(filePath); return s.exists ? s.size / 1000 : null; }
+
+    // iCloud
+    isFileStoredIniCloud(filePath) {
+      const root = getRoots().icloud;
+      const p = normalize(String(filePath));
+      return p === root || p.startsWith(root + '/');
+    }
+    isFileDownloaded(filePath) { const s = stat(filePath); return s.exists && s.downloaded !== false; }
+    async downloadFileFromiCloud(filePath) { await bridge.call('fs.download', { path: String(filePath) }); }
+
+    // Lesezeichen und Tags: auf dem Mac (noch) ohne Gegenstück
+    bookmarkExists() { return false; }
+    allFileBookmarks() { return []; }
+    bookmarkedPath(name) { throw new HostError('not_found', `Lesezeichen nicht gefunden: ${name}`, 'FileManager.bookmarkedPath'); }
+    allTags() { return []; }
+    addTag() { throw new NotImplementedError('FileManager.addTag', null); }
+    removeTag() { throw new NotImplementedError('FileManager.removeTag', null); }
+    readExtendedAttribute() { return null; }
+    writeExtendedAttribute() { throw new NotImplementedError('FileManager.writeExtendedAttribute', null); }
+    removeExtendedAttribute() { throw new NotImplementedError('FileManager.removeExtendedAttribute', null); }
+    allExtendedAttributes() { return []; }
+  }
+  return FileManager;
+}
+
+function fmNotFound(p) {
+  return new HostError('not_found', `Datei nicht gefunden: ${p}`, 'FileManager');
+}

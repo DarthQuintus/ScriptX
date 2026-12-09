@@ -89,8 +89,19 @@ do {
         } else {
             path = roots.icloud + "/" + (target.hasSuffix(".js") ? target : target + ".js")
         }
-        let result = engine.runAndWait(path: path, options: options)
-        exit(result.ok ? 0 : 1)
+        // Ctrl-C bricht das Script ab (Timer, offene Anfragen); ein zweites Ctrl-C beendet sofort.
+        signal(SIGINT, SIG_IGN)
+        let sigint = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
+        var interrupted = false
+        sigint.setEventHandler {
+            if interrupted { exit(130) }
+            interrupted = true
+            engine.stop()
+        }
+        sigint.resume()
+        let result = engine.runAndWait(path: path, options: options, timeout: .infinity)
+        if let out = result.shortcutOutput { print(out) }
+        exit(result.ok ? 0 : (result.wasCancelled ? 130 : 1))
     default:
         usage()
     }

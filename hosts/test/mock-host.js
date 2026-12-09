@@ -53,6 +53,10 @@ export function createMockHost(opts = {}) {
     notifications: [],
     photos: [],
     widgets: [],
+    requests: [],
+    notDownloaded: new Set(opts.notDownloaded ?? []),
+    clock: 0, // virtuelle Zeit für sys.sleep
+    sleepers: [],
   };
 
   function mkdirp(p) {
@@ -109,6 +113,40 @@ export function createMockHost(opts = {}) {
     return null;
   };
 
+  let seq = 0;
+  let autoScheduled = false;
+
+  function advance(ms) {
+    const target = state.clock + ms;
+    for (;;) {
+      state.sleepers.sort((a, b) => a.due - b.due || a.seq - b.seq);
+      const next = state.sleepers[0];
+      if (!next || next.due > target) break;
+      state.sleepers.shift();
+      state.clock = Math.max(state.clock, next.due);
+      next.resolve(null);
+    }
+    state.clock = target;
+  }
+
+  // Automatisch: nach einer Runde Microtasks den frühesten Schläfer wecken (eine Runde reicht,
+  // damit gleichzeitig gestartete Timer alle eingereiht sind).
+  function scheduleAutoAdvance() {
+    if (autoScheduled) return;
+    autoScheduled = true;
+    let p = Promise.resolve();
+    for (let i = 0; i < 20; i++) p = p.then(() => {});
+    p.then(() => {
+      autoScheduled = false;
+      state.sleepers.sort((a, b) => a.due - b.due || a.seq - b.seq);
+      const next = state.sleepers.shift();
+      if (!next) return;
+      state.clock = Math.max(state.clock, next.due);
+      next.resolve(null);
+      if (state.sleepers.length) scheduleAutoAdvance();
+    });
+  }
+
   const handlers = {
     'host.info': () => ({
       apiVersion: opts.apiVersion ?? HOST_API_VERSION,
@@ -118,6 +156,10 @@ export function createMockHost(opts = {}) {
       locale: opts.locale ?? 'de-DE',
       languages: opts.languages ?? ['de-DE', 'en-US'],
       darkMode: !!opts.darkMode,
+      device: opts.device ?? {
+        name: 'Test-Mac', model: 'Mac', systemName: 'macOS', systemVersion: '26.0', kind: 'mac',
+        screen: { width: 1512, height: 982, scale: 2 },
+      },
     }),
     'log.write': ({ level, text }) => {
       state.logs.push({ level, text });
@@ -146,10 +188,10 @@ export function createMockHost(opts = {}) {
     },
     'fs.stat': ({ path }) => {
       const p = norm(path);
-      if (state.dirs.has(p)) return { exists: true, isDirectory: true, size: 0, created: T0, modified: T0 };
+      if (state.dirs.has(p)) return { exists: true, isDirectory: true, size: 0, created: T0, modified: T0, downloaded: true };
       const b = state.files.get(p);
-      if (b) return { exists: true, isDirectory: false, size: b.length, created: T0, modified: T0 };
-      return { exists: false, isDirectory: false, size: 0, created: null, modified: null };
+      if (b) return { exists: true, isDirectory: false, size: b.length, created: T0, modified: T0, downloaded: !state.notDownloaded.has(p) };
+      return { exists: false, isDirectory: false, size: 0, created: null, modified: null, downloaded: false };
     },
     'fs.mkdir': ({ path, recursive = false }) => {
       const p = norm(path);
@@ -177,11 +219,15 @@ export function createMockHost(opts = {}) {
     'fs.download': async ({ path }) => {
       const p = norm(path);
       if (!state.files.has(p) && !state.dirs.has(p)) throw notFound(p);
+      state.notDownloaded.delete(p);
       return null;
     },
 
-    'net.request': async ({ url, method = 'GET' }) => {
-      const r = responses[`${method} ${url}`] ?? responses[url];
+    'net.request': async (params) => {
+      const { url, method = 'GET' } = params;
+      state.requests.push(params);
+      let r = responses[`${method} ${url}`] ?? responses[url];
+      if (typeof r === 'function') r = r(params);
       if (!r) throw new WireError('network', `Keine Antwort hinterlegt für ${method} ${url}`);
       const body = r.body ?? '';
       return {
@@ -247,6 +293,14 @@ export function createMockHost(opts = {}) {
       state.opened.push(url);
       return { opened: true };
     },
+    // Standard: sys.sleep wartet nicht wirklich, sondern löst in Zeit-Reihenfolge auf (virtuelle Uhr).
+    // Mit opts.manualClock wartet es, bis der Test host.advance(ms) aufruft.
+    'sys.sleep': async ({ ms = 0 }) => {
+      return new Promise((resolve) => {
+        state.sleepers.push({ due: state.clock + Number(ms), resolve, seq: seq++ });
+        if (!opts.manualClock) scheduleAutoAdvance();
+      });
+    },
     'sys.notify': async (params) => {
       state.notifications.push(params);
       return { id: `n${state.notifications.length}` };
@@ -305,6 +359,8 @@ export function createMockHost(opts = {}) {
     transport,
     state,
     handlers,
+    /** Virtuelle Uhr vorstellen (mit opts.manualClock). */
+    advance,
     emit(event, data) {
       deliver(JSON.stringify({ event, data }));
     },

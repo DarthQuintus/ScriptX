@@ -46,6 +46,7 @@ export const HOST_CALLS = {
   'sys.clipboardRead': { mode: 'sync',  cap: 'clipboard' },
   'sys.clipboardWrite':{ mode: 'sync',  cap: 'clipboard' },
   'sys.openURL':       { mode: 'async', cap: null },
+  'sys.sleep':         { mode: 'async', cap: null },
   'sys.notify':        { mode: 'async', cap: 'notify' },
   'sys.photoSave':     { mode: 'async', cap: 'photos' },
   // Widgets

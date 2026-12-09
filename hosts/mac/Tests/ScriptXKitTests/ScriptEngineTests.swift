@@ -29,7 +29,7 @@ final class ScriptEngineTests: XCTestCase {
 
     private func engine(_ logs: LogCollector) throws -> ScriptEngine {
         let roots = ScriptXRoots(icloud: dir, local: dir + "/_local", cache: dir + "/_cache", temp: dir + "/_tmp")
-        return try ScriptEngine(roots: roots, onLog: logs.add)
+        return try ScriptEngine(roots: roots, secrets: MemorySecretStore(), onLog: logs.add)
     }
 
     func testRunsScriptWithAwaitModulesArgsAndConfig() throws {
@@ -69,12 +69,12 @@ final class ScriptEngineTests: XCTestCase {
     }
 
     func testMissingScriptableAPIGivesClearMessage() throws {
-        try file("Farbe.js", "const c = new Color('#fff')")
+        try file("Dialog.js", "const a = new Alert()")
         let logs = LogCollector()
-        let r = try engine(logs).runAndWait(path: dir + "/Farbe.js")
+        let r = try engine(logs).runAndWait(path: dir + "/Dialog.js")
         XCTAssertEqual(r.errorName, "NotImplementedError")
         XCTAssertNil(r.errorLine, "Fehler entsteht im Kern, nicht im Script")
-        XCTAssertEqual(logs.texts, ["Farbe: NotImplementedError: Color ist in ScriptX noch nicht umgesetzt (geplant: Phase 2)."])
+        XCTAssertEqual(logs.texts, ["Dialog: NotImplementedError: Alert ist in ScriptX noch nicht umgesetzt (geplant: Phase 3)."])
     }
 
     func testAsyncHostCallsRoundTrip() throws {
@@ -83,7 +83,7 @@ final class ScriptEngineTests: XCTestCase {
         // fs.download läuft über post → Hintergrund-Queue → onMessage zurück in den JSContext
         XCTAssertEqual(e.callHostAsyncForTesting("fs.download", ["path": dir + "/da.txt"]), "ok")
         XCTAssertEqual(e.callHostAsyncForTesting("fs.download", ["path": dir + "/fehlt.txt"]), "HostError:not_found")
-        // ui.* meldet der Mac-Host in Phase 1 noch nicht → UnsupportedError, ohne den Host zu fragen
+        // ui.* meldet der Mac-Host noch nicht → UnsupportedError, ohne den Host zu fragen
         XCTAssertEqual(e.callHostAsyncForTesting("ui.alert", ["title": "x"]), "UnsupportedError:unsupported")
     }
 

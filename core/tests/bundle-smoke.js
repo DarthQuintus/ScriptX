@@ -17,7 +17,12 @@
       const { name, params } = JSON.parse(raw);
       return JSON.stringify({ ok: true, result: handlers[name](params) });
     },
-    post() {},
+    post(raw) {
+      // nur sys.sleep (Leerlauf-Prüfung des Laufs); Antwort als eigener Makrotask wie im echten Host
+      const { id, name, params } = JSON.parse(raw);
+      if (name !== 'sys.sleep') throw new Error('Bundle-Smoke: unerwarteter Aufruf ' + name);
+      setTimeout(() => deliver(JSON.stringify({ id, ok: true, result: null })), params.ms);
+    },
     onMessage(fn) { deliver = fn; },
   };
 
@@ -31,10 +36,10 @@
   if (list.length !== 2 || list[0].iconColor !== 'red') fail('listScripts: ' + JSON.stringify(list));
   let result = null;
   sx.runFileJSON('/i/A.js').then((r) => { result = JSON.parse(r); });
-  // Prüfung, nachdem alle Microtasks gelaufen sind
+  // Prüfung, nachdem der Lauf fertig ist
   setTimeout(() => {
     if (!result || !result.ok) fail('runFile: ' + JSON.stringify(result) + ' ' + logs);
     if (logs[0] !== '7') fail('Log: ' + JSON.stringify(logs));
     print('  ✓ Bündel lädt, listet und führt aus (klassisches Script)');
-  }, 0);
+  }, 50);
 })();

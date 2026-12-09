@@ -60,10 +60,14 @@ Datei-Handles übergeben (Erweiterung v1.1, noch offen).
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode}` |
+| `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, device}` |
 | `log.write` | sync | `{level: "log"\|"warn"\|"error", text}` | `null` |
 
 Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `notify`, `photos`, `widgets`.
+
+`device` (für `Device`, alle Felder optional):
+`{name, model, systemName, systemVersion, kind: "mac"|"pad"|"phone"|"pc", screen: {width, height, scale}, battery: {level, state: "full"|"charging"|"discharging"}}`.
+`locale` ist ein BCP-47-Tag (`de-DE`); der Kern macht daraus für Scripts die Scriptable-Form `de_DE`.
 
 ### fs – Dateien (Fähigkeit `fs`)
 
@@ -75,7 +79,7 @@ Pfade sind absolut. Die Wurzeln liefert `fs.roots`; auf dem Mac ist `icloud` der
 | `fs.read` | sync | `{path, encoding: "utf8"\|"base64"}` | `{data}` |
 | `fs.write` | sync | `{path, data, encoding}` | `null` (Elternordner muss existieren) |
 | `fs.list` | sync | `{path}` | `{names[]}` (sortiert, nur direkte Einträge) |
-| `fs.stat` | sync | `{path}` | `{exists, isDirectory, size, created, modified}` (Zeiten in ms) |
+| `fs.stat` | sync | `{path}` | `{exists, isDirectory, size, created, modified, downloaded}` (Zeiten in ms; `downloaded: false` = nur iCloud-Platzhalter) |
 | `fs.mkdir` | sync | `{path, recursive}` | `null` |
 | `fs.remove` | sync | `{path}` | `null` (rekursiv) |
 | `fs.move` | sync | `{from, to}` | `null` |
@@ -86,7 +90,10 @@ Pfade sind absolut. Die Wurzeln liefert `fs.roots`; auf dem Mac ist `icloud` der
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `net.request` | async | `{url, method, headers, body (base64), timeout}` | `{status, headers, body (base64), url}` |
+| `net.request` | async | `{url, method, headers, body (base64) \| null, timeout (s), followRedirects, allowInsecure}` | `{status, headers, body (base64), url}` |
+
+Ein HTTP-Fehlerstatus (404, 500 …) ist kein Fehler, sondern ein normales Ergebnis. Fehler `network` nur,
+wenn keine Antwort kam (keine Verbindung, Zeitüberschreitung, ungültige URL).
 
 ### ui – Oberfläche (Fähigkeit `ui`)
 
@@ -127,6 +134,7 @@ Ereignisse: `web.message {id, message}`, `web.closed {id}`.
 | `sys.clipboardRead` | sync | `clipboard` | – | `{text}` |
 | `sys.clipboardWrite` | sync | `clipboard` | `{text}` | `null` |
 | `sys.openURL` | async | – | `{url}` | `{opened}` |
+| `sys.sleep` | async | – | `{ms}` | `null` nach `ms` Millisekunden (für `Timer`; JSContext hat kein `setTimeout`) |
 | `sys.notify` | async | `notify` | `{title, subtitle, body, sound, openURL, scriptName, userInfo}` | `{id}` |
 | `sys.photoSave` | async | `photos` | `{data (base64)}` | `null` |
 
