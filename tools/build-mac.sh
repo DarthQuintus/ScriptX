@@ -1,39 +1,29 @@
 #!/bin/sh
-# Baut build/ScriptX.app und build/scriptx (CLI). Ohne Xcode-Projekt, nur mit SwiftPM.
+# Baut build/ScriptX.app (mit Widget-Erweiterung, über das Xcode-Projekt) und build/scriptx (CLI, über SwiftPM).
+# Signatur ad hoc („Sign to Run Locally“): reicht für den eigenen Mac, kein Entwicklerkonto nötig.
 set -e
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 python3 tools/bundle.py
-cd hosts/mac
-swift build -c release --product ScriptXApp
-swift build -c release --product scriptx
-BIN="$(swift build -c release --show-bin-path)"
-cd "$ROOT"
 
-APP=build/ScriptX.app
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/ScriptXApp" "$APP/Contents/MacOS/ScriptX"
-cat > "$APP/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleName</key><string>ScriptX</string>
-  <key>CFBundleDisplayName</key><string>ScriptX</string>
-  <key>CFBundleIdentifier</key><string>local.scriptx.mac</string>
-  <key>CFBundleExecutable</key><string>ScriptX</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>LSMinimumSystemVersion</key><string>14.0</string>
-  <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
-  <key>NSHighResolutionCapable</key><true/>
-  <key>NSPhotoLibraryAddUsageDescription</key><string>Scripts können Bilder mit Photos.save() in der Fotos-Mediathek sichern.</string>
-</dict>
-</plist>
-PLIST
-# Ad-hoc-Signatur: reicht für den eigenen Mac. Weitergabe an andere bräuchte Developer ID + Notarisierung.
-codesign --force --sign - "$APP"
+# CLI
+(cd hosts/mac && swift build -c release --product scriptx)
+BIN="$(cd hosts/mac && swift build -c release --show-bin-path)"
 cp "$BIN/scriptx" build/scriptx
-echo "Fertig: $ROOT/$APP und $ROOT/build/scriptx"
+
+# App + Widget-Erweiterung
+xcodebuild -project hosts/mac/ScriptX.xcodeproj -scheme ScriptX -configuration Release \
+  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData build -quiet
+rm -rf build/ScriptX.app
+cp -R build/DerivedData/Build/Products/Release/ScriptX.app build/ScriptX.app
+
+# Bei LaunchServices anmelden, damit macOS die Widget-Erweiterung findet (sonst erst nach dem ersten Start).
+# Die Kopie in DerivedData abmelden, sonst gibt es das Widget zweimal in der Galerie.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+for old in build/DerivedData/Build/Products/*/ScriptX.app; do
+  [ -d "$old" ] && "$LSREGISTER" -u "$old" 2>/dev/null || true
+done
+"$LSREGISTER" -f "$ROOT/build/ScriptX.app"
+pluginkit -a "$ROOT/build/ScriptX.app/Contents/PlugIns/ScriptXWidget.appex"
+
+echo "Fertig: $ROOT/build/ScriptX.app und $ROOT/build/scriptx"

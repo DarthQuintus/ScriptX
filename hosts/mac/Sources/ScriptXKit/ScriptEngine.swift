@@ -64,6 +64,8 @@ public struct RunResult: Sendable, Equatable {
     public let errorLine: Int?
     /// Script.setShortcutOutput(…) als Text, sonst nil.
     public let shortcutOutput: String?
+    /// Widget-Baum aus Script.setWidget(…) als JSON (docs/widget-tree.md), sonst nil.
+    public let widgetJSON: String?
 
     /// Der Lauf wurde mit stop() abgebrochen.
     public var wasCancelled: Bool { !ok && errorName == "HostError" && errorMessage == "Script wurde abgebrochen." }
@@ -76,6 +78,11 @@ public struct RunResult: Sendable, Equatable {
         errorMessage = err?["message"] as? String ?? (ok ? nil : "Unbekanntes Ergebnis: \(json)")
         errorLine = err?["line"] as? Int
         shortcutOutput = obj["shortcutOutput"] as? String
+        if let w = obj["widget"] as? [String: Any], let data = try? JSONSerialization.data(withJSONObject: w) {
+            widgetJSON = String(decoding: data, as: UTF8.self)
+        } else {
+            widgetJSON = nil
+        }
     }
 
     public init(failure message: String) {
@@ -84,6 +91,7 @@ public struct RunResult: Sendable, Equatable {
         errorMessage = message
         errorLine = nil
         shortcutOutput = nil
+        widgetJSON = nil
     }
 }
 

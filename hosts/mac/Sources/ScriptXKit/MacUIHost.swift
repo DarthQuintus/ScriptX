@@ -1,6 +1,8 @@
 #if canImport(AppKit)
 import AppKit
 import Quartz
+import ScriptXWidgetKit
+import SwiftUI
 import UniformTypeIdentifiers
 
 /// Fenster und Dialoge eines Laufs mit AppKit. Alles Sichtbare läuft auf dem Haupt-Thread;
@@ -82,6 +84,7 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
         case "ui.compose": compose(p, done)
         case "ui.table": table(p, done)
         case "web.load", "web.evaluate", "web.present": webHost().call(name, p, done)
+        case "widget.present": try widgetPreview(p, done)
         default: throw WireError("unsupported", "\(name) nicht unterstützt", feature: name, platform: HostDispatcher.platform)
         }
     }
@@ -322,6 +325,26 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
         t.show(fullscreen: (p["fullscreen"] as? Bool) == true)
     }
 
+    // MARK: Widget-Vorschau
+
+    @MainActor
+    private func widgetPreview(_ p: [String: Any], _ done: @escaping (Result<Any?, Error>) -> Void) throws {
+        let familyName = (p["family"] as? String) ?? "medium"
+        guard let family = WidgetFamilyName(rawValue: familyName) else {
+            throw WireError("invalid_params", "Unbekannte Widget-Familie: \(familyName)")
+        }
+        guard let treeObj = p["tree"], let data = try? JSONSerialization.data(withJSONObject: treeObj),
+              let tree = try? WidgetTree.decode(data)
+        else { throw WireError("invalid_params", "Widget-Baum nicht lesbar") }
+        let host = NSHostingView(rootView: WidgetPreviewWindowContent(tree: tree, family: family))
+        let size = NSSize(width: family.size.width + 80, height: family.size.height + 80)
+        let window = makeWindow(title: "Widget-Vorschau – \(family.title)", content: host, size: size, fullscreen: false) {
+            done(.success(nil))
+        }
+        window.styleMask.remove(.resizable)
+        window.makeKeyAndOrderFront(nil)
+    }
+
     // MARK: Fenster
 
     /// Fenster, das beim Schließen `onClose` aufruft und mit dem Lauf aufgeräumt wird.
@@ -353,6 +376,19 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
         window.contentView = content
         window.center()
         return window
+    }
+}
+
+/// Inhalt des Vorschaufensters: Widget mittig auf neutralem Grund.
+struct WidgetPreviewWindowContent: View {
+    let tree: WidgetTree
+    let family: WidgetFamilyName
+
+    var body: some View {
+        WidgetPreviewView(tree: tree, family: family)
+            .padding(40)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(nsColor: .underPageBackgroundColor))
     }
 }
 

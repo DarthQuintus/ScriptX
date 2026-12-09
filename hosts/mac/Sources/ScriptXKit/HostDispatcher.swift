@@ -26,7 +26,7 @@ final class HostDispatcher: @unchecked Sendable {
 
     /// Fähigkeiten, die dieser Host kann. Wächst mit jeder Phase.
     var capabilities: [String] {
-        var caps = ["fs", "net", "secret", "clipboard", "images"]
+        var caps = ["fs", "net", "secret", "clipboard", "images", "widgets"]
         if ui != nil { caps += ["ui", "web"] }
         if ImageHost.canSavePhotos { caps.append("photos") }
         return caps
@@ -100,7 +100,7 @@ final class HostDispatcher: @unchecked Sendable {
                 "capabilities": capabilities,
                 "locale": Locale.current.identifier.replacingOccurrences(of: "_", with: "-"),
                 "languages": Locale.preferredLanguages,
-                "darkMode": UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark",
+                "darkMode": Self.isDarkMode,
                 "device": device,
             ]
         case "log.write":
@@ -149,11 +149,15 @@ final class HostDispatcher: @unchecked Sendable {
             return nil
         case "img.info":
             return try ImageHost.info(base64: try str(p, "data"))
+        case "img.draw":
+            return try DrawHost.draw(p, dark: Self.isDarkMode)
+        case "img.symbol":
+            return try DrawHost.symbol(p)
         case "img.encode":
             return try ImageHost.encode(base64: try str(p, "data"), format: (p["format"] as? String) ?? "png",
                                         quality: (p["quality"] as? NSNumber)?.doubleValue ?? 0.9)
         default:
-            if name.hasPrefix("ui.") || name.hasPrefix("web.") {
+            if Self.isUICall(name) {
                 guard let ui else { throw unsupported(name) }
                 return try ui.callSync(name, p)
             }
@@ -172,7 +176,7 @@ final class HostDispatcher: @unchecked Sendable {
         case "sys.photoSave":
             guard ImageHost.canSavePhotos, let data = p["data"] as? String else { done(.failure(unsupported(name))); return }
             ImageHost.savePhoto(base64: data, done: done)
-        case _ where name.hasPrefix("ui.") || name.hasPrefix("web."):
+        case _ where Self.isUICall(name):
             guard let ui else { done(.failure(unsupported(name))); return }
             ui.call(name, p, done: done)
         default:
@@ -197,6 +201,15 @@ final class HostDispatcher: @unchecked Sendable {
         default:
             throw unsupported(name)
         }
+    }
+
+    /// Aufrufe, die der UIHost beantwortet (Fähigkeit ui/web).
+    static func isUICall(_ name: String) -> Bool {
+        name.hasPrefix("ui.") || name.hasPrefix("web.") || name == "widget.present"
+    }
+
+    static var isDarkMode: Bool {
+        UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
     }
 
     // MARK: JSON

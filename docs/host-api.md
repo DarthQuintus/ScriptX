@@ -142,6 +142,24 @@ und wartet auf `web.allowRequest` (nach 10 s ohne Antwort: erlauben).
 |---|---|---|---|
 | `img.info` | sync | `{data}` | `{width, height, format}`; Fehler `invalid_params`, wenn kein lesbares Bild |
 | `img.encode` | sync | `{data, format: "png"\|"jpeg", quality}` | `{data}` |
+| `img.draw` | sync | `{width, height, scale, opaque, ops[]}` | `{data}` (PNG mit `width·scale` × `height·scale` Pixeln) |
+| `img.symbol` | sync | `{name, size, weight, scale}` | `{data, width, height}` (PNG, Pixel); Fehler `not_found` bei unbekanntem Symbol |
+
+`img.draw` zeichnet die gesammelten Befehle eines `DrawContext` in einem Rutsch. Koordinaten in Punkten, Ursprung oben links.
+Farben wie `Color.toJSON`, Schriften wie `Font.toJSON` (`null` = Systemschrift 17 pt).
+
+| Befehl | Felder |
+|---|---|
+| `fill` | `{op, path, color}` |
+| `stroke` | `{op, path, color, lineWidth}` |
+| `image` | `{op, image: {data}, rect}` – Bild in das Rechteck skaliert |
+| `text` | `{op, text, font, color, align: "left"\|"center"\|"right", rect \| point}` – mit `rect` umbrechend, mit `point` einzeilig ab dem Punkt |
+
+`path` ist eine Liste von Abschnitten: `["M", x, y]`, `["L", x, y]`, `["Q", cx, cy, x, y]`, `["C", c1x, c1y, c2x, c2y, x, y]`,
+`["Z"]`, `["R", x, y, w, h]` (Rechteck), `["E", x, y, w, h]` (Ellipse), `["RR", x, y, w, h, rx, ry]` (abgerundetes Rechteck).
+
+`img.symbol` zeichnet ein SF Symbol (Vorlagenbild, schwarz auf transparent) für `SFSymbol.image`. Der Kern merkt sich zusätzlich
+den Namen, damit Widget-Renderer das Symbol selbst (und einfärbbar) darstellen können.
 
 ### secret – Schlüsselbund (Fähigkeit `secret`)
 
@@ -163,13 +181,18 @@ und wartet auf `web.allowRequest` (nach 10 s ohne Antwort: erlauben).
 | `sys.notify` | async | `notify` | `{title, subtitle, body, sound, openURL, scriptName, userInfo}` | `{id}` |
 | `sys.photoSave` | async | `photos` | `{data (base64)}` | `null` |
 
-### widget (Fähigkeit `widgets`)
+### widget
 
-| Aufruf | Modus | Parameter | Ergebnis |
-|---|---|---|---|
-| `widget.publish` | sync | `{tree, family, refreshAfter}` | `null` |
+| Aufruf | Modus | Fähigkeit | Parameter | Ergebnis |
+|---|---|---|---|---|
+| `widget.present` | async | `ui` | `{tree, family}` | `null`, sobald das Vorschaufenster geschlossen ist |
 
-`tree` ist der JSON-Baum aus `ListWidget` (Format folgt in Phase 4).
+`tree` ist der JSON-Baum aus `ListWidget` – Format in [widget-tree.md](widget-tree.md); `family` ist
+`small`, `medium`, `large`, `extraLarge`, `accessoryCircular`, `accessoryRectangular` oder `accessoryInline`.
+
+Für den Schreibtisch gibt es keinen eigenen Aufruf: Der Host startet das Script mit `config.runsInWidget`
+und `config.widgetFamily`; `Script.setWidget(w)` legt den Baum ins Lauf-Ergebnis (`boot().runFileJSON` → `{ok, widget}`).
+Fähigkeit `widgets` heißt: Der Host kann solche Bäume als echte Widgets anzeigen (Mac: WidgetKit-Erweiterung).
 
 ## Ereignisse
 

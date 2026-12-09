@@ -34,12 +34,12 @@ test('listScripts: nur .js direkt im Ordner, alphabetisch, mit Kopfdaten', () =>
 test('Platzhalter: fehlende Scriptable-Klasse meldet die geplante Phase', async () => {
   const host = createMockHost();
   const bridge = createBridge(host.transport);
-  const r = await runScript(`const w = new ListWidget()`, { bridge, name: 'Widget' });
+  const r = await runScript(`const n = new Notification()`, { bridge, name: 'Mitteilung' });
   ok(r.error instanceof NotImplementedError);
-  eq(host.state.logs[0].text, 'Widget: NotImplementedError: ListWidget ist in ScriptX noch nicht umgesetzt (geplant: Phase 4).');
+  eq(host.state.logs[0].text, 'Mitteilung: NotImplementedError: Notification ist in ScriptX noch nicht umgesetzt (geplant: Phase 5).');
   await runScript(`Notification.removeAllPending()`, { bridge });
   ok(host.state.logs[1].text.includes('Notification ist in ScriptX'));
-  await runScript(`console.log(typeof ListWidget, typeof Speech)`, { bridge });
+  await runScript(`console.log(typeof CallbackURL, typeof Speech)`, { bridge });
   eq(host.state.logs[2].text, 'function function');
   await runScript(`Speech.speak("x")`, { bridge });
   ok(host.state.logs[3].text.includes('noch nicht eingeplant'));
@@ -56,7 +56,7 @@ test('boot: JSON-Schnittstelle für native Hosts', async () => {
   const sx = boot(host.transport);
   eq(JSON.parse(sx.infoJSON()).platform, 'test');
   eq(JSON.parse(sx.listScriptsJSON()).map((s) => s.name), ['A', 'F']);
-  eq(JSON.parse(await sx.runFileJSON('/icloud/A.js', JSON.stringify({ args: { queryParameters: { q: 'hi' } } }))), { ok: true, shortcutOutput: null });
+  eq(JSON.parse(await sx.runFileJSON('/icloud/A.js', JSON.stringify({ args: { queryParameters: { q: 'hi' } } }))), { ok: true, shortcutOutput: null, widget: null });
   eq(host.state.logs[0].text, 'hi');
   const f = JSON.parse(await sx.runFileJSON('/icloud/F.js'));
   eq(f.ok, false);

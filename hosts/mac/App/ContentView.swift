@@ -1,4 +1,5 @@
 import ScriptXKit
+import ScriptXWidgetKit
 import SwiftUI
 
 struct ContentView: View {
@@ -118,6 +119,7 @@ struct ScriptDetail: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            DesktopWidgetsBar(script: script)
             Divider()
             ConsoleView(entries: entries)
         }
@@ -134,6 +136,16 @@ struct ScriptDetail: View {
                 status
             }
             Spacer()
+            Menu {
+                ForEach([WidgetFamilyName.small, .medium, .large, .extraLarge], id: \.self) { f in
+                    Button(f.title) { model.previewWidget(script, family: f) }
+                }
+            } label: {
+                Label("Widget", systemImage: "square.text.square")
+            }
+            .fixedSize()
+            .help("Script wie im Widget laufen lassen und das Widget anzeigen")
+            .disabled(isRunning)
             Button { model.openInEditor(script) } label: { Label("Bearbeiten", systemImage: "pencil") }
             Button { model.clearLog(for: script) } label: { Label("Leeren", systemImage: "trash") }
                 .disabled(entries.isEmpty)
@@ -166,6 +178,48 @@ struct ScriptDetail: View {
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.caption).foregroundStyle(.red)
             }
+        }
+    }
+}
+
+/// Widgets dieses Scripts auf dem Schreibtisch: Größe, Parameter, Stand.
+struct DesktopWidgetsBar: View {
+    @EnvironmentObject var widgets: WidgetScheduler
+    let script: ScriptInfo
+
+    var body: some View {
+        let list = widgets.widgets(for: script)
+        if !list.isEmpty {
+            HStack(spacing: 10) {
+                Image(systemName: "menubar.dock.rectangle").foregroundStyle(.secondary)
+                ForEach(list, id: \.self) { r in
+                    status(r)
+                }
+                Spacer()
+                Button("Jetzt aktualisieren") { widgets.refreshNow(script: script.name) }
+                    .controlSize(.small)
+            }
+            .font(.caption)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 10)
+        }
+    }
+
+    @ViewBuilder private func status(_ r: WidgetRequest) -> some View {
+        let name = WidgetFamilyName(rawValue: r.family)?.title ?? r.family
+        let label = name + (r.parameter.map { " „\($0)“" } ?? "")
+        if widgets.running.contains(r) {
+            Label(label + ": läuft …", systemImage: "arrow.triangle.2.circlepath")
+        } else if let s = widgets.snapshots[r] {
+            if let e = s.error {
+                Label(label + ": " + e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).lineLimit(1)
+                    .help(e)
+            } else {
+                Label(label + ": " + s.updated.formatted(date: .omitted, time: .shortened), systemImage: "checkmark.circle")
+                    .help("Nächster Lauf: \(s.nextUpdate.formatted(date: .omitted, time: .shortened))")
+            }
+        } else {
+            Label(label, systemImage: "circle.dashed")
         }
     }
 }

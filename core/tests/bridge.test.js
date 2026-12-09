@@ -73,10 +73,10 @@ test('Bridge: mehrere asynchrone Aufrufe gleichzeitig behalten ihre Antworten', 
 
 test('Bridge: fehlende Fähigkeit → UnsupportedError, Host wird nicht gefragt', async () => {
   const { host, bridge } = setup({ platform: 'linux', capabilities: ['fs'] });
-  throws(() => bridge.callSync('widget.publish', { tree: {} }), (e) => {
+  throws(() => bridge.callSync('secret.get', { key: 'k' }), (e) => {
     ok(e instanceof UnsupportedError, 'UnsupportedError erwartet');
     eq(e.platform, 'linux');
-    eq(e.feature, 'widget.publish');
+    eq(e.feature, 'secret.get');
   });
   await rejects(bridge.call('sys.notify', { title: 'x' }), (e) => ok(e instanceof UnsupportedError));
   eq(host.state.calls.map((c) => c.name), ['host.info']);

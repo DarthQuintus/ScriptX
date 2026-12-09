@@ -1,4 +1,4 @@
-// Stellt die Scriptable-Klassen für einen Lauf zusammen (Phase 2: Grundbefehle, Phase 3: Fenster und Dialoge).
+// Stellt die Scriptable-Klassen für einen Lauf zusammen (Phase 2: Grundbefehle, Phase 3: Fenster und Dialoge, Phase 4: Widgets).
 import { Point, Size, Rect } from './geometry.js';
 import { Color, setColorAppearance } from './color.js';
 import { Font } from './font.js';
@@ -16,6 +16,8 @@ import { Image, attachImage } from './image.js';
 import { createAlertClass } from './alert.js';
 import { UITableRow, UITableCell, createUITableClass } from './uitable.js';
 import { createWebViewClass } from './webview.js';
+import { createListWidgetClass, WidgetStack, WidgetText, WidgetDate, WidgetImage, WidgetSpacer, LinearGradient } from './widget.js';
+import { DrawContext, Path, SFSymbol, attachDrawing } from './drawing.js';
 import { createQuickLook, createDocumentPicker, createShareSheet, createPasteboard, createSafari, createPhotos, createDatePickerClass, createMailClass, createMessageClass } from './dialogs.js';
 
 /**
@@ -26,6 +28,7 @@ export function createApi({ bridge, run, name, args }) {
   setColorAppearance(() => Device.isUsingDarkAppearance());
   attachDataFile(bridge);
   attachImage(bridge);
+  attachDrawing(bridge, () => Device.screenScale());
   // Kennungen für Tabellen und WebViews, eindeutig je Lauf
   let seq = 0;
   const nextId = (prefix) => `${prefix}${++seq}`;
@@ -55,5 +58,8 @@ export function createApi({ bridge, run, name, args }) {
     DatePicker: createDatePickerClass(bridge),
     Mail: createMailClass(bridge),
     Message: createMessageClass(bridge),
+    ListWidget: createListWidgetClass(bridge),
+    WidgetStack, WidgetText, WidgetDate, WidgetImage, WidgetSpacer, LinearGradient,
+    DrawContext, Path, SFSymbol,
   };
 }

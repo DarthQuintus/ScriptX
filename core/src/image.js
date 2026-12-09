@@ -22,12 +22,15 @@ export class Image {
   }
 
   /** Intern: Image aus Bytes, deren Größe schon bekannt ist. */
-  static _make(bytes, width, height, format) {
+  static _make(bytes, width, height, format, scale = 1) {
     const img = Object.create(Image.prototype);
     img._bytes = bytes;
     img._width = Number(width) || 0;
     img._height = Number(height) || 0;
     img._format = format || 'png';
+    // Pixel je Punkt (DrawContext mit respectScreenScale, SFSymbol); size ist wie in Scriptable in Punkten.
+    img._scale = Number(scale) || 1;
+    img._symbol = null;
     return img;
   }
 
@@ -38,10 +41,15 @@ export class Image {
     return info ? Image._make(bytes, info.width, info.height, info.format) : null;
   }
 
-  get size() { return new Size(this._width, this._height); }
+  get size() { return new Size(this._width / this._scale, this._height / this._scale); }
 
-  /** Für Host-Modelle (Tabellen, Teilen, Widgets). */
-  toJSON() { return { data: base64Encode(this._bytes), width: this._width, height: this._height }; }
+  /** Für Host-Modelle (Tabellen, Teilen, Widgets). width/height in Pixeln, scale = Pixel je Punkt. */
+  toJSON() {
+    const o = { data: base64Encode(this._bytes), width: this._width, height: this._height };
+    if (this._scale !== 1) o.scale = this._scale;
+    if (this._symbol) o.symbol = { ...this._symbol };
+    return o;
+  }
 
   static fromData(data) {
     if (!(data instanceof Data)) return null;

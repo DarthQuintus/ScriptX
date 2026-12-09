@@ -224,7 +224,7 @@ test('DatePicker, Mail, Message', async () => {
 test('Phase-3-Klassen sind keine Platzhalter mehr', async () => {
   const { logs: l } = await run(`
     console.log([Alert, UITable, UITableRow, UITableCell, WebView, QuickLook, DocumentPicker, ShareSheet, Pasteboard, Safari, Photos, DatePicker, Mail, Message, Image].map((c) => typeof c).join(","))
-    try { ListWidget.x } catch (e) { console.log(e.name, e.phase) }
+    try { CallbackURL.x } catch (e) { console.log(e.name, e.phase) }
   `);
-  eq(l, ['function,function,function,function,function,object,object,object,object,object,object,function,function,function,function', 'NotImplementedError 4']);
+  eq(l, ['function,function,function,function,function,object,object,object,object,object,object,function,function,function,function', 'NotImplementedError 5']);
 });

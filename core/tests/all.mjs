@@ -9,5 +9,6 @@ import './scripts.test.js';
 import './api-basic.test.js';
 import './api-host.test.js';
 import './api-ui.test.js';
+import './api-widget.test.js';
 
 await run();

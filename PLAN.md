@@ -60,10 +60,10 @@ Ereignisse vom Host an den Kern: `host.on(event, fn)` (z. B. `web.request` für 
 | net | `net.request` (Methode, Header, Body base64, Timeout) → `{status, headers, body}` |
 | ui | `ui.alert`, `ui.table` + `ui.tableUpdate`, `ui.quicklook`, `ui.pickFile`, `ui.exportFile`, `ui.share`, `ui.datePicker`, `ui.compose` |
 | web | `web.load`, `web.evaluate`, `web.present`, `web.allowRequest` + Ereignis `web.request` |
-| img | `img.info`, `img.encode` (Bilder lesen und wandeln; `Image` selbst lebt im Kern) |
+| img | `img.info`, `img.encode`, `img.draw` (DrawContext), `img.symbol` (SF Symbols); `Image` selbst lebt im Kern |
 | secret | `secret.get`, `secret.set`, `secret.remove`, `secret.contains` |
 | sys | `sys.clipboardRead/Write`, `sys.openURL`, `sys.notify`, `sys.photoSave` |
-| widget | `widget.publish` (JSON-Baum, Familie, nächster Refresh) |
+| widget | `widget.present` (Vorschau); den Baum für den Schreibtisch liefert das Lauf-Ergebnis (`Script.setWidget`) |
 
 Binärdaten werden als Base64 übertragen. Ab 1 MB übergibt der Host stattdessen ein Datei-Handle. ScriptSCAD lädt WASM-Dateien, die so groß sind.
 
@@ -93,7 +93,7 @@ Wiederverwendung: Das Verhalten der Befehle übernehmen wir aus `ScriptSCAD-Mac/
 | 1 ✅ | Kern-Runtime (Wrapper, `importModule`, `args`, `config`, `console`, Platzhalter für fehlende APIs) + Mac-Hülle (SwiftPM: App, CLI `scriptx`, Tests): Script-Liste aus iCloud mit Icon/Farbe aus dem Script-Kopf, Starten, Konsole | `examples/Hallo ScriptX.js` läuft vollständig; die echten Scripts starten und melden die erste fehlende API mit Phase |
 | 2 ✅ | Grundbefehle: `FileManager`, `Data`, `Request`, `Keychain`, `Device`, `Timer`, `Script`, `DateFormatter`, `RelativeDateTimeFormatter`, `Color`, `Font`, `Point`/`Size`/`Rect`, `UUID`, `URLScheme`, `XMLParser`; Lauf-Ende wie Scriptable (wartet auf offene Aufrufe/Timer), `Script.complete()`, Abbrechen (App: Stoppen/⌘., CLI: Ctrl-C) | `InsiderApp` läuft im täglichen Modus bis zur Mitteilung durch (Netz, Rechnen, Speichern); App-Modus braucht `Alert`/`WebView` (Phase 3), Mitteilung Phase 5 |
 | 3 ✅ | Fenster und Dialoge: `Alert`, `UITable`, `WebView` (inkl. `shouldAllowRequest`, `completion`), `QuickLook`, `DocumentPicker`, `ShareSheet`, `Pasteboard`, `Safari`, `Photos`, `DatePicker`, `Mail`, `Message`, `Image` (+ `Data.fromPNG/JPEG`, `FileManager.readImage/writeImage`, `Request.loadImage`); CLI zeigt Fenster ebenfalls (`--no-ui` schaltet ab) | ScriptSCAD Studio und Slicer laufen unverändert (OpenSCAD bzw. CuraEngine geladen, Oberfläche aktiv); Bild-Uploads im Studio brauchen noch `DrawContext` (Phase 4) |
-| 4 | Widgets: JSON-Baum, HTML-Renderer (Vorschau), SwiftUI-Renderer + WidgetKit-Extension (dafür Wechsel von SwiftPM zu einem Xcode-Projekt) | `Countdown.js` und `Kcal-Widget` erscheinen auf dem Mac-Schreibtisch |
+| 4 ✅ | Widgets: `ListWidget`, `WidgetStack`, `WidgetText`/`Date`/`Image`/`Spacer`, `LinearGradient`, `DrawContext`, `Path`, `SFSymbol`; JSON-Baum ([docs/widget-tree.md](docs/widget-tree.md)), HTML-Renderer (Vorschau/Linux), SwiftUI-Renderer (Vorschaufenster, `--png`, Erweiterung), WidgetKit-Erweiterung mit Script-Auswahl (App Intent) im Xcode-Projekt `hosts/mac/ScriptX.xcodeproj`; ScriptX lässt die Scripts platzierter Widgets regelmäßig laufen | `Countdown.js` und `Kcal-Widget` rendern in allen Größen wie in Scriptable; auf dem Schreibtisch über „Widgets bearbeiten“ › ScriptX |
 | 5 | Anbindung: App Intents („Script ausführen“, Ein- und Ausgabe), URL-Schema `scriptx://run?scriptName=`, Mitteilungen, Menüleiste, Tastenkürzel, Start bei Anmeldung, CLI | Kurzbefehl auf dem Mac ruft ein Script auf |
 | 6 | Editor: CodeMirror + Autovervollständigung der Scriptable-API, „In VS Code öffnen“, Neuladen bei Dateiänderung | Scripts lassen sich in der App bearbeiten |
 | 7 | Build-Script `.app`, Signierung (persönliches Team), optional Beglaubigung durch Apple (Notarisierung) | Installierbare App |
@@ -107,7 +107,10 @@ Geschätzter Zusatzaufwand für Linux (Phase 8) mit dieser Bauweise: **ca. 30–
 - **Keychain**: Mac- und iPad-Schlüsselbund werden nicht abgeglichen. Für API-Schlüssel brauchen wir einen eigenen Weg, z. B. sie einmal pro Gerät eingeben oder eine verschlüsselte Datei in iCloud.
 - **Ordner-Abgleich unter Linux**: Für rclone-iCloud-Backend prüfen, ob es mit dem erweiterten Datenschutz (ADP) funktioniert und wie stabil es ist. Ersatzweise gleicht der Mac den Scriptable-Ordner per Syncthing, Nextcloud oder Git ab.
 - **Nur auf iOS**: `Location`, Kamera, Haptik, `Speech` usw. → `UnsupportedError`.
-- **Widget-Laufzeit**: Mac-Widgets dürfen im Hintergrund nur kurz rechnen und Daten laden. Aufwendige Scripts sollten Daten vorab in der App abrufen und zwischenspeichern.
+- **Widget-Laufzeit**: Die Widget-Erweiterung läuft in der Sandbox und darf weder den iCloud-Ordner lesen noch lange rechnen. Darum führt ScriptX.app die Scripts aus und legt nur den fertigen Baum ab; die Erweiterung zeigt ihn. Läuft ScriptX nicht, bleibt der letzte Stand stehen – Start bei Anmeldung bzw. Menüleiste kommt in Phase 5. Widgets, die beim Laufen in iCloud schreiben (z. B. `InsiderApp`), tun das dann auch vom Mac aus.
+- **Widget-Signatur**: App und Erweiterung sind ad hoc signiert („Sign to Run Locally“). Die Erweiterung nutzt die Ablage über eine Sandbox-Ausnahme (`temporary-exception…read-write`) statt über eine App Group, weil App Groups eine Team-ID brauchen; sie meldet dort auch, welche Widgets platziert sind. Die Script-Auswahl ist ein Text mit Auswahlliste statt einer `AppEntity`, weil macOS Entity-Kennungen ad hoc signierter Apps nicht auflöst. Nach jedem Neubau kann macOS die Widgets kurz neu laden.
+- **Widget-Antippen**: `url` und `widgetURL` werden übernommen; `scriptx://run?…` (aus `URLScheme.forRunningScript()`) beantwortet ScriptX erst ab Phase 5. Scripts, die fest `scriptable:///run/…` verwenden (z. B. `Kcal-Widget`), öffnen auf dem Mac nichts.
+- **Widget-Darstellung**: Der SwiftUI-Renderer folgt dem Verhalten von Scriptable (linksbündig, senkrecht zentriert, flexible Abstände mindestens 8 pt, Stacks mit fester Größe zentrieren). Abweichungen im Detail sind möglich; der HTML-Renderer ist nur eine Annäherung (kein `minimumScaleFactor`).
 - **Große Binärdaten**: Über die JSON-Schnittstelle werden ab 1 MB Datei-Handles übergeben statt Base64 (siehe oben).
 - **Sandbox**: Die Mac-App läuft ohne Sandbox, nicht über den App Store. Nur so hat sie direkten Zugriff auf den iCloud-Ordner.
 - **Fehlerzeilen in Modulen**: Laufzeitfehler aus Funktionen eines per `importModule` geladenen Moduls zeigen die richtige Zeile, aber den Namen des Haupt-Scripts. Fehler beim Laden des Moduls werden richtig zugeordnet.

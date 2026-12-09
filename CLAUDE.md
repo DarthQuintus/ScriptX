@@ -7,8 +7,9 @@ Scriptable-Ordner in iCloud Drive.
 
 - Plan und Stand der Phasen: [PLAN.md](PLAN.md) – „Phase N“ meint immer diese Tabelle.
 - Host-Schnittstelle (Kern ↔ System): [docs/host-api.md](docs/host-api.md), maschinenlesbar in `core/src/host-api.js`.
-- Stand: Phase 0–3 fertig. Nächstes: **Phase 4 – Widgets** (ListWidget, WidgetStack, DrawContext …, SwiftUI-Renderer,
-  WidgetKit-Extension).
+- Widget-Baum (Kern → Renderer): [docs/widget-tree.md](docs/widget-tree.md).
+- Stand: Phase 0–4 fertig. Nächstes: **Phase 5 – Anbindung** (App Intents, URL-Schema `scriptx://`, Mitteilungen,
+  Menüleiste, Start bei Anmeldung).
 
 ## Aufbau (Bauweise B)
 
@@ -17,7 +18,13 @@ Scriptable-Ordner in iCloud Drive.
   Host-gestützte Klassen bekommen `run.bridge` (zählt offene Aufrufe, sperrt nach dem Abbrechen).
 - Fenster/Dialoge im Mac-Host: `UIHost`-Protokoll (`MacUIHost` mit AppKit, in Tests `FakeUIHost`), je Engine eine Instanz;
   alles Sichtbare auf dem Haupt-Thread. Die CLI hält dafür eine `NSApplication`-Runloop am Laufen (`--no-ui` ohne Fenster).
-- `hosts/mac/` – Swift-Paket: `ScriptXKit` (JSContext + Host-Aufrufe), `ScriptXApp` (SwiftUI), `scriptx` (CLI).
+- `hosts/mac/` – Swift-Paket: `ScriptXKit` (JSContext + Host-Aufrufe), `ScriptXWidgetKit` (Widget-Baum, SwiftUI-Renderer,
+  Ablage; ohne JSC, auch in der Erweiterung), `scriptx` (CLI). App und WidgetKit-Erweiterung baut `hosts/mac/ScriptX.xcodeproj`
+  (Ordner `App/` und `Widget/` werden synchronisiert – neue Dateien dort brauchen keinen Projekt-Eintrag).
+- Widgets: Die Erweiterung (Sandbox) führt keine Scripts aus. Sie meldet platzierte Widgets (Script, Parameter, Größe) in
+  `~/Library/Application Support/ScriptX/Widgets/requests/`; `WidgetScheduler` (App) liest sie, `WidgetUpdater` lässt die Scripts
+  laufen und legt den Baum dort ab. `ScriptWidgetIntent` nur in der Erweiterung und ohne `AppEntity` (Script als Text mit
+  Auswahlliste) – Entity-Kennungen löst macOS bei ad hoc signierten Apps nicht auf, das Widget bekäme kein Script.
 - `hosts/test/mock-host.js` – Mock-Host für die Kern-Tests.
 - `tools/bundle.py` bündelt den Kern zu `build/core.bundle.js` und `hosts/mac/Sources/ScriptXKit/CoreBundle.generated.swift` (erzeugt, nicht von Hand ändern, nicht im Git).
 
@@ -25,8 +32,9 @@ Scriptable-Ordner in iCloud Drive.
 
 ```sh
 tools/test.sh        # Kern-Tests (jsc), Bündel-Test, Swift-Tests
-tools/build-mac.sh   # build/ScriptX.app und build/scriptx
+tools/build-mac.sh   # build/ScriptX.app (xcodebuild, mit Widget-Erweiterung) und build/scriptx (SwiftPM)
 build/scriptx run "Hallo ScriptX" --root examples
+build/scriptx run Kcal-Widget --widget medium --no-ui --png /tmp/w.png   # Widget prüfen ohne Fenster
 ```
 
 Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`

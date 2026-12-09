@@ -44,6 +44,8 @@ export const HOST_CALLS = {
   // Bilder
   'img.info':          { mode: 'sync',  cap: 'images' },
   'img.encode':        { mode: 'sync',  cap: 'images' },
+  'img.draw':          { mode: 'sync',  cap: 'images' },
+  'img.symbol':        { mode: 'sync',  cap: 'images' },
   // Schlüsselbund
   'secret.get':        { mode: 'sync',  cap: 'secret' },
   'secret.set':        { mode: 'sync',  cap: 'secret' },
@@ -56,8 +58,8 @@ export const HOST_CALLS = {
   'sys.sleep':         { mode: 'async', cap: null },
   'sys.notify':        { mode: 'async', cap: 'notify' },
   'sys.photoSave':     { mode: 'async', cap: 'photos' },
-  // Widgets
-  'widget.publish':    { mode: 'sync',  cap: 'widgets' },
+  // Widgets (Vorschau im Fenster; den Baum für den Schreibtisch liefert das Lauf-Ergebnis)
+  'widget.present':    { mode: 'async', cap: 'ui' },
 };
 
 export const HOST_EVENTS = ['web.request', 'ui.tableSelect'];

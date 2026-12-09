@@ -1,5 +1,6 @@
 import AppKit
 import ScriptXKit
+import ScriptXWidgetKit
 import SwiftUI
 
 @main
@@ -16,8 +17,12 @@ struct ScriptXApp: App {
         WindowGroup("ScriptX") {
             ContentView()
                 .environmentObject(model)
+                .environmentObject(model.widgets)
                 .frame(minWidth: 760, minHeight: 460)
-                .onAppear { model.reload() }
+                .onAppear {
+                    model.reload()
+                    model.widgets.start()
+                }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     model.reload()
                 }
@@ -54,6 +59,17 @@ struct ScriptXApp: App {
 
                 Button("Liste neu laden") { model.reload() }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
+
+                Divider()
+
+                Menu("Widget-Vorschau") {
+                    ForEach([WidgetFamilyName.small, .medium, .large, .extraLarge], id: \.self) { f in
+                        Button(f.title) { if let s = model.selectedScript { model.previewWidget(s, family: f) } }
+                    }
+                }
+                .disabled(model.selectedScript == nil)
+
+                Button("Widgets auf dem Schreibtisch aktualisieren") { model.widgets.refreshNow() }
             }
         }
     }

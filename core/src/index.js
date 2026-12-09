@@ -13,6 +13,8 @@ export { dirname, basename, joinPath, normalize } from './paths.js';
 export { createApi } from './api.js';
 export { createRun } from './run.js';
 export { Color } from './color.js';
+export { WIDGET_FAMILIES, WIDGET_TREE_VERSION, WIDGET_DEFAULT_PADDING } from './widget.js';
+export { renderWidgetHTML } from './render-html.js';
 export { Font } from './font.js';
 export { Point, Size, Rect } from './geometry.js';
 export { Data } from './data.js';
@@ -29,7 +31,7 @@ export function boot(transport) {
   const resultJSON = (r) =>
     JSON.stringify(
       r.ok
-        ? { ok: true, shortcutOutput: r.shortcutOutput === undefined ? null : formatValue(r.shortcutOutput) }
+        ? { ok: true, shortcutOutput: r.shortcutOutput === undefined ? null : formatValue(r.shortcutOutput), widget: r.widget ?? null }
         : { ok: false, error: { name: r.error?.name ?? 'Error', message: r.error?.message ?? String(r.error), line: r.error?.scriptLine ?? null } },
     );
   let current = null;

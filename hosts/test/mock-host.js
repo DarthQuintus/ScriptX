@@ -67,6 +67,7 @@ const parent = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
  * @param {(number|null)[]} [opts.datePicks] Antworten für ui.datePicker
  * @param {(state, params) => Promise|void} [opts.onTable]  wird bei ui.table aufgerufen; Tabelle schließt, wenn das Promise erfüllt ist
  * @param {(state, params) => Promise|void} [opts.onPresentWeb]  dito für web.present
+ * @param {string[]} [opts.missingSymbols]  SF-Symbol-Namen, die img.symbol nicht kennt
  */
 export function createMockHost(opts = {}) {
   const platform = opts.platform ?? 'test';
@@ -93,7 +94,8 @@ export function createMockHost(opts = {}) {
     opened: [],
     notifications: [],
     photos: [],
-    widgets: [],
+    widgets: [], // widget.present
+    drawings: [], // img.draw
     requests: [],
     notDownloaded: new Set(opts.notDownloaded ?? []),
     clock: 0, // virtuelle Zeit für sys.sleep
@@ -351,6 +353,21 @@ export function createMockHost(opts = {}) {
       if (!info) throw new WireError('invalid_params', 'Kein lesbares Bild');
       return { data: base64Encode(format === 'jpeg' ? fakeJPEG(info.width, info.height) : fakePNG(info.width, info.height)) };
     },
+    // Zeichnet nicht wirklich: merkt sich die Befehle und liefert ein „PNG“ in Pixelgröße.
+    'img.draw': (params) => {
+      const { width, height, scale = 1, ops } = params;
+      if (!(width > 0 && height > 0) || !Array.isArray(ops)) throw new WireError('invalid_params', 'width, height, ops nötig');
+      for (const o of ops) {
+        if (o.op === 'image' && !readImageInfo(base64Decode(o.image.data))) throw new WireError('invalid_params', 'Bild in img.draw nicht lesbar');
+      }
+      state.drawings.push(params);
+      return { data: base64Encode(fakePNG(Math.round(width * scale), Math.round(height * scale))) };
+    },
+    'img.symbol': ({ name, size = 17, scale = 1 }) => {
+      if ((opts.missingSymbols ?? []).includes(name)) throw notFound(`Symbol ${name}`);
+      const px = Math.round(size * 1.2 * scale);
+      return { data: base64Encode(fakePNG(px, px)), width: px, height: px };
+    },
 
     'secret.get': ({ key }) => {
       if (!state.secrets.has(key)) throw notFound(`Schlüssel ${key}`);
@@ -398,7 +415,8 @@ export function createMockHost(opts = {}) {
       return null;
     },
 
-    'widget.publish': (params) => {
+    'widget.present': async (params) => {
+      state.presented.push({ kind: 'widget', ...params });
       state.widgets.push(params);
       return null;
     },

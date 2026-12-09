@@ -97,7 +97,7 @@ final class Phase2Tests: XCTestCase {
         let info = try ScriptEngine(roots: roots, secrets: MemorySecretStore()).hostInfo()
         // ohne Oberfläche: kein ui/web; photos hängt vom Info.plist des laufenden Programms ab
         let caps = (info["capabilities"] as? [String] ?? []).filter { $0 != "photos" }
-        XCTAssertEqual(caps, ["fs", "net", "secret", "clipboard", "images"])
+        XCTAssertEqual(caps, ["fs", "net", "secret", "clipboard", "images", "widgets"])
         let device = info["device"] as? [String: Any]
         XCTAssertEqual(device?["systemName"] as? String, "macOS")
     }

@@ -4,7 +4,7 @@ Scriptable-kompatible Laufzeit für eigene Scripts auf Mac (später Linux), ohne
 Scripts liegen im Scriptable-iCloud-Ordner und laufen auf iPad/iPhone weiter in Scriptable.
 
 - Plan: [PLAN.md](PLAN.md)
-- Host-Schnittstelle: [docs/host-api.md](docs/host-api.md)
+- Host-Schnittstelle: [docs/host-api.md](docs/host-api.md), Widget-Baum: [docs/widget-tree.md](docs/widget-tree.md)
 
 ## Bauen
 
@@ -12,8 +12,9 @@ Scripts liegen im Scriptable-iCloud-Ordner und laufen auf iPad/iPhone weiter in 
 tools/build-mac.sh
 ```
 
-Ergebnis: `build/ScriptX.app` (Mac-App) und `build/scriptx` (Kommandozeile). Braucht nur Xcode bzw. die
-Command Line Tools und `python3`.
+Ergebnis: `build/ScriptX.app` (Mac-App mit Widget-Erweiterung) und `build/scriptx` (Kommandozeile).
+Braucht Xcode (für App und Widget-Erweiterung, `hosts/mac/ScriptX.xcodeproj`) und `python3`; signiert wird
+ad hoc, ein Entwicklerkonto ist nicht nötig.
 
 ## Kommandozeile
 
@@ -23,6 +24,9 @@ build/scriptx run Countdown                          # Script nach Name starten
 build/scriptx run "Hallo ScriptX" --root examples --query name=Anna
 build/scriptx run Countdown --widget small --param "2026-12-24;Weihnachten"
 build/scriptx run Grundbefehle --root examples        # Phase-2-Beispiel (Timer, Dateien, Datum …)
+build/scriptx run Widget-Beispiel --root examples --widget medium --preview   # Widget im Fenster
+build/scriptx run Kcal-Widget --widget large --no-ui --png /tmp/kcal.png      # Widget als Bild
+build/scriptx widget Countdown --widget small --param "24.12.;Weihnachten"    # Stand für den Schreibtisch ablegen
 ```
 
 Ctrl-C bricht ein laufendes Script ab (Timer und offene Anfragen), ein zweites Ctrl-C beendet sofort.
@@ -33,6 +37,20 @@ eingeben. Einträge liegen als „Generisches Passwort“ mit Dienst „ScriptX�
 
 Ein anderer Scripts-Ordner lässt sich mit `--root`, der Umgebungsvariable `SCRIPTX_ICLOUD` oder
 `defaults write local.scriptx.mac icloudRoot <Ordner>` einstellen.
+
+## Widgets auf dem Schreibtisch
+
+1. `tools/build-mac.sh`, dann `build/ScriptX.app` starten (meldet die Widget-Erweiterung bei macOS an).
+2. Rechtsklick auf den Schreibtisch › „Widgets bearbeiten …“ › „ScriptX“ › Größe wählen und ablegen.
+3. Widget bearbeiten (Rechtsklick › „Widget bearbeiten“): Script und optional Parameter (`args.widgetParameter`) wählen.
+
+Die Erweiterung führt selbst keine Scripts aus; sie meldet nur, welche Widgets mit welchem Script platziert sind.
+ScriptX lässt die Scripts der platzierten Widgets laufen
+(`config.runsInWidget`, `config.widgetFamily`), sobald sie fällig sind (`refreshAfterDate`, sonst alle 15 Minuten,
+frühestens nach 5 Minuten), und legt das Ergebnis in `~/Library/Application Support/ScriptX/Widgets/` ab.
+Dafür muss ScriptX laufen; ohne laufende App bleibt der letzte Stand stehen (Start bei Anmeldung: Phase 5).
+In der App zeigt Script › Widget-Vorschau das Widget eines Scripts in jeder Größe, und „Jetzt aktualisieren“
+erneuert die Widgets auf dem Schreibtisch.
 
 ## Tests
 
@@ -50,6 +68,7 @@ Bündel-Test und die Swift-Tests (`SCRIPTX_SKIP_SWIFT=1` überspringt sie).
 | `core/src` | plattformneutraler JS-Kern (ES-Module) |
 | `core/tests` | Kern-Tests gegen den Mock-Host |
 | `hosts/test` | Mock-Host |
-| `hosts/mac` | Swift-Paket: `ScriptXKit` (JSContext + Host), `ScriptXApp`, `scriptx` |
+| `hosts/mac` | Swift-Paket: `ScriptXKit` (JSContext + Host), `ScriptXWidgetKit` (Widget-Baum, SwiftUI-Renderer, Ablage), `scriptx` (CLI) |
+| `hosts/mac/ScriptX.xcodeproj` | App (`App/`) und Widget-Erweiterung (`Widget/`), gemeinsam `Shared/`, Info.plist/Berechtigungen in `Support/` |
 | `tools` | `bundle.py` (Kern → eine Datei), `build-mac.sh`, `test.sh` |
 | `examples` | Beispiel-Scripts |

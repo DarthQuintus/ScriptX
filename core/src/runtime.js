@@ -6,6 +6,7 @@ import { createStubs } from './stubs.js';
 import { createApi } from './api.js';
 import { createRun } from './run.js';
 import { basename, dirname } from './paths.js';
+import { widgetTree } from './widget.js';
 
 const AsyncFunction = (async () => {}).constructor;
 
@@ -63,7 +64,7 @@ export function createConsole(bridge) {
  * die Globals werden deshalb direkt auf das globale Objekt gesetzt (wie in Scriptable).
  * Der Lauf endet, wenn der Code durch ist und nichts mehr aussteht, bei Script.complete() oder beim Abbrechen
  * (onRun bekommt das Lauf-Objekt; run.cancel() bricht ab).
- * @returns {Promise<{ok: boolean, exports?: any, error?: Error, shortcutOutput?: any, widget?: any}>}
+ * @returns {Promise<{ok: boolean, exports?: any, error?: Error, shortcutOutput?: any, widget?: object|null}>}  widget = Baum aus Script.setWidget
  */
 export async function runScript(source, { bridge, name = 'Script', dir = null, args = {}, config = {}, globals = {}, target = globalThis, onRun = null } = {}) {
   if (!bridge) throw new TypeError('runScript braucht eine Bridge');
@@ -92,7 +93,7 @@ export async function runScript(source, { bridge, name = 'Script', dir = null, a
       .then(() => run.mainFinished(), (error) => run.mainFailed(error));
   }
   const end = await run.ended;
-  const out = { ok: end.ok, exports: module.exports, ...run.output };
+  const out = { ok: end.ok, exports: module.exports, ...run.output, widget: widgetTree(run.output.widget) };
   if (!end.ok) {
     const error = end.error;
     out.error = error;
