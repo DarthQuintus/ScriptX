@@ -51,15 +51,16 @@ Abnahmetests sind die echten Scripts darin: `Countdown.js`, `Kcal-Widget.js`, `I
 Maßgeblich ist [docs/host-api.md](docs/host-api.md); die maschinenlesbare Fassung steht in `core/src/host-api.js`, und ein Test prüft, dass beide übereinstimmen.
 
 Aufrufe aus dem Kern: `host.callSync(name, params)` (Dateien, Schlüsselbund, Zwischenablage, Widgets) oder `await host.call(name, params)` (Netz, Dialoge, WebView, Mitteilungen) → JSON-Ergebnis oder Fehler `{code, message}`.
-Ereignisse vom Host an den Kern: `host.on(event, fn)` (z. B. WebView-Nachrichten, Timer).
+Ereignisse vom Host an den Kern: `host.on(event, fn)` (z. B. `web.request` für `shouldAllowRequest`, `ui.tableSelect`).
 
 | Gruppe | Aufrufe |
 |---|---|
 | meta | `host.info` → `{platform, version, capabilities[], locale, darkMode}` |
 | fs | `fs.read`, `fs.write`, `fs.list`, `fs.stat`, `fs.mkdir`, `fs.remove`, `fs.move`, `fs.roots` → `{icloud, local, cache, temp}` |
 | net | `net.request` (Methode, Header, Body base64, Timeout) → `{status, headers, body}` |
-| ui | `ui.alert` (Modell), `ui.table` (Modell + Updates), `ui.quicklook`, `ui.pickFile`, `ui.exportFile`, `ui.share` |
-| web | `web.open`, `web.loadHTML`, `web.loadURL`, `web.evaluate`, `web.close` + Ereignis `web.message` |
+| ui | `ui.alert`, `ui.table` + `ui.tableUpdate`, `ui.quicklook`, `ui.pickFile`, `ui.exportFile`, `ui.share`, `ui.datePicker`, `ui.compose` |
+| web | `web.load`, `web.evaluate`, `web.present`, `web.allowRequest` + Ereignis `web.request` |
+| img | `img.info`, `img.encode` (Bilder lesen und wandeln; `Image` selbst lebt im Kern) |
 | secret | `secret.get`, `secret.set`, `secret.remove`, `secret.contains` |
 | sys | `sys.clipboardRead/Write`, `sys.openURL`, `sys.notify`, `sys.photoSave` |
 | widget | `widget.publish` (JSON-Baum, Familie, nächster Refresh) |
@@ -91,7 +92,7 @@ Wiederverwendung: Das Verhalten der Befehle übernehmen wir aus `ScriptSCAD-Mac/
 | 0 ✅ | `docs/host-api.md` v1, Ordnerstruktur, Testlauf mit `jsc`, Mock-Host, Bridge, Script-Wrapper, `console` | Tests laufen grün auf dem Mock-Host |
 | 1 ✅ | Kern-Runtime (Wrapper, `importModule`, `args`, `config`, `console`, Platzhalter für fehlende APIs) + Mac-Hülle (SwiftPM: App, CLI `scriptx`, Tests): Script-Liste aus iCloud mit Icon/Farbe aus dem Script-Kopf, Starten, Konsole | `examples/Hallo ScriptX.js` läuft vollständig; die echten Scripts starten und melden die erste fehlende API mit Phase |
 | 2 ✅ | Grundbefehle: `FileManager`, `Data`, `Request`, `Keychain`, `Device`, `Timer`, `Script`, `DateFormatter`, `RelativeDateTimeFormatter`, `Color`, `Font`, `Point`/`Size`/`Rect`, `UUID`, `URLScheme`, `XMLParser`; Lauf-Ende wie Scriptable (wartet auf offene Aufrufe/Timer), `Script.complete()`, Abbrechen (App: Stoppen/⌘., CLI: Ctrl-C) | `InsiderApp` läuft im täglichen Modus bis zur Mitteilung durch (Netz, Rechnen, Speichern); App-Modus braucht `Alert`/`WebView` (Phase 3), Mitteilung Phase 5 |
-| 3 | Fenster und Dialoge: `Alert`, `UITable`, `WebView`, `QuickLook`, `DocumentPicker`, `ShareSheet`, `Pasteboard`, `Safari`, `Photos` | ScriptSCAD Studio und Slicer laufen unverändert |
+| 3 ✅ | Fenster und Dialoge: `Alert`, `UITable`, `WebView` (inkl. `shouldAllowRequest`, `completion`), `QuickLook`, `DocumentPicker`, `ShareSheet`, `Pasteboard`, `Safari`, `Photos`, `DatePicker`, `Mail`, `Message`, `Image` (+ `Data.fromPNG/JPEG`, `FileManager.readImage/writeImage`, `Request.loadImage`); CLI zeigt Fenster ebenfalls (`--no-ui` schaltet ab) | ScriptSCAD Studio und Slicer laufen unverändert (OpenSCAD bzw. CuraEngine geladen, Oberfläche aktiv); Bild-Uploads im Studio brauchen noch `DrawContext` (Phase 4) |
 | 4 | Widgets: JSON-Baum, HTML-Renderer (Vorschau), SwiftUI-Renderer + WidgetKit-Extension (dafür Wechsel von SwiftPM zu einem Xcode-Projekt) | `Countdown.js` und `Kcal-Widget` erscheinen auf dem Mac-Schreibtisch |
 | 5 | Anbindung: App Intents („Script ausführen“, Ein- und Ausgabe), URL-Schema `scriptx://run?scriptName=`, Mitteilungen, Menüleiste, Tastenkürzel, Start bei Anmeldung, CLI | Kurzbefehl auf dem Mac ruft ein Script auf |
 | 6 | Editor: CodeMirror + Autovervollständigung der Scriptable-API, „In VS Code öffnen“, Neuladen bei Dateiänderung | Scripts lassen sich in der App bearbeiten |
@@ -112,4 +113,7 @@ Geschätzter Zusatzaufwand für Linux (Phase 8) mit dieser Bauweise: **ca. 30–
 - **Fehlerzeilen in Modulen**: Laufzeitfehler aus Funktionen eines per `importModule` geladenen Moduls zeigen die richtige Zeile, aber den Namen des Haupt-Scripts. Fehler beim Laden des Moduls werden richtig zugeordnet.
 - **Abbrechen**: Stoppen beendet den Lauf sofort, hält Timer an und lässt jeden weiteren Host-Aufruf des Scripts fehlschlagen. Reiner JS-Code ohne Host-Aufrufe (z. B. eine Endlosschleife) läuft trotzdem weiter, bis er von selbst endet – JSContext kann ihn nicht unterbrechen. Abhilfe später ggf. über einen eigenen Thread je Lauf.
 - **Schlüsselbund-Abfragen**: Ohne feste Signatur (ad hoc, neuer Hash bei jedem Build) fragt macOS nach jedem Neubau einmal, ob ScriptX/`scriptx` den Eintrag lesen darf. Erledigt sich mit Phase 7 (Signierung).
+- **Fotos und Kamera auf dem Mac**: `Photos.fromLibrary()` öffnet eine Dateiauswahl für Bilder, `Photos.save()` schreibt in die Fotos-Mediathek (nur aus `ScriptX.app`, die CLI hat keine Info.plist-Begründung). `fromCamera`, `latestPhoto`, `latestScreenshot` usw. → `UnsupportedError`.
+- **Mail/Message**: öffnen nur das Verfassen-Fenster von Mail bzw. Nachrichten; ob wirklich gesendet wurde, meldet macOS nicht (`send()` liefert `"unknown"`).
+- **WebView-`completion`**: Ist ein Aufruf mit `useCallback` offen und startet ein zweiter, gilt `completion` für den zweiten (wie eine globale Funktion). ScriptSCAD ruft nacheinander auf und ist davon nicht betroffen.
 - **Lauf-Ende**: Ein Lauf gilt als fertig, wenn der oberste Code durch ist, keine Host-Aufrufe (Netz, Download …) und keine Timer mehr ausstehen. Ein Promise, das nie erfüllt wird und auf nichts im Host wartet, beendet den Lauf (wie in Scriptable) nicht von selbst – dafür gibt es Stoppen.

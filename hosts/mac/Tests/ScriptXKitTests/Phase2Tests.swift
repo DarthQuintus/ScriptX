@@ -95,7 +95,9 @@ final class Phase2Tests: XCTestCase {
     func testHostInfoHasDevice() throws {
         let roots = ScriptXRoots(icloud: dir, local: dir + "/_l", cache: dir + "/_c", temp: dir + "/_t")
         let info = try ScriptEngine(roots: roots, secrets: MemorySecretStore()).hostInfo()
-        XCTAssertEqual(info["capabilities"] as? [String], ["fs", "net", "secret"])
+        // ohne Oberfläche: kein ui/web; photos hängt vom Info.plist des laufenden Programms ab
+        let caps = (info["capabilities"] as? [String] ?? []).filter { $0 != "photos" }
+        XCTAssertEqual(caps, ["fs", "net", "secret", "clipboard", "images"])
         let device = info["device"] as? [String: Any]
         XCTAssertEqual(device?["systemName"] as? String, "macOS")
     }

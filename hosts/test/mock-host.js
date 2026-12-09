@@ -16,6 +16,37 @@ class WireError extends Error {
 
 const notFound = (what) => new WireError('not_found', `Nicht gefunden: ${what}`);
 
+/** Kleinstes „PNG“, das img.info lesen kann (Signatur + IHDR mit Breite/Höhe). Für Tests. */
+export function fakePNG(width, height) {
+  const b = new Uint8Array(33);
+  b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  const dv = new DataView(b.buffer);
+  dv.setUint32(16, width);
+  dv.setUint32(20, height);
+  return b;
+}
+
+/** Kleinstes „JPEG“ (SOI + SOF0 mit Höhe/Breite). Für Tests. */
+export function fakeJPEG(width, height) {
+  const b = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, height >> 8, height & 255, width >> 8, width & 255, 1, 0, 0, 0xff, 0xd9]);
+  return b;
+}
+
+function readImageInfo(b) {
+  if (b.length >= 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    return { width: dv.getUint32(16), height: dv.getUint32(20), format: 'png' };
+  }
+  if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i + 8 < b.length; i++) {
+      if (b[i] === 0xff && b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) {
+        return { width: (b[i + 7] << 8) | b[i + 8], height: (b[i + 5] << 8) | b[i + 6], format: 'jpeg' };
+      }
+    }
+  }
+  return null;
+}
+
 function norm(p) {
   if (typeof p !== 'string' || !p.startsWith('/')) throw new WireError('invalid_params', `Pfad muss absolut sein: ${p}`);
   const s = p.replace(/\/+/g, '/').replace(/\/$/, '');
@@ -30,7 +61,12 @@ const parent = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
  * @param {Record<string,string>} [opts.secrets]
  * @param {Record<string,{status?,headers?,body?}>} [opts.responses]  Schlüssel "GET url" oder "url"
  * @param {{index:number,texts?:string[]}[]} [opts.alertAnswers]
- * @param {(js:string)=>any} [opts.evaluate]
+ * @param {(js:string, useCallback:boolean)=>any} [opts.evaluate]
+ * @param {string[][]} [opts.pickedFiles]   Antworten für ui.pickFile (je Aufruf eine Liste)
+ * @param {string[][]} [opts.exportedFiles] Antworten für ui.exportFile
+ * @param {(number|null)[]} [opts.datePicks] Antworten für ui.datePicker
+ * @param {(state, params) => Promise|void} [opts.onTable]  wird bei ui.table aufgerufen; Tabelle schließt, wenn das Promise erfüllt ist
+ * @param {(state, params) => Promise|void} [opts.onPresentWeb]  dito für web.present
  */
 export function createMockHost(opts = {}) {
   const platform = opts.platform ?? 'test';
@@ -38,6 +74,8 @@ export function createMockHost(opts = {}) {
   const responses = opts.responses ?? {};
   const alertAnswers = [...(opts.alertAnswers ?? [])];
   const pickedFiles = [...(opts.pickedFiles ?? [])];
+  const exportedFiles = [...(opts.exportedFiles ?? [])];
+  const datePicks = [...(opts.datePicks ?? [])];
   const listeners = [];
 
   const state = {
@@ -45,6 +83,9 @@ export function createMockHost(opts = {}) {
     dirs: new Set(['/', ...Object.values(ROOTS)]),
     secrets: new Map(Object.entries(opts.secrets ?? {})),
     clipboard: opts.clipboard ?? '',
+    clipboardImage: null,
+    tables: new Map(), // id → aktuelle Zeilen
+    allowed: [], // Antworten auf web.request
     logs: [],
     calls: [],
     presented: [],
@@ -243,31 +284,72 @@ export function createMockHost(opts = {}) {
       const a = alertAnswers.shift() ?? { index: -1 };
       return { index: a.index, texts: a.texts ?? [] };
     },
-    'ui.table': record('table'),
+    'ui.table': async (params) => {
+      state.presented.push({ kind: 'table', ...params });
+      state.tables.set(params.id, params);
+      if (opts.onTable) await opts.onTable(state, params, mock);
+      state.tables.delete(params.id);
+      return null;
+    },
+    'ui.tableUpdate': (params) => {
+      if (!state.tables.has(params.id)) throw notFound(`Tabelle ${params.id}`);
+      state.tables.set(params.id, { ...state.tables.get(params.id), ...params });
+      return null;
+    },
     'ui.quicklook': record('quicklook'),
-    'ui.share': record('share'),
+    'ui.share': async (params) => {
+      state.presented.push({ kind: 'share', ...params });
+      return { completed: true, activityType: 'test.share' };
+    },
     'ui.pickFile': async (params) => {
       state.presented.push({ kind: 'pickFile', ...params });
       return { paths: pickedFiles.shift() ?? [] };
     },
     'ui.exportFile': async (params) => {
       state.presented.push({ kind: 'exportFile', ...params });
-      return { path: null };
+      return { paths: exportedFiles.shift() ?? [] };
+    },
+    'ui.datePicker': async (params) => {
+      state.presented.push({ kind: 'datePicker', ...params });
+      return { value: datePicks.length ? datePicks.shift() : null };
+    },
+    'ui.compose': async (params) => {
+      state.presented.push({ kind: 'compose', ...params });
+      return { result: 'sent' };
     },
 
-    'web.open': async (params) => {
-      state.webViews.set(params.id, { ...params, evaluated: [] });
+    'web.load': async (params) => {
+      const w = state.webViews.get(params.id) ?? { id: params.id, evaluated: [], loads: [] };
+      w.loads.push(params);
+      w.intercept = !!params.intercept;
+      state.webViews.set(params.id, w);
       return null;
     },
-    'web.evaluate': async ({ id, js }) => {
-      const w = state.webViews.get(id);
-      if (!w) throw notFound(`WebView ${id}`);
+    'web.evaluate': async ({ id, js, useCallback }) => {
+      const w = state.webViews.get(id) ?? { id, evaluated: [], loads: [] };
+      state.webViews.set(id, w);
       w.evaluated.push(js);
-      return { result: opts.evaluate ? opts.evaluate(js) : null };
+      return { result: opts.evaluate ? opts.evaluate(js, !!useCallback) : null };
     },
-    'web.close': async ({ id }) => {
-      if (!state.webViews.delete(id)) throw notFound(`WebView ${id}`);
+    'web.present': async (params) => {
+      state.presented.push({ kind: 'web', ...params });
+      if (opts.onPresentWeb) await opts.onPresentWeb(state, params, mock);
       return null;
+    },
+    'web.allowRequest': (params) => {
+      state.allowed.push(params);
+      return null;
+    },
+
+    'img.info': ({ data }) => {
+      const info = readImageInfo(base64Decode(data));
+      if (!info) throw new WireError('invalid_params', 'Kein lesbares Bild');
+      return info;
+    },
+    'img.encode': ({ data, format }) => {
+      const info = readImageInfo(base64Decode(data));
+      if (!info) throw new WireError('invalid_params', 'Kein lesbares Bild');
+      return { data: base64Encode(format === 'jpeg' ? fakeJPEG(info.width, info.height) : fakePNG(info.width, info.height)) };
     },
 
     'secret.get': ({ key }) => {
@@ -284,9 +366,15 @@ export function createMockHost(opts = {}) {
     },
     'secret.contains': ({ key }) => ({ exists: state.secrets.has(key) }),
 
-    'sys.clipboardRead': () => ({ text: state.clipboard }),
-    'sys.clipboardWrite': ({ text }) => {
-      state.clipboard = String(text);
+    'sys.clipboardRead': ({ type = 'text' } = {}) => (type === 'image' ? { image: state.clipboardImage } : { text: state.clipboard }),
+    'sys.clipboardWrite': ({ text, image }) => {
+      if (image !== undefined) {
+        state.clipboardImage = image;
+        state.clipboard = null;
+      } else {
+        state.clipboard = String(text);
+        state.clipboardImage = null;
+      }
       return null;
     },
     'sys.openURL': async ({ url }) => {
@@ -355,7 +443,7 @@ export function createMockHost(opts = {}) {
     },
   };
 
-  return {
+  const mock = {
     transport,
     state,
     handlers,
@@ -365,4 +453,5 @@ export function createMockHost(opts = {}) {
       deliver(JSON.stringify({ event, data }));
     },
   };
+  return mock;
 }

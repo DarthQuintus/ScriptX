@@ -7,7 +7,7 @@
 
 export const HOST_API_VERSION = 1;
 
-export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'notify', 'photos', 'widgets'];
+export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'photos', 'widgets'];
 
 export const HOST_CALLS = {
   // meta
@@ -29,14 +29,21 @@ export const HOST_CALLS = {
   // Oberfläche
   'ui.alert':          { mode: 'async', cap: 'ui' },
   'ui.table':          { mode: 'async', cap: 'ui' },
+  'ui.tableUpdate':    { mode: 'sync',  cap: 'ui' },
   'ui.quicklook':      { mode: 'async', cap: 'ui' },
   'ui.pickFile':       { mode: 'async', cap: 'ui' },
   'ui.exportFile':     { mode: 'async', cap: 'ui' },
   'ui.share':          { mode: 'async', cap: 'ui' },
+  'ui.datePicker':     { mode: 'async', cap: 'ui' },
+  'ui.compose':        { mode: 'async', cap: 'ui' },
   // WebView
-  'web.open':          { mode: 'async', cap: 'web' },
+  'web.load':          { mode: 'async', cap: 'web' },
   'web.evaluate':      { mode: 'async', cap: 'web' },
-  'web.close':         { mode: 'async', cap: 'web' },
+  'web.present':       { mode: 'async', cap: 'web' },
+  'web.allowRequest':  { mode: 'sync',  cap: 'web' },
+  // Bilder
+  'img.info':          { mode: 'sync',  cap: 'images' },
+  'img.encode':        { mode: 'sync',  cap: 'images' },
   // Schlüsselbund
   'secret.get':        { mode: 'sync',  cap: 'secret' },
   'secret.set':        { mode: 'sync',  cap: 'secret' },
@@ -53,4 +60,4 @@ export const HOST_CALLS = {
   'widget.publish':    { mode: 'sync',  cap: 'widgets' },
 };
 
-export const HOST_EVENTS = ['web.message', 'web.closed', 'ui.tableSelect'];
+export const HOST_EVENTS = ['web.request', 'ui.tableSelect'];

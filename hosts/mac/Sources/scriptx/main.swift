@@ -10,6 +10,8 @@
 //   --param <Text>          args.widgetParameter
 //   --shortcut <Text>       args.shortcutParameter
 //   --query <k=v>           args.queryParameters (mehrfach möglich)
+//   --no-ui                 ohne Fenster und Dialoge (Alert, WebView … melden dann UnsupportedError)
+import AppKit
 import Foundation
 import ScriptXKit
 
@@ -17,7 +19,7 @@ func usage() -> Never {
     FileHandle.standardError.write(Data("""
     Aufruf:
       scriptx list   [--root <Ordner>]
-      scriptx run <Name|Pfad> [--root <Ordner>] [--widget <Familie>] [--param <Text>] [--shortcut <Text>] [--query k=v]…
+      scriptx run <Name|Pfad> [--root <Ordner>] [--widget <Familie>] [--param <Text>] [--shortcut <Text>] [--query k=v]… [--no-ui]
       scriptx info   [--root <Ordner>]
 
     """.utf8))
@@ -35,6 +37,7 @@ arguments.removeFirst()
 
 var root: String?
 var target: String?
+var withUI = true
 var options = RunOptions()
 while !arguments.isEmpty {
     let a = arguments.removeFirst()
@@ -50,6 +53,7 @@ while !arguments.isEmpty {
     case "--query":
         let kv = value().split(separator: "=", maxSplits: 1).map(String.init)
         options.queryParameters[kv[0]] = kv.count > 1 ? kv[1] : ""
+    case "--no-ui": withUI = false
     case "-h", "--help": usage()
     default:
         if a.hasPrefix("--") || target != nil { fail("Unbekannte Option: \(a)") }
@@ -70,7 +74,7 @@ let isTTY = isatty(STDOUT_FILENO) != 0
 }
 
 do {
-    let engine = try ScriptEngine(roots: roots, onLog: printLog)
+    let engine = try ScriptEngine(roots: roots, ui: withUI && command == "run" ? MacUIHost.factory : nil, onLog: printLog)
     switch command {
     case "list":
         for s in try engine.listScripts() {
@@ -91,7 +95,7 @@ do {
         }
         // Ctrl-C bricht das Script ab (Timer, offene Anfragen); ein zweites Ctrl-C beendet sofort.
         signal(SIGINT, SIG_IGN)
-        let sigint = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
+        let sigint = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
         var interrupted = false
         sigint.setEventHandler {
             if interrupted { exit(130) }
@@ -99,9 +103,18 @@ do {
             engine.stop()
         }
         sigint.resume()
-        let result = engine.runAndWait(path: path, options: options, timeout: .infinity)
-        if let out = result.shortcutOutput { print(out) }
-        exit(result.ok ? 0 : (result.wasCancelled ? 130 : 1))
+        // Fenster und Dialoge brauchen die Haupt-Runloop: Die CLI läuft als App ohne Dock-Symbol,
+        // bis das Script fertig ist.
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        engine.run(path: path, options: options) { result in
+            DispatchQueue.main.async {
+                if let out = result.shortcutOutput { print(out) }
+                fflush(stdout)
+                exit(result.ok ? 0 : (result.wasCancelled ? 130 : 1))
+            }
+        }
+        app.run()
     default:
         usage()
     }

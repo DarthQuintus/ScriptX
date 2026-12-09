@@ -69,12 +69,12 @@ final class ScriptEngineTests: XCTestCase {
     }
 
     func testMissingScriptableAPIGivesClearMessage() throws {
-        try file("Dialog.js", "const a = new Alert()")
+        try file("Widget.js", "const w = new ListWidget()")
         let logs = LogCollector()
-        let r = try engine(logs).runAndWait(path: dir + "/Dialog.js")
+        let r = try engine(logs).runAndWait(path: dir + "/Widget.js")
         XCTAssertEqual(r.errorName, "NotImplementedError")
         XCTAssertNil(r.errorLine, "Fehler entsteht im Kern, nicht im Script")
-        XCTAssertEqual(logs.texts, ["Dialog: NotImplementedError: Alert ist in ScriptX noch nicht umgesetzt (geplant: Phase 3)."])
+        XCTAssertEqual(logs.texts, ["Widget: NotImplementedError: ListWidget ist in ScriptX noch nicht umgesetzt (geplant: Phase 4)."])
     }
 
     func testAsyncHostCallsRoundTrip() throws {

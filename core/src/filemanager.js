@@ -1,6 +1,7 @@
 // FileManager wie in Scriptable, über die fs.*-Aufrufe des Hosts.
 // FileManager.iCloud() arbeitet im Scripts-Ordner (fs.roots.icloud), FileManager.local() im lokalen Ordner.
 import { Data } from './data.js';
+import { Image, imageBytes } from './image.js';
 import { utf8Encode, base64Encode } from './encoding.js';
 import { HostError } from './errors.js';
 import { NotImplementedError } from './stubs.js';
@@ -43,7 +44,11 @@ export function createFileManagerClass(bridge) {
     readString(filePath) {
       return bridge.callSync('fs.read', { path: String(filePath), encoding: 'utf8' }).data;
     }
-    readImage() { throw new NotImplementedError('FileManager.readImage (braucht Image)', 3); }
+    readImage(filePath) {
+      const p = String(filePath);
+      if (!this.fileExists(p)) throw fmNotFound(p);
+      return Image.fromFile(p);
+    }
 
     // Schreiben
     write(filePath, data) {
@@ -53,7 +58,11 @@ export function createFileManagerClass(bridge) {
     writeString(filePath, content) {
       bridge.callSync('fs.write', { path: String(filePath), data: String(content), encoding: 'utf8' });
     }
-    writeImage() { throw new NotImplementedError('FileManager.writeImage (braucht Image)', 3); }
+    /** Schreibt PNG, bei Endung .jpg/.jpeg JPEG. */
+    writeImage(filePath, image) {
+      const jpeg = /\.jpe?g$/i.test(String(filePath));
+      this.write(filePath, new Data(imageBytes(image, jpeg ? 'jpeg' : 'png', 0.9)));
+    }
 
     remove(filePath) { bridge.callSync('fs.remove', { path: String(filePath) }); }
     move(sourceFilePath, destinationFilePath) {

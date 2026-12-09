@@ -29,6 +29,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSPhotoLibraryAddUsageDescription</key><string>Scripts können Bilder mit Photos.save() in der Fotos-Mediathek sichern.</string>
 </dict>
 </plist>
 PLIST

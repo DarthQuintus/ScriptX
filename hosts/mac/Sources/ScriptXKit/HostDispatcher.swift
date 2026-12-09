@@ -24,8 +24,13 @@ final class HostDispatcher: @unchecked Sendable {
     static let platform = "mac"
     static let hostVersion = "0.1.0"
 
-    /// Fähigkeiten, die dieser Host schon kann. Wächst mit jeder Phase.
-    let capabilities = ["fs", "net", "secret"]
+    /// Fähigkeiten, die dieser Host kann. Wächst mit jeder Phase.
+    var capabilities: [String] {
+        var caps = ["fs", "net", "secret", "clipboard", "images"]
+        if ui != nil { caps += ["ui", "web"] }
+        if ImageHost.canSavePhotos { caps.append("photos") }
+        return caps
+    }
 
     let roots: ScriptXRoots
     let fs = FileSystemHost()
@@ -33,13 +38,25 @@ final class HostDispatcher: @unchecked Sendable {
     let secrets: SecretStore
     let device: [String: Any]
     let onLog: @Sendable (LogEntry) -> Void
+    /// Fenster und Dialoge; nil = ohne Oberfläche (Fähigkeiten ui/web fehlen dann).
+    private(set) var ui: UIHost?
+    /// Ereignisse an den Kern; setzt die Engine.
+    var onEvent: @Sendable (String) -> Void = { _ in }
 
-    init(roots: ScriptXRoots, secrets: SecretStore = KeychainSecretStore(),
+    init(roots: ScriptXRoots, secrets: SecretStore = KeychainSecretStore(), ui: UIHostFactory? = nil,
          onLog: @escaping @Sendable (LogEntry) -> Void) {
         self.roots = roots
         self.secrets = secrets
         self.device = DeviceInfo.current()
         self.onLog = onLog
+        if let ui {
+            self.ui = ui { [weak self] event, data in self?.emit(event, data) }
+        }
+    }
+
+    /// Ereignis an den Kern senden (beliebiger Thread).
+    func emit(_ event: String, _ data: [String: Any]) {
+        onEvent(Self.encode(["event": event, "data": data]))
     }
 
     // MARK: Transport
@@ -65,7 +82,7 @@ final class HostDispatcher: @unchecked Sendable {
             payload["id"] = idValue
             reply(Self.encode(payload))
         }
-        let p = UncheckedParams(value: params)
+        let p = UncheckedBox(value: params)
         DispatchQueue.global(qos: .userInitiated).async {
             self.async(name, p.value, finish)
         }
@@ -125,7 +142,21 @@ final class HostDispatcher: @unchecked Sendable {
             return nil
         case "secret.contains":
             return ["exists": try secrets.get(try str(p, "key")) != nil]
+        case "sys.clipboardRead":
+            return ImageHost.clipboardRead(p)
+        case "sys.clipboardWrite":
+            try ImageHost.clipboardWrite(p)
+            return nil
+        case "img.info":
+            return try ImageHost.info(base64: try str(p, "data"))
+        case "img.encode":
+            return try ImageHost.encode(base64: try str(p, "data"), format: (p["format"] as? String) ?? "png",
+                                        quality: (p["quality"] as? NSNumber)?.doubleValue ?? 0.9)
         default:
+            if name.hasPrefix("ui.") || name.hasPrefix("web.") {
+                guard let ui else { throw unsupported(name) }
+                return try ui.callSync(name, p)
+            }
             throw unsupported(name)
         }
     }
@@ -138,6 +169,12 @@ final class HostDispatcher: @unchecked Sendable {
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + ms / 1000) { done(.success(nil)) }
         case "net.request":
             net.request(p, completion: done)
+        case "sys.photoSave":
+            guard ImageHost.canSavePhotos, let data = p["data"] as? String else { done(.failure(unsupported(name))); return }
+            ImageHost.savePhoto(base64: data, done: done)
+        case _ where name.hasPrefix("ui.") || name.hasPrefix("web."):
+            guard let ui else { done(.failure(unsupported(name))); return }
+            ui.call(name, p, done: done)
         default:
             done(Result { try self.asyncBlocking(name, p) })
         }
@@ -198,9 +235,4 @@ final class HostDispatcher: @unchecked Sendable {
         }
         return String(decoding: data, as: UTF8.self)
     }
-}
-
-/// JSON-Parameter (nur Foundation-Werte) über Thread-Grenzen reichen.
-private struct UncheckedParams: @unchecked Sendable {
-    let value: [String: Any]
 }

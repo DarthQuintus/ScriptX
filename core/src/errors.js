@@ -23,3 +23,9 @@ export function fromWire(error, call) {
   if (e.code === 'unsupported') return new UnsupportedError(e.feature || call, e.platform || 'dieser Plattform');
   return new HostError(e.code || 'host_error', e.message || 'Unbekannter Host-Fehler', call);
 }
+
+/** Fehler aus einem Rückruf des Scripts (onSelect, onTap, shouldAllowRequest …) in der Konsole melden statt verschlucken. */
+export function logCallbackError(bridge, where, e) {
+  const text = `${where}: ${e && e.name ? `${e.name}: ${e.message}` : String(e)}`;
+  try { bridge.callSync('log.write', { level: 'error', text }); } catch { /* Lauf schon beendet */ }
+}

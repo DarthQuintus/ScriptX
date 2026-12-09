@@ -1,8 +1,8 @@
 // Request wie in Scriptable, über net.request des Hosts.
 import { Data } from './data.js';
+import { Image, imageBytes } from './image.js';
 import { utf8Encode, utf8Decode, base64Encode, base64Decode } from './encoding.js';
 import { HostError } from './errors.js';
-import { NotImplementedError } from './stubs.js';
 import { basename } from './paths.js';
 
 function reqHeader(headers, name) {
@@ -100,7 +100,11 @@ export function createRequestClass(bridge) {
         throw new HostError('invalid_json', `Antwort ist kein gültiges JSON: ${e.message}`, 'Request.loadJSON');
       }
     }
-    async loadImage() { throw new NotImplementedError('Request.loadImage (braucht Image)', 3); }
+    async loadImage() {
+      const img = Image._fromBytes(await this._load());
+      if (!img) throw new HostError('invalid_image', 'Antwort ist kein lesbares Bild.', 'Request.loadImage');
+      return img;
+    }
 
     // Multipart
     _part(headers, bytes) {
@@ -118,7 +122,9 @@ export function createRequestClass(bridge) {
       if (!data) throw new HostError('not_found', `Datei nicht gefunden: ${filePath}`, 'Request.addFileToMultipart');
       this.addFileDataToMultipart(data, 'application/octet-stream', name, filename || basename(String(filePath)));
     }
-    addImageToMultipart() { throw new NotImplementedError('Request.addImageToMultipart (braucht Image)', 3); }
+    addImageToMultipart(image, name, filename) {
+      this.addFileDataToMultipart(new Data(imageBytes(image, 'jpeg', 0.9)), 'image/jpeg', name, filename || `${name}.jpg`);
+    }
     _buildMultipart() {
       const { boundary, parts } = this._multipart;
       const chunks = [];

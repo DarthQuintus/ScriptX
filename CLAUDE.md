@@ -7,14 +7,16 @@ Scriptable-Ordner in iCloud Drive.
 
 - Plan und Stand der Phasen: [PLAN.md](PLAN.md) – „Phase N“ meint immer diese Tabelle.
 - Host-Schnittstelle (Kern ↔ System): [docs/host-api.md](docs/host-api.md), maschinenlesbar in `core/src/host-api.js`.
-- Stand: Phase 0, 1 und 2 fertig. Nächstes: **Phase 3 – Fenster und Dialoge** (Alert, UITable, WebView, QuickLook,
-  DocumentPicker, ShareSheet, Pasteboard, Safari, Photos, Image).
+- Stand: Phase 0–3 fertig. Nächstes: **Phase 4 – Widgets** (ListWidget, WidgetStack, DrawContext …, SwiftUI-Renderer,
+  WidgetKit-Extension).
 
 ## Aufbau (Bauweise B)
 
 - `core/src/` – plattformneutraler JS-Kern (ES-Module). Möglichst viel der Scriptable-API gehört hierher.
   `api.js` stellt die Scriptable-Klassen je Lauf zusammen; `run.js` steuert Lauf-Ende, `Script.complete()` und Abbrechen.
   Host-gestützte Klassen bekommen `run.bridge` (zählt offene Aufrufe, sperrt nach dem Abbrechen).
+- Fenster/Dialoge im Mac-Host: `UIHost`-Protokoll (`MacUIHost` mit AppKit, in Tests `FakeUIHost`), je Engine eine Instanz;
+  alles Sichtbare auf dem Haupt-Thread. Die CLI hält dafür eine `NSApplication`-Runloop am Laufen (`--no-ui` ohne Fenster).
 - `hosts/mac/` – Swift-Paket: `ScriptXKit` (JSContext + Host-Aufrufe), `ScriptXApp` (SwiftUI), `scriptx` (CLI).
 - `hosts/test/mock-host.js` – Mock-Host für die Kern-Tests.
 - `tools/bundle.py` bündelt den Kern zu `build/core.bundle.js` und `hosts/mac/Sources/ScriptXKit/CoreBundle.generated.swift` (erzeugt, nicht von Hand ändern, nicht im Git).
@@ -43,4 +45,5 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
 - Der iCloud-Ordner (`~/Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents`) ist mit dem iPad
   geteilt: dort nichts anlegen oder ändern, ohne zu fragen. Zum Ausprobieren `examples/` mit `--root` nutzen.
 - Abnahme-Scripts: Countdown.js, Kcal-Widget.js, InsiderApp.js (+ Module), ScriptSCAD Studio/Slicer.js.
+  ScriptSCAD schreibt beim Start `ScriptSCAD/log.txt` – zum Ausprobieren den Ordner in den Scratchpad kopieren und `--root` nutzen.
 - Sprache für Doku, Kommentare und Meldungen: Deutsch.

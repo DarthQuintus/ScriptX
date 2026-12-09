@@ -63,7 +63,7 @@ Datei-Handles übergeben (Erweiterung v1.1, noch offen).
 | `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, device}` |
 | `log.write` | sync | `{level: "log"\|"warn"\|"error", text}` | `null` |
 
-Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `notify`, `photos`, `widgets`.
+Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `photos`, `widgets`.
 
 `device` (für `Device`, alle Felder optional):
 `{name, model, systemName, systemVersion, kind: "mac"|"pad"|"phone"|"pc", screen: {width, height, scale}, battery: {level, state: "full"|"charging"|"discharging"}}`.
@@ -97,26 +97,51 @@ wenn keine Antwort kam (keine Verbindung, Zeitüberschreitung, ungültige URL).
 
 ### ui – Oberfläche (Fähigkeit `ui`)
 
-Der Kern schickt fertige Modelle; der Host zeigt sie nur an.
+Der Kern schickt fertige Modelle; der Host zeigt sie nur an. Farben sind `{hex, alpha}` bzw. `{light, dark}`
+(wie `Color.toJSON`), Schriften wie `Font.toJSON`, Bilder `{data}` (Base64, PNG/JPEG …).
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `ui.alert` | async | `{title, message, actions: [{title, style}], textFields: [{placeholder, text, secure}], sheet}` | `{index, texts[]}`; `index = -1` bei Abbruch |
-| `ui.table` | async | `{id, rows[], fullscreen}` | `null` sobald geschlossen; Auswahl über Ereignis `ui.tableSelect` |
-| `ui.quicklook` | async | `{path}` oder `{data, encoding}` | `null` |
-| `ui.pickFile` | async | `{types[], multiple}` | `{paths[]}` (leer bei Abbruch) |
-| `ui.exportFile` | async | `{path}` oder `{data, encoding, name}` | `{path}` oder `{path: null}` |
-| `ui.share` | async | `{items[]}` | `null` |
+| `ui.alert` | async | `{title, message, actions: [{title, style: "default"\|"destructive"\|"cancel"}], textFields: [{placeholder, text, secure}], sheet}` | `{index, texts[]}`; `index` zählt in `actions`, `-1` = ohne Auswahl geschlossen |
+| `ui.table` | async | `{id, rows[], showSeparators, fullscreen}` | `null`, sobald die Tabelle geschlossen ist |
+| `ui.tableUpdate` | sync | `{id, rows[], showSeparators}` | `null` (neuer Inhalt einer offenen Tabelle) |
+| `ui.quicklook` | async | `{path}` oder `{data, name}`, `fullscreen` | `null`, sobald die Vorschau geschlossen ist |
+| `ui.pickFile` | async | `{types[] (UTIs), multiple, directory}` | `{paths[]}` (leer bei Abbruch) |
+| `ui.exportFile` | async | `{path}` oder `{data, name}` | `{paths[]}` (leer bei Abbruch) |
+| `ui.share` | async | `{items: [{type: "text"\|"url"\|"file"\|"image", value}]}` (`image`: Base64) | `{completed, activityType}` |
+| `ui.datePicker` | async | `{mode: "date"\|"time"\|"dateAndTime"\|"countdown", initial, min, max (ms), minuteInterval, countdown (s)}` | `{value}` (ms bzw. s bei `countdown`); `null` bei Abbruch |
+| `ui.compose` | async | `{kind: "mail"\|"message", to[], cc[], bcc[], subject, body, isHTML, attachments[] (Pfade)}` | `{result: "sent"\|"cancelled"\|"unknown"}` |
+
+Tabellenzeile in `rows[]`: `{height, isHeader, cellSpacing, backgroundColor, selectable, dismissOnSelect, cells[]}`;
+Zelle: `{type: "text"\|"image"\|"button", title, subtitle, titleColor, subtitleColor, titleFont, subtitleFont,
+align: "left"\|"center"\|"right", widthWeight, image, url, tappable, dismissOnTap}`.
+Klickt der Nutzer eine auswählbare Zeile oder einen Knopf, sendet der Host `ui.tableSelect {id, row, cell}`
+(`cell` = Index der Zelle bei Knöpfen, sonst `null`) und schließt die Tabelle selbst, wenn `dismissOnSelect`/`dismissOnTap` gesetzt ist.
 
 ### web – WebView (Fähigkeit `web`)
 
+Eine WebView wird beim ersten Aufruf mit ihrer `id` angelegt (unsichtbar), lädt und rechnet auch ohne Fenster
+und lebt bis zum Ende des Laufs. `web.present` zeigt sie in einem Fenster.
+
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `web.open` | async | `{id, html?, url?, baseURL?, fullscreen, present}` | `null` |
-| `web.evaluate` | async | `{id, js, useCallback}` | `{result}` |
-| `web.close` | async | `{id}` | `null` |
+| `web.load` | async | `{id, html?, url?, file?, baseURL?, method?, headers?, intercept}` | `null`, sobald die Seite geladen ist |
+| `web.evaluate` | async | `{id, js, useCallback}` | `{result}` – Wert des letzten Ausdrucks bzw. von `completion(…)`, JSON-fähig |
+| `web.present` | async | `{id, fullscreen, intercept}` | `null`, sobald das Fenster geschlossen ist |
+| `web.allowRequest` | sync | `{id, requestId, allow}` | `null` – Antwort auf `web.request` |
 
-Ereignisse: `web.message {id, message}`, `web.closed {id}`.
+`js` läuft im globalen Bereich der Seite. Mit `useCallback` endet der Aufruf erst, wenn die Seite `completion(wert)` aufruft.
+Mit `intercept: true` meldet der Host jede Navigation als Ereignis `web.request {id, requestId, url, method, navigationType}`
+und wartet auf `web.allowRequest` (nach 10 s ohne Antwort: erlauben).
+
+### Bilder (Fähigkeit `images`)
+
+`Image` lebt im Kern als Bytes + Größe; der Host liest und wandelt nur.
+
+| Aufruf | Modus | Parameter | Ergebnis |
+|---|---|---|---|
+| `img.info` | sync | `{data}` | `{width, height, format}`; Fehler `invalid_params`, wenn kein lesbares Bild |
+| `img.encode` | sync | `{data, format: "png"\|"jpeg", quality}` | `{data}` |
 
 ### secret – Schlüsselbund (Fähigkeit `secret`)
 
@@ -131,8 +156,8 @@ Ereignisse: `web.message {id, message}`, `web.closed {id}`.
 
 | Aufruf | Modus | Fähigkeit | Parameter | Ergebnis |
 |---|---|---|---|---|
-| `sys.clipboardRead` | sync | `clipboard` | – | `{text}` |
-| `sys.clipboardWrite` | sync | `clipboard` | `{text}` | `null` |
+| `sys.clipboardRead` | sync | `clipboard` | `{type: "text"\|"image"}` | `{text}` bzw. `{image}` (Base64-PNG); `null`-Wert, wenn leer |
+| `sys.clipboardWrite` | sync | `clipboard` | `{text}` oder `{image}` | `null` |
 | `sys.openURL` | async | – | `{url}` | `{opened}` |
 | `sys.sleep` | async | – | `{ms}` | `null` nach `ms` Millisekunden (für `Timer`; JSContext hat kein `setTimeout`) |
 | `sys.notify` | async | `notify` | `{title, subtitle, body, sound, openURL, scriptName, userInfo}` | `{id}` |
@@ -150,6 +175,5 @@ Ereignisse: `web.message {id, message}`, `web.closed {id}`.
 
 | Ereignis | Daten |
 |---|---|
-| `web.message` | `{id, message}` |
-| `web.closed` | `{id}` |
-| `ui.tableSelect` | `{id, row}` |
+| `web.request` | `{id, requestId, url, method, navigationType}` |
+| `ui.tableSelect` | `{id, row, cell}` |

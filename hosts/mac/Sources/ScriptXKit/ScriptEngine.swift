@@ -110,14 +110,20 @@ public final class ScriptEngine: @unchecked Sendable {
     private var messageHandler: JSValue?
     private var lastException: String?
 
-    public convenience init(roots: ScriptXRoots, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
-        try self.init(roots: roots, secrets: KeychainSecretStore(), onLog: onLog)
+    /// - Parameter ui: Fenster und Dialoge (Standard: AppKit). nil = ohne Oberfläche, z. B. für reine Hintergrund-Läufe.
+    public convenience init(roots: ScriptXRoots, ui: UIHostFactory? = MacUIHost.factory,
+                            onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
+        try self.init(roots: roots, secrets: KeychainSecretStore(), ui: ui, onLog: onLog)
     }
 
-    init(roots: ScriptXRoots, secrets: SecretStore, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
+    init(roots: ScriptXRoots, secrets: SecretStore, ui: UIHostFactory? = nil,
+         onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
         self.roots = roots
-        self.host = HostDispatcher(roots: roots, secrets: secrets, onLog: onLog)
+        self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, onLog: onLog)
         roots.createOwnDirectories()
+        host.onEvent = { [weak self] message in
+            self?.queue.async { _ = self?.messageHandler?.call(withArguments: [message]) }
+        }
         var failure: String?
         queue.sync { failure = self.setUp() }
         if let failure { throw EngineError.setup(failure) }
@@ -192,10 +198,16 @@ public final class ScriptEngine: @unchecked Sendable {
                 return
             }
             let done: @convention(block) (String) -> Void = { json in
-                withExtendedLifetime(self) { completion(RunResult(json: json)) }
+                withExtendedLifetime(self) {
+                    self.host.ui?.closeAll()
+                    completion(RunResult(json: json))
+                }
             }
             let failed: @convention(block) (JSValue) -> Void = { error in
-                withExtendedLifetime(self) { completion(RunResult(failure: error.toString() ?? "Unbekannter Fehler")) }
+                withExtendedLifetime(self) {
+                    self.host.ui?.closeAll()
+                    completion(RunResult(failure: error.toString() ?? "Unbekannter Fehler"))
+                }
             }
             _ = promise?.invokeMethod("then", withArguments: [
                 unsafeBitCast(done, to: AnyObject.self),
@@ -208,7 +220,10 @@ public final class ScriptEngine: @unchecked Sendable {
     /// der Lauf endet sofort mit „Script wurde abgebrochen.“. (Reiner JS-Code ohne Host-Aufrufe läuft weiter,
     /// bis er von selbst endet – JSContext kann ihn nicht unterbrechen.)
     public func stop() {
-        queue.async { _ = self.api?.invokeMethod("stopJSON", withArguments: []) }
+        queue.async {
+            _ = self.api?.invokeMethod("stopJSON", withArguments: [])
+            self.host.ui?.closeAll()
+        }
     }
 
     /// Nur für Tests: asynchroner Host-Aufruf über die Bridge; liefert "ok" oder "<Fehlername>:<code>".

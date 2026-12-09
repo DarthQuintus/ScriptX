@@ -34,11 +34,11 @@ test('listScripts: nur .js direkt im Ordner, alphabetisch, mit Kopfdaten', () =>
 test('Platzhalter: fehlende Scriptable-Klasse meldet die geplante Phase', async () => {
   const host = createMockHost();
   const bridge = createBridge(host.transport);
-  const r = await runScript(`const a = new Alert()`, { bridge, name: 'Dialog' });
+  const r = await runScript(`const w = new ListWidget()`, { bridge, name: 'Widget' });
   ok(r.error instanceof NotImplementedError);
-  eq(host.state.logs[0].text, 'Dialog: NotImplementedError: Alert ist in ScriptX noch nicht umgesetzt (geplant: Phase 3).');
-  await runScript(`Pasteboard.copy("x")`, { bridge });
-  ok(host.state.logs[1].text.includes('Pasteboard ist in ScriptX'));
+  eq(host.state.logs[0].text, 'Widget: NotImplementedError: ListWidget ist in ScriptX noch nicht umgesetzt (geplant: Phase 4).');
+  await runScript(`Notification.removeAllPending()`, { bridge });
+  ok(host.state.logs[1].text.includes('Notification ist in ScriptX'));
   await runScript(`console.log(typeof ListWidget, typeof Speech)`, { bridge });
   eq(host.state.logs[2].text, 'function function');
   await runScript(`Speech.speak("x")`, { bridge });
