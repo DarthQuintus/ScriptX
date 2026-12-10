@@ -42,6 +42,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    /// Ungesicherte Änderungen im Editor: vor dem Beenden fragen.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let editor = ScriptEditor.shared
+        let paths = editor.dirtyPaths
+        guard !paths.isEmpty else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "Änderungen sichern?"
+        alert.informativeText = "Ungesichert: " + paths.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension }.joined(separator: ", ")
+        alert.addButton(withTitle: "Sichern")
+        alert.addButton(withTitle: "Abbrechen")
+        alert.addButton(withTitle: "Verwerfen").hasDestructiveAction = true
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            let failed = paths.filter { !editor.save($0) }
+            guard let first = failed.first else { return .terminateNow }
+            model.selection = first // der Hinweisbalken dort zeigt, warum
+            UserDefaults.standard.set(true, forKey: AppSettings.editorKey)
+            model.showMainWindow()
+            return .terminateCancel
+        case .alertThirdButtonReturn: return .terminateNow
+        default: return .terminateCancel
+        }
+    }
+
     // MARK: Dock-Symbol nur bei offenem Fenster
 
     @objc private func windowOpened(_ n: Notification) {
@@ -71,6 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 /// Einstellungen der App (UserDefaults).
 enum AppSettings {
     static let menuBarKey = "showMenuBar"
+    static let editorKey = "showEditor"
     static var showMenuBar: Bool { UserDefaults.standard.object(forKey: menuBarKey) as? Bool ?? true }
 
     /// Start bei Anmeldung (Systemeinstellungen › Allgemein › Anmeldeobjekte).

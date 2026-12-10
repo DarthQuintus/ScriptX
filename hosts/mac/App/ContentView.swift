@@ -47,7 +47,8 @@ struct ScriptList: View {
                                 .tag(script.id)
                                 .contextMenu {
                                     Button("Ausführen") { model.run(script) }
-                                    Button("Im Editor öffnen") { model.openInEditor(script) }
+                                    Button("Bearbeiten") { model.openInEditor(script) }
+                                    ExternalEditorButtons(path: script.path)
                                     Button("Im Finder zeigen") { model.revealInFinder(script) }
                                 }
                         }
@@ -79,12 +80,16 @@ struct ScriptList: View {
 struct ScriptRow: View {
     let script: ScriptInfo
     let running: Bool
+    @ObservedObject private var editor = ScriptEditor.shared
 
     var body: some View {
         HStack(spacing: 10) {
             ScriptIcon(script: script, size: 26)
             Text(script.name).lineLimit(1)
             Spacer()
+            if editor.isDirty(script.path) {
+                Circle().fill(.secondary).frame(width: 7, height: 7).help("Ungesicherte Änderungen (⌘S)")
+            }
             if running { ProgressView().controlSize(.small) }
         }
         .padding(.vertical, 2)
@@ -111,6 +116,7 @@ struct ScriptIcon: View {
 
 struct ScriptDetail: View {
     @EnvironmentObject var model: AppModel
+    @AppStorage(AppSettings.editorKey) private var showEditor = true
     let script: ScriptInfo
 
     private var isRunning: Bool { model.running.contains(script.path) }
@@ -121,7 +127,17 @@ struct ScriptDetail: View {
             header
             DesktopWidgetsBar(script: script)
             Divider()
-            ConsoleView(entries: entries)
+            if showEditor {
+                VSplitView {
+                    EditorPane(path: script.path)
+                        .frame(maxWidth: .infinity, minHeight: 120, idealHeight: 400, maxHeight: .infinity)
+                        .layoutPriority(1)
+                    ConsoleView(entries: entries)
+                        .frame(maxWidth: .infinity, minHeight: 70, idealHeight: 150, maxHeight: .infinity)
+                }
+            } else {
+                ConsoleView(entries: entries)
+            }
         }
         .navigationTitle(script.name)
     }
@@ -130,7 +146,7 @@ struct ScriptDetail: View {
         HStack(spacing: 14) {
             ScriptIcon(script: script, size: 44)
             VStack(alignment: .leading, spacing: 3) {
-                Text(script.name).font(.title2.weight(.semibold))
+                Text(script.name).font(.title2.weight(.semibold)).lineLimit(1)
                 Text(script.path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     .textSelection(.enabled)
                 status
@@ -146,8 +162,11 @@ struct ScriptDetail: View {
             .fixedSize()
             .help("Script wie im Widget laufen lassen und das Widget anzeigen")
             .disabled(isRunning)
-            Button { model.openInEditor(script) } label: { Label("Bearbeiten", systemImage: "pencil") }
-            Button { model.clearLog(for: script) } label: { Label("Leeren", systemImage: "trash") }
+            Toggle(isOn: $showEditor) { Label("Editor", systemImage: "pencil") }
+                .toggleStyle(.button)
+                .help("Editor ein- und ausblenden (⌘E)")
+            Button { model.clearLog(for: script) } label: { Label("Konsole leeren", systemImage: "trash").labelStyle(.iconOnly) }
+                .help("Konsole leeren (⌘K)")
                 .disabled(entries.isEmpty)
             if isRunning {
                 Button { model.stop(script) } label: {
@@ -176,7 +195,10 @@ struct ScriptDetail: View {
             } else {
                 Label("\(r.errorName ?? "Fehler")\(r.errorLine.map { " in Zeile \($0)" } ?? "")",
                       systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption).foregroundStyle(.red)
+                    .font(.caption).foregroundStyle(.red).lineLimit(1)
+                    .onTapGesture {
+                        if showEditor, let line = r.errorLine { ScriptEditor.shared.goToLine(line) }
+                    }
             }
         }
     }

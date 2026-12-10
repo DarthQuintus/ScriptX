@@ -6,3 +6,5 @@ DerivedData/
 xcuserdata/
 hosts/mac/Sources/ScriptXKit/CoreBundle.generated.swift
 .build/
+!editor/dist/
+hosts/mac/App/editor.html

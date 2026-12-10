@@ -11,5 +11,6 @@ import './api-host.test.js';
 import './api-ui.test.js';
 import './api-widget.test.js';
 import './api-system.test.js';
+import '../../editor/tests/complete.test.js';
 
 await run();

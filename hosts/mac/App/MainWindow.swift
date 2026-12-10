@@ -29,7 +29,7 @@ final class MainWindow {
         w.toolbarStyle = .unified
         w.title = "ScriptX"
         w.isReleasedWhenClosed = false
-        w.setContentSize(NSSize(width: 900, height: 520))
+        w.setContentSize(NSSize(width: 1040, height: 740))
         w.center()
         w.setFrameAutosaveName("main")
         return w

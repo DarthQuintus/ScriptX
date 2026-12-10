@@ -7,6 +7,7 @@ import SwiftUI
 struct ScriptXApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var model = AppModel.shared
+    @AppStorage(AppSettings.editorKey) private var showEditor = true
     @AppStorage(AppSettings.menuBarKey) private var showMenuBar = true
 
     var body: some Scene {
@@ -20,6 +21,13 @@ struct ScriptXApp: App {
             CommandGroup(after: .windowArrangement) {
                 Button("ScriptX-Fenster") { model.showMainWindow() }
                     .keyboardShortcut("0", modifiers: .command)
+            }
+            CommandGroup(replacing: .saveItem) {
+                Button("Sichern") {
+                    if let s = model.selectedScript { ScriptEditor.shared.save(s.path) }
+                }
+                .keyboardShortcut("s", modifiers: .command)
+                .disabled(model.selectedScript == nil)
             }
             CommandMenu("Script") {
                 Button("Ausführen") {
@@ -36,11 +44,10 @@ struct ScriptXApp: App {
 
                 Divider()
 
-                Button("Im Editor öffnen") {
-                    if let s = model.selectedScript { model.openInEditor(s) }
-                }
-                .keyboardShortcut("e", modifiers: .command)
-                .disabled(model.selectedScript == nil)
+                Toggle("Editor anzeigen", isOn: $showEditor)
+                    .keyboardShortcut("e", modifiers: .command)
+
+                if let s = model.selectedScript { ExternalEditorButtons(path: s.path) }
 
                 Button("Im Finder zeigen") {
                     if let s = model.selectedScript { model.revealInFinder(s) }

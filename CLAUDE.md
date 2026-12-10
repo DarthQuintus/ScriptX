@@ -8,7 +8,7 @@ Scriptable-Ordner in iCloud Drive.
 - Plan und Stand der Phasen: [PLAN.md](PLAN.md) – „Phase N“ meint immer diese Tabelle.
 - Host-Schnittstelle (Kern ↔ System): [docs/host-api.md](docs/host-api.md), maschinenlesbar in `core/src/host-api.js`.
 - Widget-Baum (Kern → Renderer): [docs/widget-tree.md](docs/widget-tree.md).
-- Stand: Phase 0–5 fertig. Nächstes: **Phase 6 – Editor** (CodeMirror, Autovervollständigung, Neuladen bei Dateiänderung).
+- Stand: Phase 0–6 fertig. Nächstes: **Phase 7 – Signierung** (Build-Script, persönliches Team, optional Notarisierung).
 
 ## Aufbau (Bauweise B)
 
@@ -28,6 +28,10 @@ Scriptable-Ordner in iCloud Drive.
   `CallbackCenter` (ScriptXKit) bedienen `sys.notify…`/`sys.callbackURL`; `AppDelegate` nimmt Adressen und Mitteilungen entgegen.
   Von außen gestartete Scripts (Adresse, Kurzbefehl, Tastenkürzel) laufen über `AppModel.shared.runScript(named:)`.
   Das Hauptfenster ist ein eigenes `NSWindow` (`MainWindow`), damit ScriptX auch ohne Fenster starten kann.
+- `editor/` – Editor-Seite (CodeMirror): `src/editor.js`, `src/complete.js` (Vervollständigung, reines JS), `src/scriptable-api.js` (API-Liste).
+  Nach Änderungen `tools/build-editor.sh` (braucht Deno); das Ergebnis `editor/dist/editor.html` liegt im Git, `build-mac.sh` kopiert es nach
+  `hosts/mac/App/editor.html` (nicht im Git). In der App: `ScriptEditor` (WebView, offene Dokumente), in ScriptXKit `ScriptDocument`
+  (Konflikte: nie ungefragt überschreiben) und `FolderWatcher`.
 - `hosts/test/mock-host.js` – Mock-Host für die Kern-Tests.
 - `tools/bundle.py` bündelt den Kern zu `build/core.bundle.js` und `hosts/mac/Sources/ScriptXKit/CoreBundle.generated.swift` (erzeugt, nicht von Hand ändern, nicht im Git).
 
@@ -35,6 +39,7 @@ Scriptable-Ordner in iCloud Drive.
 
 ```sh
 tools/test.sh        # Kern-Tests (jsc), Bündel-Test, Swift-Tests
+tools/build-editor.sh # editor/dist/editor.html (nur nach Änderungen in editor/)
 tools/build-mac.sh   # /Applications/ScriptX.app (xcodebuild, mit Widget-Erweiterung) und build/scriptx (SwiftPM)
 build/scriptx run "Hallo ScriptX" --root examples
 build/scriptx run Kcal-Widget --widget medium --no-ui --png /tmp/w.png   # Widget prüfen ohne Fenster
@@ -49,6 +54,7 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   `globals` ersetzen, Tests gegen den Mock-Host schreiben. Braucht sie das System, zuerst Aufruf in
   `docs/host-api.md` + `core/src/host-api.js` + Mock-Host, dann in `HostDispatcher.swift`; Fähigkeit in
   `capabilities` aufnehmen. `spec.test.js` prüft, dass Doku, Spezifikation und Mock übereinstimmen.
+- Neue oder geänderte Methode einer Scriptable-Klasse auch in `editor/src/scriptable-api.js` eintragen (ein Test vergleicht sie mit dem Kern), dann `tools/build-editor.sh`.
 - Synchron bleibt, was in Scriptable synchron ist (z. B. `fm.readString`, `Keychain.get`).
 - Kein `TextEncoder`/`atob`/`console`/`setTimeout` im Kern voraussetzen – JSContext hat das nicht.
 - Der Bündler kennt nur einzeilige `import { … } from './x.js'` und `export function|class|const|let`.

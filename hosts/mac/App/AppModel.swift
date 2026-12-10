@@ -23,6 +23,9 @@ final class AppModel: ObservableObject {
     private var engines: [String: ScriptEngine] = [:]
     /// Rückrufe nach dem Ende eines Laufs (z. B. Widget-Vorschau).
     private var afterRun: [String: (RunResult) -> Void] = [:]
+    private var watcher: FolderWatcher?
+    /// Änderung während des Ladens → danach noch einmal laden.
+    private var reloadAgain = false
     private var previewWindows: [NSWindow] = []
     /// Widgets auf dem Schreibtisch.
     let widgets: WidgetScheduler
@@ -47,6 +50,12 @@ final class AppModel: ObservableObject {
         started = true
         reload()
         widgets.start()
+        watcher = FolderWatcher(path: roots.icloud) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.reload()
+                ScriptEditor.shared.filesChanged()
+            }
+        }
         HotKeyCenter.shared.start()
     }
 
@@ -104,7 +113,7 @@ final class AppModel: ObservableObject {
     }
 
     func reload() {
-        guard !isLoading else { return }
+        guard !isLoading else { reloadAgain = true; return }
         isLoading = true
         let roots = roots
         Task.detached {
@@ -123,11 +132,20 @@ final class AppModel: ObservableObject {
                     self.scripts = []
                     self.loadError = error.localizedDescription
                 }
+                if self.reloadAgain {
+                    self.reloadAgain = false
+                    self.reload()
+                }
             }
         }
     }
 
     func run(_ script: ScriptInfo, options: RunOptions = RunOptions(), then: ((RunResult) -> Void)? = nil) {
+        // Aus dem Fenster oder Menü gestartet: erst sichern, damit läuft, was im Editor steht.
+        guard ScriptEditor.shared.save(script.path) else {
+            append(script.path, LogEntry(level: .error, text: "Nicht gestartet: Die Änderungen im Editor ließen sich nicht sichern."))
+            return
+        }
         run(path: script.path, options: options, then: then)
     }
 
@@ -136,6 +154,7 @@ final class AppModel: ObservableObject {
         afterRun[path] = then
         running.insert(path)
         lastResult[path] = nil
+        ScriptEditor.shared.mark(path, line: nil, message: nil)
         append(path, LogEntry(level: .log, text: "▶︎ \(((path as NSString).lastPathComponent as NSString).deletingPathExtension) gestartet"))
         do {
             let engine = try ScriptEngine(roots: roots, onLog: { [weak self] entry in
@@ -193,7 +212,9 @@ final class AppModel: ObservableObject {
     }
 
     func openInEditor(_ script: ScriptInfo) {
-        NSWorkspace.shared.open(URL(fileURLWithPath: script.path))
+        selection = script.id
+        UserDefaults.standard.set(true, forKey: AppSettings.editorKey)
+        showMainWindow()
     }
 
     func openScriptsFolder() {
@@ -204,6 +225,9 @@ final class AppModel: ObservableObject {
         running.remove(path)
         engines[path] = nil
         lastResult[path] = result
+        if let line = result.errorLine {
+            ScriptEditor.shared.mark(path, line: line, message: [result.errorName, result.errorMessage].compactMap { $0 }.joined(separator: ": "))
+        }
         afterRun.removeValue(forKey: path)?(result)
     }
 

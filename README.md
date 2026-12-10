@@ -54,6 +54,13 @@ Dafür muss ScriptX laufen; ohne laufende App bleibt der letzte Stand stehen. Da
 In der App zeigt Script › Widget-Vorschau das Widget eines Scripts in jeder Größe, und „Jetzt aktualisieren“
 erneuert die Widgets auf dem Schreibtisch.
 
+## Editor
+
+⌘E blendet den Editor ein und aus. Er schlägt Scriptable-Befehle vor (beim Tippen, sonst ⌥Esc), sucht mit ⌘F und markiert nach einem
+Fehler die Zeile. ⌘S sichert; ⌘R sichert und startet. Ein Punkt in der Liste zeigt ungesicherte Änderungen.
+Ändert sich ein Script außerhalb (iPad, anderer Editor), lädt ScriptX es neu; gibt es hier ungesicherte Änderungen, fragt es nach,
+welche Fassung gilt. Im Menü „Script“ lässt sich das Script in VS Code (falls installiert) oder im Standardprogramm öffnen.
+
 ## Anbindung an macOS
 
 - **Kurzbefehle**: Aktion „Script ausführen“ (App ScriptX). „Eingabe“ landet in `args.shortcutParameter` (auf Wunsch als JSON
@@ -82,5 +89,6 @@ Bündel-Test und die Swift-Tests (`SCRIPTX_SKIP_SWIFT=1` überspringt sie).
 | `hosts/test` | Mock-Host |
 | `hosts/mac` | Swift-Paket: `ScriptXKit` (JSContext + Host), `ScriptXWidgetKit` (Widget-Baum, SwiftUI-Renderer, Ablage), `scriptx` (CLI) |
 | `hosts/mac/ScriptX.xcodeproj` | App (`App/`) und Widget-Erweiterung (`Widget/`), Info.plist/Berechtigungen in `Support/` |
+| `editor` | Editor-Seite (CodeMirror 6, MIT), gebündelt mit `tools/build-editor.sh` (Deno) |
 | `tools` | `bundle.py` (Kern → eine Datei), `build-mac.sh`, `test.sh` |
 | `examples` | Beispiel-Scripts |

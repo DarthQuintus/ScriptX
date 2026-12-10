@@ -1,0 +1,37 @@
+import CoreServices
+import Foundation
+
+/// Meldet Änderungen an .js-Dateien in einem Ordner (mit Unterordnern) über FSEvents, gebündelt auf dem Haupt-Thread.
+public final class FolderWatcher {
+    private var stream: FSEventStreamRef?
+    private let onChange: () -> Void
+
+    public init(path: String, latency: TimeInterval = 0.4, onChange: @escaping () -> Void) {
+        self.onChange = onChange
+        var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
+        let callback: FSEventStreamCallback = { _, info, _, eventPaths, _, _ in
+            guard let info else { return }
+            let paths = unsafeBitCast(eventPaths, to: NSArray.self) as? [String] ?? []
+            // „.X.js.icloud“ ist der Platzhalter einer nicht geladenen iCloud-Datei; Ordner ohne Endung können umbenannt worden sein.
+            let relevant = paths.contains { p in
+                let name = (p as NSString).lastPathComponent
+                return name.hasSuffix(".js") || name.hasSuffix(".js.icloud") || !name.contains(".")
+            }
+            if relevant { Unmanaged<FolderWatcher>.fromOpaque(info).takeUnretainedValue().onChange() }
+        }
+        let flags = kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagWatchRoot
+        stream = FSEventStreamCreate(nil, callback, &context, [path] as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+                                     latency, FSEventStreamCreateFlags(flags))
+        if let stream {
+            FSEventStreamSetDispatchQueue(stream, .main)
+            FSEventStreamStart(stream)
+        }
+    }
+
+    deinit {
+        guard let stream else { return }
+        FSEventStreamStop(stream)
+        FSEventStreamInvalidate(stream)
+        FSEventStreamRelease(stream)
+    }
+}

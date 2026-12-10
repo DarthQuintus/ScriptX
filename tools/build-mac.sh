@@ -5,6 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 python3 tools/bundle.py
+cp editor/dist/editor.html hosts/mac/App/editor.html
 
 # CLI
 (cd hosts/mac && swift build -c release --product scriptx)

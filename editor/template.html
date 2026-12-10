@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>ScriptX-Editor</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --fg: #1d1d1f; --gutter: #a0a0a6; --line: rgba(0, 0, 0, 0.035); --selection: #b3d7ff; --match: rgba(255, 204, 0, 0.35);
+  --panel: #f4f4f6; --border: #d9d9de; --accent: #0a66d8;
+  --comment: #6b7680; --keyword: #a1268f; --string: #b3261e; --number: #1c4fc4; --function: #2c6a77; --definition: #0f5c8c; --property: #39576b; --error: #d70015;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e1e; --fg: #e4e4e6; --gutter: #6c6c72; --line: rgba(255, 255, 255, 0.045); --selection: #3f638b; --match: rgba(255, 214, 10, 0.28);
+    --panel: #2a2a2c; --border: #414145; --accent: #4c9bff;
+    --comment: #8b98a3; --keyword: #ff7ab2; --string: #ff8170; --number: #d9c97c; --function: #78c2b3; --definition: #6bdfff; --property: #a9c4d8; --error: #ff6961;
+  }
+}
+html, body, #editor { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden; }
+#editor .cm-editor { height: 100%; background: var(--bg); color: var(--fg); }
+#editor .cm-editor.cm-focused { outline: none; }
+#editor .cm-scroller { font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+#editor .cm-content { caret-color: var(--fg); }
+#editor .cm-cursor { border-left-color: var(--fg); }
+#editor .cm-gutters { background: var(--bg); color: var(--gutter); border-right: none; }
+#editor .cm-activeLine, #editor .cm-activeLineGutter { background: var(--line); }
+#editor .cm-selectionBackground, #editor .cm-focused .cm-selectionBackground { background: var(--selection) !important; }
+#editor .cm-selectionMatch, #editor .cm-searchMatch { background: var(--match); }
+#editor .cm-matchingBracket { background: var(--match); outline: none; }
+#editor .cm-panels { background: var(--panel); color: var(--fg); border-color: var(--border); }
+#editor .cm-panel.cm-search, #editor .cm-panel.cm-search label { font: 12px system-ui; }
+#editor .cm-panel input.cm-textfield { font: 12px ui-monospace, Menlo, monospace; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; }
+#editor .cm-panel button.cm-button { font: 12px system-ui; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; }
+#editor .cm-panel button[name=close] { color: var(--fg); }
+#editor .cm-tooltip-lint, #editor .cm-panel.cm-search { color: var(--fg); }
+#editor .cm-tooltip { background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+#editor .cm-tooltip-autocomplete ul { font: 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
+#editor .cm-tooltip-autocomplete ul li { padding: 2px 8px; }
+#editor .cm-tooltip-autocomplete ul li[aria-selected] { background: var(--accent); color: #fff; }
+#editor .cm-completionDetail { font-style: normal; opacity: 0.6; margin-left: 0.8em; }
+#editor .cm-foldPlaceholder { background: var(--panel); border-color: var(--border); color: var(--gutter); }
+</style>
+</head>
+<body>
+<div id="editor"></div>
+<script>/*EDITOR*/</script>
+</body>
+</html>
