@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- ScriptX: Mac-Symbol für 16 und 32 px, nur das X -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#111111"/>
+  <g transform="translate(100 100) scale(8.24)">
+  <g transform="translate(50 50) scale(1.9) translate(-50 -50)">
+  <polygon points="35,35 45,35 50,42.5 55,35 65,35 55,50 50,57.5 45,50" fill="#FF7A4D"/>
+  <polygon points="45,50 50,57.5 45,65 35,65" fill="#D93A0B"/>
+  <polygon points="55,50 65,65 55,65 50,57.5" fill="#FF4F1A"/>
+  </g>
+  </g>
+</svg>

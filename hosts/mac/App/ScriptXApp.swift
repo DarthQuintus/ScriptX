@@ -11,7 +11,7 @@ struct ScriptXApp: App {
     @AppStorage(AppSettings.menuBarKey) private var showMenuBar = true
 
     var body: some Scene {
-        MenuBarExtra("ScriptX", systemImage: "curlybraces", isInserted: $showMenuBar) {
+        MenuBarExtra("ScriptX", image: "MenuBarIcon", isInserted: $showMenuBar) {
             MenuBarMenu().environmentObject(model)
         }
         Settings {
