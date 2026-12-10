@@ -41,10 +41,10 @@ if [ -z "$SIGN" ]; then
     exit 1
   elif security find-identity -p codesigning | grep -q '"Apple Development: '; then
     SIGN=-
-    echo "Signatur: ad hoc – das Zertifikat „Apple Development“ ist ungültig (abgelaufen oder Zwischenzertifikat fehlt: README.md, „Signierung“)." >&2
+    echo "Signatur: ad hoc – das Zertifikat „Apple Development“ ist ungültig (abgelaufen oder Zwischenzertifikat fehlt: docs/entwicklung.md, „Signierung“)." >&2
   else
     SIGN=-
-    echo "Signatur: ad hoc – kein Zertifikat „Apple Development“ gefunden (einrichten: README.md, „Signierung“)."
+    echo "Signatur: ad hoc – kein Zertifikat „Apple Development“ gefunden (einrichten: docs/entwicklung.md, „Signierung“)."
   fi
 else
   echo "Signatur: $SIGN"
@@ -74,10 +74,21 @@ if [ -z "$RELEASE" ]; then
 fi
 
 # App + Widget-Erweiterung
+# Zum Weitergeben für Apple-Chips und Intel zugleich, sonst nur für diesen Mac.
+if [ -n "$RELEASE" ]; then
+  set -- -destination "generic/platform=macOS" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO
+else
+  set -- -destination "platform=macOS,arch=$(uname -m)"
+fi
 xcodebuild -project hosts/mac/ScriptX.xcodeproj -scheme ScriptX -configuration Release \
-  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData build -quiet
+  "$@" -derivedDataPath build/DerivedData build -quiet
 rm -rf "$STAGE"
 ditto build/DerivedData/Build/Products/Release/ScriptX.app "$STAGE"
+
+# Zum Weitergeben die Symboltabellen entfernen: Sie enthalten die Ordner (und damit den Benutzernamen) dieses Macs.
+if [ -n "$RELEASE" ]; then
+  strip -rSTx "$STAGE/Contents/MacOS/ScriptX" "$STAGE/Contents/PlugIns/ScriptXWidget.appex/Contents/MacOS/ScriptXWidget" 2>/dev/null
+fi
 
 # Von innen nach außen signieren: erst die Erweiterung, dann die App.
 sign "$STAGE/Contents/PlugIns/ScriptXWidget.appex" --entitlements hosts/mac/Support/ScriptXWidget.entitlements

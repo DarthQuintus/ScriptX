@@ -1,112 +1,71 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/symbol-hell.png">
+  <img src="docs/bilder/symbol-dunkel.png" width="128" alt="App-Symbol von ScriptX">
+</picture>
+
 # ScriptX
 
-Scriptable-kompatible Laufzeit für eigene Scripts auf Mac (später Linux), ohne App Store.
-Scripts liegen im Scriptable-iCloud-Ordner und laufen auf iPad/iPhone weiter in Scriptable.
+**Deine Scriptable-Scripts. Jetzt auch auf dem Mac.**
 
-- Plan: [PLAN.md](PLAN.md)
-- Host-Schnittstelle: [docs/host-api.md](docs/host-api.md), Widget-Baum: [docs/widget-tree.md](docs/widget-tree.md)
+[**⬇︎ ScriptX für den Mac laden**](https://github.com/DarthQuintus/ScriptX/releases/latest)
 
-## Bauen
+macOS 14 oder neuer · Apple-Chip und Intel
 
-```sh
-tools/build-mac.sh
-```
+</div>
 
-Ergebnis: `/Applications/ScriptX.app` (Mac-App mit Widget-Erweiterung) und `build/scriptx` (Kommandozeile).
-Braucht Xcode (für App und Widget-Erweiterung, `hosts/mac/ScriptX.xcodeproj`) und `python3`.
+![ScriptX mit Script-Liste, Editor und Konsole](docs/bilder/app.png)
 
-### Signierung
+## Was ist ScriptX?
 
-Ohne Zertifikat wird ad hoc signiert. Das läuft, aber macOS hält ScriptX nach jedem Bauen für ein neues Programm und fragt
-z. B. erneut nach dem Schlüsselbund. Mit einem kostenlosen Zertifikat bleibt die Identität gleich – einmalig einrichten:
+Mit [Scriptable](https://scriptable.app) ([App Store](https://apps.apple.com/app/scriptable/id1405459188)) baust du dir auf iPhone und
+iPad eigene Widgets und kleine Apps in JavaScript. Auf dem Mac gibt es Scriptable nicht. **Genau diese Lücke füllt ScriptX:**
+Es liest denselben iCloud-Ordner und führt dieselben Scripts aus.
 
-1. Xcode › Einstellungen › Accounts (bzw. „Apple Accounts“): mit der Apple-ID anmelden.
-2. Das „Personal Team“ wählen › „Manage Certificates …“ › **+** › „Apple Development“.
-3. `tools/build-mac.sh` – es findet das Zertifikat von selbst. Fragt macOS nach dem Schlüsselbund für `codesign`: „Immer erlauben“.
+Einmal schreiben, überall benutzen: Was du auf dem iPad änderst, läuft kurz darauf auch am Mac, und umgekehrt.
 
-Beim nächsten Lesen eines Schlüsselbund-Eintrags fragt macOS je Eintrag noch einmal für ScriptX und für `scriptx`: „Immer erlauben“.
-Meldet das Build-Script ein ungültiges Zertifikat, fehlt meist Apples Zwischenzertifikat „Worldwide Developer Relations G3“:
-<https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer> laden und in den Anmelde-Schlüsselbund importieren.
-Das Zertifikat gilt ein Jahr, danach Schritt 2 wiederholen. `SCRIPTX_SIGN` wählt ein bestimmtes Zertifikat (`-` = ad hoc).
+## Was bringt es dir?
 
-Zum **Weitergeben** an andere Macs dient `tools/build-mac.sh --release`: Es erzeugt `build/ScriptX-<Version>.zip`, von Apple
-notarisiert. Das braucht das kostenpflichtige Entwicklerprogramm, ein Zertifikat „Developer ID Application“ und einmalig
-`xcrun notarytool store-credentials scriptx`. Für den eigenen Mac ist das nicht nötig.
+- 🧩 **Eigene Widgets auf dem Schreibtisch.** Wetter, Countdown, Kalorien: Was dein Script zeichnet, liegt als echtes Mac-Widget auf dem Schreibtisch.
+- ☁️ **Nichts doppelt pflegen.** ScriptX arbeitet direkt mit deinem Scriptable-Ordner in iCloud Drive. Kein Import, kein Kopieren.
+- ✏️ **Am großen Bildschirm schreiben.** Der eingebaute Editor kennt die Scriptable-Befehle und schlägt sie beim Tippen vor.
+- ⚡️ **Immer griffbereit.** Scripts starten per Menüleiste, Tastenkürzel oder Kurzbefehle-App.
+- 🤖 **KI im Script.** Mit einem Claude-Abo und Claude Code können deine Scripts Claude fragen, ohne API-Schlüssel.
 
-## Kommandozeile
+![Drei Widgets: das Jahr in Punkten, die Mondphase und eine Wochenübersicht](docs/bilder/widgets.png)
 
-```sh
-build/scriptx list                                   # Scripts im iCloud-Ordner von Scriptable
-build/scriptx run Countdown                          # Script nach Name starten
-build/scriptx run "Hallo ScriptX" --root examples --query name=Anna
-build/scriptx run Countdown --widget small --param "2026-12-24;Weihnachten"
-build/scriptx run Grundbefehle --root examples        # Phase-2-Beispiel (Timer, Dateien, Datum …)
-build/scriptx run KI-Test --root examples             # KI über das Claude-Abo (braucht angemeldetes Claude Code)
-build/scriptx run Widget-Beispiel --root examples --widget medium --preview   # Widget im Fenster
-build/scriptx run Kcal-Widget --widget large --no-ui --png /tmp/kcal.png      # Widget als Bild
-build/scriptx widget Countdown --widget small --param "24.12.;Weihnachten"    # Stand für den Schreibtisch ablegen
-```
+<div align="center"><sub>Diese Widgets liegen als Beispiele bei: <a href="examples/Jahr%20in%20Punkten.js">Jahr in Punkten</a>, <a href="examples/Mondphase.js">Mondphase</a>, <a href="examples/Widget-Beispiel.js">Widget-Beispiel</a></sub></div>
 
-Ctrl-C bricht ein laufendes Script ab (Timer und offene Anfragen), ein zweites Ctrl-C beendet sofort.
-`Script.setShortcutOutput(…)` landet auf der Standardausgabe; `--shortcut -` liest die Eingabe von der Standardeingabe,
-`--json` als JSON, `--background` startet wie ein Kurzbefehl im Hintergrund. In der App stoppt ⌘. ein laufendes Script.
+## Installieren
 
-Der Mac-Schlüsselbund (`Keychain`) ist nicht mit dem des iPads abgeglichen: API-Schlüssel einmal pro Gerät
-eingeben. Einträge liegen als „Generisches Passwort“ mit Dienst „ScriptX“ im Anmelde-Schlüsselbund.
+Du brauchst Scriptable auf iPhone oder iPad und iCloud Drive auf beiden Geräten.
 
-Ein anderer Scripts-Ordner lässt sich mit `--root`, der Umgebungsvariable `SCRIPTX_ICLOUD` oder
-`defaults write local.scriptx.mac icloudRoot <Ordner>` einstellen.
+1. [ScriptX laden](https://github.com/DarthQuintus/ScriptX/releases/latest), die ZIP-Datei öffnen und **ScriptX** in den Ordner „Programme“ ziehen.
+2. ScriptX öffnen. Beim ersten Mal meldet macOS, dass es die App nicht überprüfen kann: auf „Fertig“ klicken.
+3. **Systemeinstellungen › Datenschutz & Sicherheit** öffnen, ganz nach unten gehen und bei ScriptX „Dennoch öffnen“ wählen.
 
-## Widgets auf dem Schreibtisch
+Die Meldung erscheint, weil ScriptX nicht bei Apple beglaubigt ist. Das wäre nur mit einer kostenpflichtigen Mitgliedschaft möglich. Wer lieber selbst
+nachsieht: Der ganze Quellcode liegt hier und lässt sich [selbst bauen](docs/entwicklung.md).
 
-1. `tools/build-mac.sh`, dann `/Applications/ScriptX.app` starten (meldet die Widget-Erweiterung bei macOS an).
-2. Rechtsklick auf den Schreibtisch › „Widgets bearbeiten …“ › „ScriptX“ › Größe wählen und ablegen.
-3. Widget bearbeiten (Rechtsklick › „Widget bearbeiten“): Script und optional Parameter (`args.widgetParameter`) wählen.
+## Ein Widget auf den Schreibtisch legen
 
-Die Erweiterung führt selbst keine Scripts aus; sie meldet nur, welche Widgets mit welchem Script platziert sind.
-ScriptX lässt die Scripts der platzierten Widgets laufen
-(`config.runsInWidget`, `config.widgetFamily`), sobald sie fällig sind (`refreshAfterDate`, sonst alle 15 Minuten,
-frühestens nach 5 Minuten), und legt das Ergebnis in `~/Library/Application Support/ScriptX/Widgets/` ab.
-Dafür muss ScriptX laufen; ohne laufende App bleibt der letzte Stand stehen. Darum am besten in den Einstellungen
-„Bei der Anmeldung starten“ einschalten.
-In der App zeigt Script › Widget-Vorschau das Widget eines Scripts in jeder Größe, und „Jetzt aktualisieren“
-erneuert die Widgets auf dem Schreibtisch.
+1. Rechtsklick auf den Schreibtisch › **Widgets bearbeiten …** › **ScriptX**.
+2. Größe aussuchen und das Widget ablegen.
+3. Rechtsklick auf das Widget › **Widget bearbeiten** und dein Script wählen.
 
-## Editor
+Damit sich die Widgets aktualisieren, muss ScriptX laufen. Am bequemsten schaltest du in den Einstellungen „Bei der Anmeldung starten“ ein.
 
-⌘E blendet den Editor ein und aus. Er schlägt Scriptable-Befehle vor (beim Tippen, sonst ⌥Esc), sucht mit ⌘F und markiert nach einem
-Fehler die Zeile. ⌘S sichert; ⌘R sichert und startet. Ein Punkt in der Liste zeigt ungesicherte Änderungen.
-Ändert sich ein Script außerhalb (iPad, anderer Editor), lädt ScriptX es neu; gibt es hier ungesicherte Änderungen, fragt es nach,
-welche Fassung gilt. Im Menü „Script“ lässt sich das Script in VS Code (falls installiert) oder im Standardprogramm öffnen.
+## Gut zu wissen
 
-## Anbindung an macOS
+- **Noch nicht dabei:** Kalender, Erinnerungen, Kontakte, Standort und Spracheingabe. Scripts, die das nutzen, melden es mit einer klaren Fehlermeldung.
+- **Passwörter und Schlüssel** aus dem Schlüsselbund werden nicht abgeglichen. Am Mac gibst du sie einmal neu ein.
+- **Scriptable-Befehle nachschlagen:** [docs.scriptable.app](https://docs.scriptable.app)
 
-- **Kurzbefehle**: Aktion „Script ausführen“ (App ScriptX). „Eingabe“ landet in `args.shortcutParameter` (auf Wunsch als JSON
-  gelesen), „Dateien“ in `args.fileURLs`; das Ergebnis ist `Script.setShortcutOutput(…)`. Ohne „In der App ausführen“ ist
-  `config.runsInApp` wie in Scriptable `false`.
-- **Adressen**: `scriptx:///run/<Name>?a=b` startet ein Script (`args.queryParameters`), `scriptx:///open/<Name>` zeigt es.
-- **Menüleiste**: Scripts starten und stoppen. ScriptX läuft ohne Fenster weiter; ⌘0 bzw. „ScriptX öffnen“ holt es zurück.
-- **Einstellungen** (⌘,): Start bei Anmeldung (ohne Fenster), Menüleisten-Symbol, systemweite Tastenkürzel je Script.
-- **Mitteilungen**: macOS fragt beim ersten Mal um Erlaubnis. Antippen öffnet `openURL`, sonst startet das Script.
+## Für Entwickler
 
-## Tests
+Bauen, Kommandozeile, Tests und Aufbau: [docs/entwicklung.md](docs/entwicklung.md).
 
-```sh
-tools/test.sh
-```
+---
 
-Kern-Tests laufen mit dem in macOS eingebauten `jsc` (JavaScriptCore), sonst mit `bun`; danach der
-Bündel-Test und die Swift-Tests (`SCRIPTX_SKIP_SWIFT=1` überspringt sie).
-
-## Aufbau
-
-| Ordner | Inhalt |
-|---|---|
-| `core/src` | plattformneutraler JS-Kern (ES-Module) |
-| `core/tests` | Kern-Tests gegen den Mock-Host |
-| `hosts/test` | Mock-Host |
-| `hosts/mac` | Swift-Paket: `ScriptXKit` (JSContext + Host), `ScriptXWidgetKit` (Widget-Baum, SwiftUI-Renderer, Ablage), `scriptx` (CLI) |
-| `hosts/mac/ScriptX.xcodeproj` | App (`App/`) und Widget-Erweiterung (`Widget/`), Info.plist/Berechtigungen in `Support/` |
-| `editor` | Editor-Seite (CodeMirror 6, MIT), gebündelt mit `tools/build-editor.sh` (Deno) |
-| `tools` | `bundle.py` (Kern → eine Datei), `build-mac.sh`, `test.sh` |
-| `examples` | Beispiel-Scripts |
+<sub>ScriptX ist ein unabhängiges Projekt und steht in keiner Verbindung zu Scriptable. Danke an Simon B. Støvring für das großartige Vorbild.</sub>
