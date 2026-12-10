@@ -7,7 +7,7 @@
 
 export const HOST_API_VERSION = 1;
 
-export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'photos', 'widgets'];
+export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'widgets'];
 
 export const HOST_CALLS = {
   // meta
@@ -56,7 +56,10 @@ export const HOST_CALLS = {
   'sys.clipboardWrite':{ mode: 'sync',  cap: 'clipboard' },
   'sys.openURL':       { mode: 'async', cap: null },
   'sys.sleep':         { mode: 'async', cap: null },
+  'sys.callbackURL':   { mode: 'async', cap: 'callback' },
   'sys.notify':        { mode: 'async', cap: 'notify' },
+  'sys.notifications': { mode: 'async', cap: 'notify' },
+  'sys.notifyRemove':  { mode: 'async', cap: 'notify' },
   'sys.photoSave':     { mode: 'async', cap: 'photos' },
   // Widgets (Vorschau im Fenster; den Baum für den Schreibtisch liefert das Lauf-Ergebnis)
   'widget.present':    { mode: 'async', cap: 'ui' },

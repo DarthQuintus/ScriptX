@@ -7,6 +7,9 @@ import SwiftUI
 /// Zustand der App: Script-Liste, Auswahl, Konsole je Script, laufende Scripts.
 @MainActor
 final class AppModel: ObservableObject {
+    /// Gemeinsam für Fenster, Menüleiste, Kurzbefehle, Tastenkürzel und scriptx://.
+    static let shared = AppModel()
+
     @Published var scripts: [ScriptInfo] = []
     @Published var selection: ScriptInfo.ID?
     @Published var logs: [String: [LogEntry]] = [:]
@@ -24,7 +27,11 @@ final class AppModel: ObservableObject {
     /// Widgets auf dem Schreibtisch.
     let widgets: WidgetScheduler
 
-    init() {
+    private var started = false
+    /// Ein Script wurde von außen angefordert (Adresse, Kurzbefehl, Mitteilung) – beim Start dann kein Fenster zeigen.
+    private(set) var startedByRequest = false
+
+    private init() {
         let roots = roots
         let sink = LogSink()
         widgets = WidgetScheduler(roots: roots) { request, entry in
@@ -32,6 +39,64 @@ final class AppModel: ObservableObject {
                       LogEntry(level: entry.level, text: "[Widget \(request.family)] \(entry.text)", date: entry.date))
         }
         sink.target = self
+    }
+
+    /// Einmal beim App-Start – auch ohne Fenster (Anmeldung, Kurzbefehl).
+    func start() {
+        guard !started else { return }
+        started = true
+        reload()
+        widgets.start()
+        HotKeyCenter.shared.start()
+    }
+
+    func showMainWindow() {
+        MainWindow.shared.show()
+    }
+
+    /// scriptx://-Adresse (Widget angetippt, Link, Rücksprung einer anderen App).
+    func handle(_ url: URL) {
+        startedByRequest = true
+        switch ScriptXLink(url) {
+        case .run(let name, let parameters):
+            select(name)
+            Task { _ = await runScript(named: name, options: RunOptions(queryParameters: parameters)) }
+        case .open(let name):
+            select(name)
+            showMainWindow()
+        case .callback(let id, let status, let parameters):
+            CallbackCenter.shared.handle(id: id, status: status, parameters: parameters)
+        case nil:
+            NSLog("ScriptX: unbekannte Adresse %@", url.absoluteString)
+        }
+    }
+
+    /// Mitteilung angetippt.
+    func handle(_ tap: NotificationTap) {
+        startedByRequest = true
+        if let s = tap.openURL, let url = ScriptXLink.url(for: s) {
+            if ScriptXLink(url) != nil { handle(url) } else { NSWorkspace.shared.open(url) }
+        } else if let name = tap.scriptName {
+            var options = RunOptions()
+            options.notificationJSON = tap.notificationJSON
+            select(name)
+            Task { _ = await runScript(named: name, options: options) }
+        }
+    }
+
+    private func select(_ name: String) {
+        if let path = roots.scriptPath(named: name) { selection = path }
+    }
+
+    /// Startet ein Script nach Namen und wartet auf das Ergebnis.
+    func runScript(named name: String, options: RunOptions = RunOptions()) async -> RunResult {
+        startedByRequest = true
+        start()
+        guard let path = roots.scriptPath(named: name) else { return RunResult(failure: "Script „\(name)“ nicht gefunden") }
+        guard !running.contains(path) else { return RunResult(failure: "„\(name)“ läuft bereits") }
+        return await withCheckedContinuation { done in
+            run(path: path, options: options) { done.resume(returning: $0) }
+        }
     }
 
     var selectedScript: ScriptInfo? {
@@ -63,12 +128,15 @@ final class AppModel: ObservableObject {
     }
 
     func run(_ script: ScriptInfo, options: RunOptions = RunOptions(), then: ((RunResult) -> Void)? = nil) {
-        let path = script.path
+        run(path: script.path, options: options, then: then)
+    }
+
+    private func run(path: String, options: RunOptions, then: ((RunResult) -> Void)?) {
         guard !running.contains(path) else { return }
         afterRun[path] = then
         running.insert(path)
         lastResult[path] = nil
-        append(path, LogEntry(level: .log, text: "▶︎ \(script.name) gestartet"))
+        append(path, LogEntry(level: .log, text: "▶︎ \(((path as NSString).lastPathComponent as NSString).deletingPathExtension) gestartet"))
         do {
             let engine = try ScriptEngine(roots: roots, onLog: { [weak self] entry in
                 Task { @MainActor in self?.append(path, entry) }
@@ -143,6 +211,8 @@ final class AppModel: ObservableObject {
 
     private func append(_ path: String, _ entry: LogEntry) {
         logs[path, default: []].append(entry)
+        // ScriptX läuft lange im Hintergrund: Konsole begrenzen
+        if let count = logs[path]?.count, count > 2000 { logs[path]?.removeFirst(count - 2000) }
     }
 }
 

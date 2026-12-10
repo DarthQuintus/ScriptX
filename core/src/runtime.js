@@ -79,6 +79,7 @@ export async function runScript(source, { bridge, name = 'Script', dir = null, a
     scope.importModule = createModuleLoader(run.bridge, { searchRoot }).importModuleFrom(dir || searchRoot);
   }
   const api = createApi({ bridge: run.bridge, run, name, args: fullArgs });
+  fullArgs.notification = api.Notification.current();
   Object.assign(target, createStubs({ ...api, ...globals }), api, scope, globals);
 
   let fn;

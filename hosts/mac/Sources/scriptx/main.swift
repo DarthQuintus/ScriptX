@@ -10,7 +10,9 @@
 //   --root <Ordner>         anderer Scripts-Ordner (Standard: Scriptable in iCloud Drive)
 //   --widget <Familie>      als Widget laufen lassen (small, medium, large, …)
 //   --param <Text>          args.widgetParameter
-//   --shortcut <Text>       args.shortcutParameter
+//   --shortcut <Text>       args.shortcutParameter („-“ = von der Standardeingabe)
+//   --json                  --shortcut als JSON lesen
+//   --background            wie ein Kurzbefehl im Hintergrund (config.runsInApp = false)
 //   --query <k=v>           args.queryParameters (mehrfach möglich)
 //   --no-ui                 ohne Fenster und Dialoge (Alert, WebView … melden dann UnsupportedError)
 //   --preview               gesetztes Widget (Script.setWidget) danach in einem Fenster zeigen
@@ -26,6 +28,7 @@ func usage() -> Never {
     Aufruf:
       scriptx list   [--root <Ordner>]
       scriptx run <Name|Pfad> [--root <Ordner>] [--widget <Familie>] [--param <Text>] [--shortcut <Text>] [--query k=v]… [--no-ui]
+                              [--json] [--background]
                               [--preview] [--png <Datei> [--dark]]
       scriptx widget <Name> [--root <Ordner>] [--widget <Familie>] [--param <Text>]
       scriptx info   [--root <Ordner>]
@@ -60,7 +63,11 @@ while !arguments.isEmpty {
     case "--root": root = value()
     case "--widget": options.widgetFamily = value()
     case "--param": options.widgetParameter = value()
-    case "--shortcut": options.shortcutParameter = value()
+    case "--shortcut":
+        let v = value()
+        options.shortcutParameter = v == "-" ? String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self) : v
+    case "--json": options.shortcutParameterIsJSON = true
+    case "--background": options.inBackground = true
     case "--query":
         let kv = value().split(separator: "=", maxSplits: 1).map(String.init)
         options.queryParameters[kv[0]] = kv.count > 1 ? kv[1] : ""

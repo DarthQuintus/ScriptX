@@ -42,6 +42,20 @@ public struct ScriptXRoots: Sendable, Equatable {
         }
     }
 
+    /// Pfad eines Scripts im Scripts-Ordner; nil, wenn es das Script nicht gibt oder der Name ein Pfad wäre.
+    public func scriptPath(named name: String) -> String? {
+        guard !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else { return nil }
+        let path = icloud + "/" + (name.hasSuffix(".js") ? name : name + ".js")
+        return FileManager.default.fileExists(atPath: path) ? path : nil
+    }
+
+    /// Namen aller Scripts im Scripts-Ordner (ohne sie zu lesen).
+    public func scriptNames() -> [String] {
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: icloud)) ?? []
+        return files.filter { $0.hasSuffix(".js") && !$0.hasPrefix(".") }.map { String($0.dropLast(3)) }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
     var dictionary: [String: Any] {
         ["icloud": icloud, "local": local, "cache": cache, "temp": temp]
     }

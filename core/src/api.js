@@ -1,4 +1,4 @@
-// Stellt die Scriptable-Klassen für einen Lauf zusammen (Phase 2: Grundbefehle, Phase 3: Fenster und Dialoge, Phase 4: Widgets).
+// Stellt die Scriptable-Klassen für einen Lauf zusammen (Phase 2: Grundbefehle, Phase 3: Fenster und Dialoge, Phase 4: Widgets, Phase 5: Anbindung).
 import { Point, Size, Rect } from './geometry.js';
 import { Color, setColorAppearance } from './color.js';
 import { Font } from './font.js';
@@ -18,6 +18,9 @@ import { UITableRow, UITableCell, createUITableClass } from './uitable.js';
 import { createWebViewClass } from './webview.js';
 import { createListWidgetClass, WidgetStack, WidgetText, WidgetDate, WidgetImage, WidgetSpacer, LinearGradient } from './widget.js';
 import { DrawContext, Path, SFSymbol, attachDrawing } from './drawing.js';
+import { createNotificationClass } from './notification.js';
+import { createCallbackURLClass } from './callbackurl.js';
+import { createLocation } from './location.js';
 import { createQuickLook, createDocumentPicker, createShareSheet, createPasteboard, createSafari, createPhotos, createDatePickerClass, createMailClass, createMessageClass } from './dialogs.js';
 
 /**
@@ -61,5 +64,8 @@ export function createApi({ bridge, run, name, args }) {
     ListWidget: createListWidgetClass(bridge),
     WidgetStack, WidgetText, WidgetDate, WidgetImage, WidgetSpacer, LinearGradient,
     DrawContext, Path, SFSymbol,
+    Notification: createNotificationClass(bridge, name, args && args.notification),
+    CallbackURL: createCallbackURLClass(bridge),
+    Location: createLocation(bridge),
   };
 }

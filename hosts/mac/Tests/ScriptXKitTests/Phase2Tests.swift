@@ -40,7 +40,7 @@ final class Phase2Tests: XCTestCase {
         """)
         XCTAssertTrue(r.ok, r.errorMessage ?? "")
         XCTAssertEqual(logs, ["1 0,1,2 x.json,x.json.bin", "FF8000 bold 5", "2026-12-09 9", "v false",
-                              "macOS Mac string true", "36 scriptx://run?scriptName=T"])
+                              "macOS Mac string true", "36 scriptx:///run/T"])
     }
 
     func testTimerWaitsForRealTimeAndRunWaitsForTimers() throws {

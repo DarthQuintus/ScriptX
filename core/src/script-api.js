@@ -11,8 +11,13 @@ export function createScriptObject(run, name) {
 
 export function createURLScheme(name, queryParameters) {
   return {
-    /** Auf dem Mac öffnet scriptx:// das Script in ScriptX (Phase 5). */
-    forRunningScript: () => `scriptx://run?scriptName=${encodeURIComponent(name)}`,
+    /**
+     * Auf dem Mac öffnet scriptx:// das Script in ScriptX. Wie bei Scriptable steht der Name im Pfad (nicht in der
+     * Query), damit Scripts mit `URLScheme.forRunningScript() + "?p=…"` Parameter anhängen können.
+     */
+    forRunningScript: () => `scriptx:///run/${encodeURIComponent(name)}`,
+    forOpeningScript: () => `scriptx:///open/${encodeURIComponent(name)}`,
+    forOpeningScriptSettings: () => `scriptx:///open/${encodeURIComponent(name)}`,
     allParameters: () => ({ ...(queryParameters || {}) }),
     parameter: (n) => (queryParameters || {})[n] ?? null,
   };

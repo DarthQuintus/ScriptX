@@ -36,6 +36,14 @@ public struct RunOptions: Sendable {
     public var shortcutParameter: String?
     /// Gesetzt → das Script läuft „als Widget“ (config.runsInWidget, config.widgetFamily).
     public var widgetFamily: String?
+    /// shortcutParameter als JSON lesen (Objekt statt Text); ungültiges JSON bleibt Text.
+    public var shortcutParameterIsJSON = false
+    /// args.fileURLs (Pfade)
+    public var fileURLs: [String] = []
+    /// Im Hintergrund, wie ein Kurzbefehl ohne „In App ausführen“: config.runsInApp = false, config.runsWithSiri = true.
+    public var inBackground = false
+    /// Mitteilung, aus der das Script gestartet wurde (JSON, → args.notification).
+    public var notificationJSON: String?
 
     public init(queryParameters: [String: String] = [:], widgetParameter: String? = nil,
                 shortcutParameter: String? = nil, widgetFamily: String? = nil) {
@@ -48,11 +56,22 @@ public struct RunOptions: Sendable {
     func json() -> String {
         var args: [String: Any] = ["queryParameters": queryParameters]
         if let widgetParameter { args["widgetParameter"] = widgetParameter }
-        if let shortcutParameter { args["shortcutParameter"] = shortcutParameter }
+        if let shortcutParameter {
+            args["shortcutParameter"] = (shortcutParameterIsJSON ? Self.parse(shortcutParameter) : nil) ?? shortcutParameter
+        }
+        if !fileURLs.isEmpty { args["fileURLs"] = fileURLs }
+        if let notificationJSON, let n = Self.parse(notificationJSON) { args["notification"] = n }
         var config: [String: Any] = [:]
+        if inBackground { config = ["runsInApp": false, "runsWithSiri": true] }
         if let widgetFamily { config = ["runsInApp": false, "runsInWidget": true, "widgetFamily": widgetFamily] }
         let data = (try? JSONSerialization.data(withJSONObject: ["args": args, "config": config])) ?? Data("{}".utf8)
         return String(decoding: data, as: UTF8.self)
+    }
+}
+
+extension RunOptions {
+    private static func parse(_ json: String) -> Any? {
+        try? JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed)
     }
 }
 
@@ -121,13 +140,14 @@ public final class ScriptEngine: @unchecked Sendable {
     /// - Parameter ui: Fenster und Dialoge (Standard: AppKit). nil = ohne Oberfläche, z. B. für reine Hintergrund-Läufe.
     public convenience init(roots: ScriptXRoots, ui: UIHostFactory? = MacUIHost.factory,
                             onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
-        try self.init(roots: roots, secrets: KeychainSecretStore(), ui: ui, onLog: onLog)
+        try self.init(roots: roots, secrets: KeychainSecretStore(), ui: ui, notifier: NotificationServices.standard(), onLog: onLog)
     }
 
     init(roots: ScriptXRoots, secrets: SecretStore, ui: UIHostFactory? = nil,
+         notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared,
          onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
         self.roots = roots
-        self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, onLog: onLog)
+        self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, notifier: notifier, callbacks: callbacks, onLog: onLog)
         roots.createOwnDirectories()
         host.onEvent = { [weak self] message in
             self?.queue.async { _ = self?.messageHandler?.call(withArguments: [message]) }

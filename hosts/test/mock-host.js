@@ -67,6 +67,7 @@ const parent = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
  * @param {(number|null)[]} [opts.datePicks] Antworten für ui.datePicker
  * @param {(state, params) => Promise|void} [opts.onTable]  wird bei ui.table aufgerufen; Tabelle schließt, wenn das Promise erfüllt ist
  * @param {(state, params) => Promise|void} [opts.onPresentWeb]  dito für web.present
+ * @param {(url:string)=>object|Error} [opts.callback]  Antwort-Parameter (oder Fehler) für sys.callbackURL
  * @param {string[]} [opts.missingSymbols]  SF-Symbol-Namen, die img.symbol nicht kennt
  */
 export function createMockHost(opts = {}) {
@@ -407,8 +408,25 @@ export function createMockHost(opts = {}) {
       });
     },
     'sys.notify': async (params) => {
+      state.notifications = state.notifications.filter((n) => n.id !== params.id);
       state.notifications.push(params);
-      return { id: `n${state.notifications.length}` };
+      return { id: params.id };
+    },
+    // Mit Auslöser = geplant, ohne = zugestellt (zugestellt um T0)
+    'sys.notifications': async ({ state: which }) => ({
+      notifications: state.notifications
+        .filter((n) => (which === 'pending') === !!n.trigger)
+        .map((n) => ({ ...n, deliveryDate: n.trigger ? null : T0, nextTriggerDate: n.trigger?.date ?? null })),
+    }),
+    'sys.notifyRemove': async ({ state: which, ids }) => {
+      state.notifications = state.notifications.filter((n) => (which === 'pending') !== !!n.trigger || (ids && !ids.includes(n.id)));
+      return null;
+    },
+    'sys.callbackURL': async ({ url }) => {
+      state.opened.push(url);
+      const answer = opts.callback ? opts.callback(url) : {};
+      if (answer instanceof Error) throw new WireError(answer.code ?? 'host_error', answer.message);
+      return { parameters: answer };
     },
     'sys.photoSave': async ({ data }) => {
       state.photos.push(data);

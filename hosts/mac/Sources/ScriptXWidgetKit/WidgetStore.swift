@@ -18,8 +18,10 @@ public struct WidgetStore: Sendable {
         return NSHomeDirectory()
     }
 
+    /// Mit SCRIPTX_WIDGETS lässt sich die Ablage umlenken – für Probeläufe, die die echten Widgets nicht anfassen sollen.
     public static var defaultDirectory: URL {
-        URL(fileURLWithPath: realHome).appendingPathComponent("Library/Application Support/ScriptX/Widgets", isDirectory: true)
+        if let dir = ProcessInfo.processInfo.environment["SCRIPTX_WIDGETS"], !dir.isEmpty { return URL(fileURLWithPath: dir, isDirectory: true) }
+        return URL(fileURLWithPath: realHome).appendingPathComponent("Library/Application Support/ScriptX/Widgets", isDirectory: true)
     }
 
     /// Widget-Art (kind) der Erweiterung.

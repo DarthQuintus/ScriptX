@@ -8,8 +8,7 @@ Scriptable-Ordner in iCloud Drive.
 - Plan und Stand der Phasen: [PLAN.md](PLAN.md) – „Phase N“ meint immer diese Tabelle.
 - Host-Schnittstelle (Kern ↔ System): [docs/host-api.md](docs/host-api.md), maschinenlesbar in `core/src/host-api.js`.
 - Widget-Baum (Kern → Renderer): [docs/widget-tree.md](docs/widget-tree.md).
-- Stand: Phase 0–4 fertig. Nächstes: **Phase 5 – Anbindung** (App Intents, URL-Schema `scriptx://`, Mitteilungen,
-  Menüleiste, Start bei Anmeldung).
+- Stand: Phase 0–5 fertig. Nächstes: **Phase 6 – Editor** (CodeMirror, Autovervollständigung, Neuladen bei Dateiänderung).
 
 ## Aufbau (Bauweise B)
 
@@ -25,6 +24,10 @@ Scriptable-Ordner in iCloud Drive.
   `~/Library/Application Support/ScriptX/Widgets/requests/`; `WidgetScheduler` (App) liest sie, `WidgetUpdater` lässt die Scripts
   laufen und legt den Baum dort ab. `ScriptWidgetIntent` nur in der Erweiterung und ohne `AppEntity` (Script als Text mit
   Auswahlliste) – Entity-Kennungen löst macOS bei ad hoc signierten Apps nicht auf, das Widget bekäme kein Script.
+- Anbindung: `ScriptXLink` (ScriptXWidgetKit) liest `scriptx://`/`scriptable://`-Adressen, `NotificationService` und
+  `CallbackCenter` (ScriptXKit) bedienen `sys.notify…`/`sys.callbackURL`; `AppDelegate` nimmt Adressen und Mitteilungen entgegen.
+  Von außen gestartete Scripts (Adresse, Kurzbefehl, Tastenkürzel) laufen über `AppModel.shared.runScript(named:)`.
+  Das Hauptfenster ist ein eigenes `NSWindow` (`MainWindow`), damit ScriptX auch ohne Fenster starten kann.
 - `hosts/test/mock-host.js` – Mock-Host für die Kern-Tests.
 - `tools/bundle.py` bündelt den Kern zu `build/core.bundle.js` und `hosts/mac/Sources/ScriptXKit/CoreBundle.generated.swift` (erzeugt, nicht von Hand ändern, nicht im Git).
 
@@ -32,7 +35,7 @@ Scriptable-Ordner in iCloud Drive.
 
 ```sh
 tools/test.sh        # Kern-Tests (jsc), Bündel-Test, Swift-Tests
-tools/build-mac.sh   # build/ScriptX.app (xcodebuild, mit Widget-Erweiterung) und build/scriptx (SwiftPM)
+tools/build-mac.sh   # /Applications/ScriptX.app (xcodebuild, mit Widget-Erweiterung) und build/scriptx (SwiftPM)
 build/scriptx run "Hallo ScriptX" --root examples
 build/scriptx run Kcal-Widget --widget medium --no-ui --png /tmp/w.png   # Widget prüfen ohne Fenster
 ```
@@ -54,4 +57,7 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   geteilt: dort nichts anlegen oder ändern, ohne zu fragen. Zum Ausprobieren `examples/` mit `--root` nutzen.
 - Abnahme-Scripts: Countdown.js, Kcal-Widget.js, InsiderApp.js (+ Module), ScriptSCAD Studio/Slicer.js.
   ScriptSCAD schreibt beim Start `ScriptSCAD/log.txt` – zum Ausprobieren den Ordner in den Scratchpad kopieren und `--root` nutzen.
+- App probelaufen lassen, ohne echte Widgets und Einstellungen anzufassen: `open -n --env SCRIPTX_ICLOUD=<Ordner>
+  --env SCRIPTX_WIDGETS=<Ordner> --env CFFIXED_USER_HOME=<Ordner> /Applications/ScriptX.app` (ohne `SCRIPTX_WIDGETS` überschreibt der
+  Testlauf die Stände der Widgets auf dem Schreibtisch).
 - Sprache für Doku, Kommentare und Meldungen: Deutsch.

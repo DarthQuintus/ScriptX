@@ -63,7 +63,7 @@ Datei-Handles übergeben (Erweiterung v1.1, noch offen).
 | `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, device}` |
 | `log.write` | sync | `{level: "log"\|"warn"\|"error", text}` | `null` |
 
-Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `photos`, `widgets`.
+Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `widgets`.
 
 `device` (für `Device`, alle Felder optional):
 `{name, model, systemName, systemVersion, kind: "mac"|"pad"|"phone"|"pc", screen: {width, height, scale}, battery: {level, state: "full"|"charging"|"discharging"}}`.
@@ -178,8 +178,15 @@ den Namen, damit Widget-Renderer das Symbol selbst (und einfärbbar) darstellen 
 | `sys.clipboardWrite` | sync | `clipboard` | `{text}` oder `{image}` | `null` |
 | `sys.openURL` | async | – | `{url}` | `{opened}` |
 | `sys.sleep` | async | – | `{ms}` | `null` nach `ms` Millisekunden (für `Timer`; JSContext hat kein `setTimeout`) |
-| `sys.notify` | async | `notify` | `{title, subtitle, body, sound, openURL, scriptName, userInfo}` | `{id}` |
+| `sys.callbackURL` | async | `callback` | `{url}` – der Host hängt `x-source`, `x-success`, `x-error`, `x-cancel` an | `{parameters}`, sobald die andere App zurückspringt; Fehler `host_error` bzw. `cancelled` |
+| `sys.notify` | async | `notify` | Mitteilung (siehe unten) | `{id}` |
+| `sys.notifications` | async | `notify` | `{state: "pending"\|"delivered"}` | `{notifications: [Mitteilung + {deliveryDate, nextTriggerDate}]}` (ms oder `null`) |
+| `sys.notifyRemove` | async | `notify` | `{state, ids}` (`ids: null` = alle) | `null` |
 | `sys.photoSave` | async | `photos` | `{data (base64)}` | `null` |
+
+Mitteilung: `{id, title, subtitle, body, sound, badge, threadId, openURL, scriptName, userInfo, actions: [{title, url, destructive}], trigger}`.
+`trigger` ist `null` (sofort), `{type: "date", date (ms)}` oder `{type: "calendar", weekday (1 = Sonntag, null = täglich), hour, minute, repeats}`.
+Beim Antippen öffnet der Host `openURL`, sonst startet er `scriptName` mit der Mitteilung in `args.notification`.
 
 ### widget
 

@@ -143,7 +143,7 @@ test('Script und URLScheme', async () => {
     console.log(Script.name(), URLScheme.forRunningScript(), URLScheme.parameter("q"), URLScheme.allParameters().q)
     Script.setShortcutOutput({ a: 1 })
   `, { name: 'Mein Script', args: { queryParameters: { q: 'x' } } });
-  eq(l, ['Mein Script scriptx://run?scriptName=Mein%20Script x x']);
+  eq(l, ['Mein Script scriptx:///run/Mein%20Script x x']);
   eq(r.shortcutOutput, { a: 1 });
 });
 

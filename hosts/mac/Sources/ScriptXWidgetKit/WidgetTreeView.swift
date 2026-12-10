@@ -324,7 +324,7 @@ struct LinkModifier: ViewModifier {
     let url: String?
 
     func body(content: Content) -> some View {
-        if let s = url, let u = URL(string: s) {
+        if let s = url, let u = ScriptXLink.url(for: s) {
             Link(destination: u) { content }.buttonStyle(.plain)
         } else {
             content

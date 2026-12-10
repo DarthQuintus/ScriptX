@@ -5,29 +5,22 @@ import SwiftUI
 
 @main
 struct ScriptXApp: App {
-    @StateObject private var model = AppModel()
-
-    init() {
-        // Auch ohne .app-Hülle (swift run) als normale App mit Dock-Symbol und Menü starten.
-        NSApplication.shared.setActivationPolicy(.regular)
-        DispatchQueue.main.async { NSApplication.shared.activate(ignoringOtherApps: true) }
-    }
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @ObservedObject private var model = AppModel.shared
+    @AppStorage(AppSettings.menuBarKey) private var showMenuBar = true
 
     var body: some Scene {
-        WindowGroup("ScriptX") {
-            ContentView()
-                .environmentObject(model)
-                .environmentObject(model.widgets)
-                .frame(minWidth: 760, minHeight: 460)
-                .onAppear {
-                    model.reload()
-                    model.widgets.start()
-                }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                    model.reload()
-                }
+        MenuBarExtra("ScriptX", systemImage: "curlybraces", isInserted: $showMenuBar) {
+            MenuBarMenu().environmentObject(model)
+        }
+        Settings {
+            SettingsView().environmentObject(model)
         }
         .commands {
+            CommandGroup(after: .windowArrangement) {
+                Button("ScriptX-Fenster") { model.showMainWindow() }
+                    .keyboardShortcut("0", modifiers: .command)
+            }
             CommandMenu("Script") {
                 Button("Ausführen") {
                     if let s = model.selectedScript { model.run(s) }

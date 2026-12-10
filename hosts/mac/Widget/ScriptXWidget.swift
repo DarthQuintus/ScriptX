@@ -64,7 +64,7 @@ struct ScriptWidgetView: View {
         let family = WidgetFamilyName(widgetFamily) ?? .medium
         WidgetContentView(tree: entry.tree, family: family, rootLink: false)
             .containerBackground(for: .widget) { WidgetBackgroundView(tree: entry.tree, family: family) }
-            .widgetURL(entry.tree.url.flatMap { URL(string: $0) })
+            .widgetURL(entry.tree.url.flatMap { ScriptXLink.url(for: $0) })
     }
 }
 

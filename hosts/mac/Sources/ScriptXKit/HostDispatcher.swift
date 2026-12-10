@@ -1,4 +1,5 @@
 import Foundation
+import ScriptXWidgetKit
 #if canImport(AppKit)
 import AppKit
 #endif
@@ -28,6 +29,8 @@ final class HostDispatcher: @unchecked Sendable {
     var capabilities: [String] {
         var caps = ["fs", "net", "secret", "clipboard", "images", "widgets"]
         if ui != nil { caps += ["ui", "web"] }
+        if notifier != nil { caps.append("notify") }
+        if callbacks.isActive { caps.append("callback") }
         if ImageHost.canSavePhotos { caps.append("photos") }
         return caps
     }
@@ -40,13 +43,19 @@ final class HostDispatcher: @unchecked Sendable {
     let onLog: @Sendable (LogEntry) -> Void
     /// Fenster und Dialoge; nil = ohne Oberfläche (Fähigkeiten ui/web fehlen dann).
     private(set) var ui: UIHost?
+    /// Mitteilungen; nil = Fähigkeit notify fehlt.
+    let notifier: NotificationService?
+    let callbacks: CallbackCenter
     /// Ereignisse an den Kern; setzt die Engine.
     var onEvent: @Sendable (String) -> Void = { _ in }
 
     init(roots: ScriptXRoots, secrets: SecretStore = KeychainSecretStore(), ui: UIHostFactory? = nil,
+         notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared,
          onLog: @escaping @Sendable (LogEntry) -> Void) {
         self.roots = roots
         self.secrets = secrets
+        self.notifier = notifier
+        self.callbacks = callbacks
         self.device = DeviceInfo.current()
         self.onLog = onLog
         if let ui {
@@ -176,6 +185,12 @@ final class HostDispatcher: @unchecked Sendable {
         case "sys.photoSave":
             guard ImageHost.canSavePhotos, let data = p["data"] as? String else { done(.failure(unsupported(name))); return }
             ImageHost.savePhoto(base64: data, done: done)
+        case "sys.notify", "sys.notifications", "sys.notifyRemove":
+            guard let notifier else { done(.failure(unsupported(name))); return }
+            notifier.call(name, p, done: done)
+        case "sys.callbackURL":
+            guard callbacks.isActive, let url = p["url"] as? String else { done(.failure(unsupported(name))); return }
+            callbacks.open(url, done: done)
         case _ where Self.isUICall(name):
             guard let ui else { done(.failure(unsupported(name))); return }
             ui.call(name, p, done: done)
@@ -192,7 +207,7 @@ final class HostDispatcher: @unchecked Sendable {
             return nil
         case "sys.openURL":
             let raw = try str(p, "url")
-            guard let url = URL(string: raw) else { throw WireError("invalid_params", "Ungültige URL: \(raw)") }
+            guard let url = ScriptXLink.url(for: raw) else { throw WireError("invalid_params", "Ungültige URL: \(raw)") }
             #if canImport(AppKit)
             return ["opened": NSWorkspace.shared.open(url)]
             #else

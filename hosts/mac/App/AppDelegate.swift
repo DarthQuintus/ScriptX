@@ -1,0 +1,81 @@
+import AppKit
+import ScriptXKit
+import ScriptXWidgetKit
+import ServiceManagement
+
+/// Anbindung an das System: scriptx://-Adressen, Mitteilungen, Start bei Anmeldung, Dock-Symbol.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var model: AppModel { .shared }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        CallbackCenter.shared.isActive = true
+        MacNotificationService.shared.activate { [weak self] tap in self?.model.handle(tap) }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        model.start()
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(windowClosed), name: NSWindow.willCloseNotification, object: nil)
+        center.addObserver(self, selector: #selector(windowOpened), name: NSWindow.didBecomeKeyNotification, object: nil)
+        // Fenster nur beim normalen Start – nicht bei Anmeldung, scriptx://-Adresse, Kurzbefehl oder angetippter Mitteilung.
+        // (launchIsDefaultUserInfoKey taugt dafür nicht: Es ist auch bei wiederhergestelltem Zustand false.)
+        let atLogin = Self.launchedAtLogin
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in
+            if !atLogin && !model.startedByRequest {
+                model.showMainWindow()
+            } else if AppSettings.showMenuBar && !NSApp.windows.contains(where: { Self.isRegular($0) && $0.isVisible }) {
+                NSApp.setActivationPolicy(.accessory)
+            }
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { model.handle(url) }
+    }
+
+    /// ScriptX läuft ohne Fenster weiter (Widgets, Tastenkürzel, Kurzbefehle).
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows { model.showMainWindow() }
+        return true
+    }
+
+    // MARK: Dock-Symbol nur bei offenem Fenster
+
+    @objc private func windowOpened(_ n: Notification) {
+        guard let w = n.object as? NSWindow, Self.isRegular(w), w.isVisible else { return }
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+    }
+
+    @objc private func windowClosed(_ n: Notification) {
+        let closing = n.object as? NSWindow
+        DispatchQueue.main.async {
+            let open = NSApp.windows.contains { $0 !== closing && Self.isRegular($0) && ($0.isVisible || $0.isMiniaturized) }
+            // Ohne Menüleisten-Symbol bleibt das Dock-Symbol, sonst käme man nicht mehr an ScriptX heran.
+            if !open && AppSettings.showMenuBar { NSApp.setActivationPolicy(.accessory) }
+        }
+    }
+
+    private static func isRegular(_ w: NSWindow) -> Bool {
+        w.styleMask.contains(.titled) && !(w is NSPanel)
+    }
+
+    private static var launchedAtLogin: Bool {
+        guard let e = NSAppleEventManager.shared().currentAppleEvent, e.eventID == AEEventID(kAEOpenApplication) else { return false }
+        return e.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+}
+
+/// Einstellungen der App (UserDefaults).
+enum AppSettings {
+    static let menuBarKey = "showMenuBar"
+    static var showMenuBar: Bool { UserDefaults.standard.object(forKey: menuBarKey) as? Bool ?? true }
+
+    /// Start bei Anmeldung (Systemeinstellungen › Allgemein › Anmeldeobjekte).
+    static var loginItem: SMAppService.Status { SMAppService.mainApp.status }
+    static func setLoginItem(_ on: Bool) throws {
+        if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+    }
+}
