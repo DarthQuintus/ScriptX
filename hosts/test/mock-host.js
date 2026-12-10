@@ -68,6 +68,7 @@ const parent = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
  * @param {(state, params) => Promise|void} [opts.onTable]  wird bei ui.table aufgerufen; Tabelle schließt, wenn das Promise erfüllt ist
  * @param {(state, params) => Promise|void} [opts.onPresentWeb]  dito für web.present
  * @param {(url:string)=>object|Error} [opts.callback]  Antwort-Parameter (oder Fehler) für sys.callbackURL
+ * @param {(params, emit:(text:string)=>void, cancelled:Promise) => Promise<object>|object|Error} [opts.ai]  Antwort (oder Fehler) für ai.ask
  * @param {string[]} [opts.missingSymbols]  SF-Symbol-Namen, die img.symbol nicht kennt
  */
 export function createMockHost(opts = {}) {
@@ -97,6 +98,8 @@ export function createMockHost(opts = {}) {
     photos: [],
     widgets: [], // widget.present
     drawings: [], // img.draw
+    aiRequests: [], // ai.ask
+    aiCancel: new Map(), // id → Abbruch auslösen
     requests: [],
     notDownloaded: new Set(opts.notDownloaded ?? []),
     clock: 0, // virtuelle Zeit für sys.sleep
@@ -430,6 +433,21 @@ export function createMockHost(opts = {}) {
     },
     'sys.photoSave': async ({ data }) => {
       state.photos.push(data);
+      return null;
+    },
+
+    'ai.providers': async () => ({ providers: [{ id: 'claude', name: 'Claude', available: true, plan: 'pro', reason: null }] }),
+    'ai.ask': async (params) => {
+      state.aiRequests.push(params);
+      const cancelled = new Promise((_, reject) => state.aiCancel.set(params.id, () => reject(new WireError('cancelled', 'Abgebrochen'))));
+      cancelled.catch(() => {});
+      const emit = (text) => deliver(JSON.stringify({ event: 'ai.delta', data: { id: params.id, text } }));
+      const answer = opts.ai ? await Promise.race([opts.ai(params, emit, cancelled), cancelled]) : { text: 'Antwort' };
+      if (answer instanceof Error) throw new WireError(answer.code ?? 'host_error', answer.message);
+      return { session: 's1', model: 'test', limits: null, ...answer };
+    },
+    'ai.cancel': ({ id }) => {
+      state.aiCancel.get(id)?.();
       return null;
     },
 

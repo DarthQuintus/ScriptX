@@ -27,7 +27,7 @@ final class HostDispatcher: @unchecked Sendable {
 
     /// Fähigkeiten, die dieser Host kann. Wächst mit jeder Phase.
     var capabilities: [String] {
-        var caps = ["fs", "net", "secret", "clipboard", "images", "widgets"]
+        var caps = ["fs", "net", "secret", "clipboard", "images", "widgets", "ai"]
         if ui != nil { caps += ["ui", "web"] }
         if notifier != nil { caps.append("notify") }
         if callbacks.isActive { caps.append("callback") }
@@ -46,16 +46,19 @@ final class HostDispatcher: @unchecked Sendable {
     /// Mitteilungen; nil = Fähigkeit notify fehlt.
     let notifier: NotificationService?
     let callbacks: CallbackCenter
+    /// KI über das Abo des Nutzers.
+    let ai: AIHost
     /// Ereignisse an den Kern; setzt die Engine.
     var onEvent: @Sendable (String) -> Void = { _ in }
 
     init(roots: ScriptXRoots, secrets: SecretStore = KeychainSecretStore(), ui: UIHostFactory? = nil,
-         notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared,
+         notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared, ai: AIHost = AIHost(),
          onLog: @escaping @Sendable (LogEntry) -> Void) {
         self.roots = roots
         self.secrets = secrets
         self.notifier = notifier
         self.callbacks = callbacks
+        self.ai = ai
         self.device = DeviceInfo.current()
         self.onLog = onLog
         if let ui {
@@ -66,6 +69,12 @@ final class HostDispatcher: @unchecked Sendable {
     /// Ereignis an den Kern senden (beliebiger Thread).
     func emit(_ event: String, _ data: [String: Any]) {
         onEvent(Self.encode(["event": event, "data": data]))
+    }
+
+    /// Ende eines Laufs: Fenster schließen, laufende KI-Anfragen beenden.
+    func endRun() {
+        ui?.closeAll()
+        ai.cancelAll()
     }
 
     // MARK: Transport
@@ -156,6 +165,9 @@ final class HostDispatcher: @unchecked Sendable {
         case "sys.clipboardWrite":
             try ImageHost.clipboardWrite(p)
             return nil
+        case "ai.cancel":
+            ai.cancel(try str(p, "id"))
+            return nil
         case "img.info":
             return try ImageHost.info(base64: try str(p, "data"))
         case "img.draw":
@@ -182,6 +194,8 @@ final class HostDispatcher: @unchecked Sendable {
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + ms / 1000) { done(.success(nil)) }
         case "net.request":
             net.request(p, completion: done)
+        case "ai.providers", "ai.ask":
+            ai.call(name, p, emit: { [weak self] event, data in self?.emit(event, data) }, done: done)
         case "sys.photoSave":
             guard ImageHost.canSavePhotos, let data = p["data"] as? String else { done(.failure(unsupported(name))); return }
             ImageHost.savePhoto(base64: data, done: done)

@@ -28,6 +28,8 @@ Scriptable-Ordner in iCloud Drive.
   `CallbackCenter` (ScriptXKit) bedienen `sys.notify…`/`sys.callbackURL`; `AppDelegate` nimmt Adressen und Mitteilungen entgegen.
   Von außen gestartete Scripts (Adresse, Kurzbefehl, Tastenkürzel) laufen über `AppModel.shared.runScript(named:)`.
   Das Hauptfenster ist ein eigenes `NSWindow` (`MainWindow`), damit ScriptX auch ohne Fenster starten kann.
+- KI (Plan: [docs/ki-plan.md](docs/ki-plan.md)): `core/src/ai.js` (`AI`, `ScriptX`) → `ai.*` → `AIHost`/`ClaudeCodeProvider` (startet `claude -p`).
+  Nur Abo-Modelle: nie API-Schlüssel nutzen oder weiterreichen, der KI keine Werkzeuge geben. Tests mit nachgebautem `claude` (`AITests`), keine echten Anfragen.
 - `editor/` – Editor-Seite (CodeMirror): `src/editor.js`, `src/complete.js` (Vervollständigung, reines JS), `src/scriptable-api.js` (API-Liste).
   Nach Änderungen `tools/build-editor.sh` (braucht Deno); das Ergebnis `editor/dist/editor.html` liegt im Git, `build-mac.sh` kopiert es nach
   `hosts/mac/App/editor.html` (nicht im Git). In der App: `ScriptEditor` (WebView, offene Dokumente), in ScriptXKit `ScriptDocument`
@@ -64,6 +66,8 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   Alle Namen auf oberster Ebene (auch nicht exportierte Helfer) müssen über alle Kern-Dateien eindeutig sein.
 - Der iCloud-Ordner (`~/Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents`) ist mit dem iPad
   geteilt: dort nichts anlegen oder ändern, ohne zu fragen. Zum Ausprobieren `examples/` mit `--root` nutzen.
+- **Strikt getrennt von ScriptSCAD:** Dessen Dateien von hier aus nicht ändern und hier nicht verplanen. ScriptSCAD ist für ScriptX nur ein
+  Abnahme-Script wie die anderen; der Kern bekommt keine Sonderfälle dafür.
 - Abnahme-Scripts: Countdown.js, Kcal-Widget.js, InsiderApp.js (+ Module), ScriptSCAD Studio/Slicer.js.
   ScriptSCAD schreibt beim Start `ScriptSCAD/log.txt` – zum Ausprobieren den Ordner in den Scratchpad kopieren und `--root` nutzen.
 - App probelaufen lassen, ohne echte Widgets und Einstellungen anzufassen: `open -n --env SCRIPTX_ICLOUD=<Ordner>

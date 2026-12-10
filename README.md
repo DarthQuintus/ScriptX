@@ -41,6 +41,7 @@ build/scriptx run Countdown                          # Script nach Name starten
 build/scriptx run "Hallo ScriptX" --root examples --query name=Anna
 build/scriptx run Countdown --widget small --param "2026-12-24;Weihnachten"
 build/scriptx run Grundbefehle --root examples        # Phase-2-Beispiel (Timer, Dateien, Datum …)
+build/scriptx run KI-Test --root examples             # KI über das Claude-Abo (braucht angemeldetes Claude Code)
 build/scriptx run Widget-Beispiel --root examples --widget medium --preview   # Widget im Fenster
 build/scriptx run Kcal-Widget --widget large --no-ui --png /tmp/kcal.png      # Widget als Bild
 build/scriptx widget Countdown --widget small --param "24.12.;Weihnachten"    # Stand für den Schreibtisch ablegen

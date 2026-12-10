@@ -42,6 +42,18 @@ const CONTAINER_MEMBERS = `
   useDefaultPadding()`;
 
 export const API_TEXT = `
+class AI(provider)
+  provider: string
+  instructions: string
+  model: string
+  onText: function
+  limits: object
+  isBusy: boolean
+  ask(prompt, images): Promise<string>
+  cancel()
+  reset()
+  static providers(): Promise<object[]>
+
 class Alert()
   title: string
   message: string
@@ -395,6 +407,11 @@ object Script
   complete()
   setShortcutOutput(value)
   setWidget(widget)
+
+object ScriptX
+  version: string
+  platform: string
+  supports(feature): boolean
 
 object ShareSheet
   present(activityItems): Promise<object>

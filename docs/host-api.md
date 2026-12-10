@@ -43,6 +43,9 @@ Folge für Linux: Scripts laufen direkt in libjavascriptcoregtk, nicht hinter ei
 | `cancelled` | Nutzer hat abgebrochen |
 | `network` | Netzwerkfehler |
 | `unknown_call` | Aufruf unbekannt |
+| `login_required` | KI-Anbieter fehlt oder ist nicht mit einem Abo angemeldet |
+| `limit_reached` | Abo-Kontingent der KI aufgebraucht |
+| `refused` | Die KI hat die Anfrage abgelehnt |
 | `host_error` | sonstiger Fehler |
 
 Der Kern macht daraus `HostError` bzw. `UnsupportedError` (siehe `core/src/errors.js`).
@@ -63,7 +66,7 @@ Datei-Handles übergeben (Erweiterung v1.1, noch offen).
 | `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, device}` |
 | `log.write` | sync | `{level: "log"\|"warn"\|"error", text}` | `null` |
 
-Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `widgets`.
+Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `widgets`, `ai`.
 
 `device` (für `Device`, alle Felder optional):
 `{name, model, systemName, systemVersion, kind: "mac"|"pad"|"phone"|"pc", screen: {width, height, scale}, battery: {level, state: "full"|"charging"|"discharging"}}`.
@@ -188,6 +191,20 @@ Mitteilung: `{id, title, subtitle, body, sound, badge, threadId, openURL, script
 `trigger` ist `null` (sofort), `{type: "date", date (ms)}` oder `{type: "calendar", weekday (1 = Sonntag, null = täglich), hour, minute, repeats}`.
 Beim Antippen öffnet der Host `openURL`, sonst startet er `scriptName` mit der Mitteilung in `args.notification`.
 
+### ai – KI über das Abo (Fähigkeit `ai`)
+
+Der Host startet das Programm des Anbieters (Mac: Claude Code) als Unterprozess. Angemeldet wird nur dort; ScriptX sieht keine
+Zugangsdaten und weicht nie auf bezahlte API-Schlüssel aus. Die KI bekommt keine Werkzeuge (keine Dateien, keine Befehle).
+
+| Aufruf | Modus | Parameter | Ergebnis |
+|---|---|---|---|
+| `ai.providers` | async | – | `{providers: [{id, name, available, plan, reason}]}`; `reason` sagt, was fehlt |
+| `ai.ask` | async | `{id, provider, prompt, instructions, model, images: [{mediaType, data (base64)}], session}` (`null` = Voreinstellung bzw. neues Gespräch) | `{text, session, model, limits}`; Fehler `login_required`, `limit_reached`, `refused`, `cancelled` |
+| `ai.cancel` | sync | `{id}` | `null`; das offene `ai.ask` endet mit `cancelled` |
+
+Während der Antwort sendet der Host `ai.delta`. `session` im nächsten `ai.ask` setzt das Gespräch fort.
+`limits` ist `{fiveHour, sevenDay}` mit je `{used (0–1), resetsAt (ms)}` oder `null`, wenn unbekannt.
+
 ### widget
 
 | Aufruf | Modus | Fähigkeit | Parameter | Ergebnis |
@@ -207,3 +224,4 @@ Fähigkeit `widgets` heißt: Der Host kann solche Bäume als echte Widgets anzei
 |---|---|
 | `web.request` | `{id, requestId, url, method, navigationType}` |
 | `ui.tableSelect` | `{id, row, cell}` |
+| `ai.delta` | `{id, text}` – nächstes Stück der Antwort |

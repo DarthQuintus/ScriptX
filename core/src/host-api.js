@@ -7,7 +7,7 @@
 
 export const HOST_API_VERSION = 1;
 
-export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'widgets'];
+export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'widgets', 'ai'];
 
 export const HOST_CALLS = {
   // meta
@@ -61,8 +61,12 @@ export const HOST_CALLS = {
   'sys.notifications': { mode: 'async', cap: 'notify' },
   'sys.notifyRemove':  { mode: 'async', cap: 'notify' },
   'sys.photoSave':     { mode: 'async', cap: 'photos' },
+  // KI über das Abo des Nutzers
+  'ai.providers':      { mode: 'async', cap: 'ai' },
+  'ai.ask':            { mode: 'async', cap: 'ai' },
+  'ai.cancel':         { mode: 'sync',  cap: 'ai' },
   // Widgets (Vorschau im Fenster; den Baum für den Schreibtisch liefert das Lauf-Ergebnis)
   'widget.present':    { mode: 'async', cap: 'ui' },
 };
 
-export const HOST_EVENTS = ['web.request', 'ui.tableSelect'];
+export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta'];

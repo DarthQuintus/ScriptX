@@ -82,8 +82,7 @@ ScriptX/
   docs/host-api.md Spezifikation der Host-Schnittstelle
 ```
 
-Wiederverwendung: Das Verhalten der Befehle übernehmen wir aus `ScriptSCAD-Mac/host/host.js` und
-`ScriptSCAD-Studio/tests/scriptable-sim.mjs`. Danach ersetzt ScriptX diese beiden.
+Herkunft: Das Verhalten der Befehle wurde anfangs aus ScriptSCAD übernommen. Seitdem gibt es keine Abhängigkeit mehr.
 
 ## Phasen
 

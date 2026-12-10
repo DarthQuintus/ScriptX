@@ -144,10 +144,10 @@ public final class ScriptEngine: @unchecked Sendable {
     }
 
     init(roots: ScriptXRoots, secrets: SecretStore, ui: UIHostFactory? = nil,
-         notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared,
+         notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared, ai: AIHost = AIHost(),
          onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
         self.roots = roots
-        self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, notifier: notifier, callbacks: callbacks, onLog: onLog)
+        self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, notifier: notifier, callbacks: callbacks, ai: ai, onLog: onLog)
         roots.createOwnDirectories()
         host.onEvent = { [weak self] message in
             self?.queue.async { _ = self?.messageHandler?.call(withArguments: [message]) }
@@ -227,13 +227,13 @@ public final class ScriptEngine: @unchecked Sendable {
             }
             let done: @convention(block) (String) -> Void = { json in
                 withExtendedLifetime(self) {
-                    self.host.ui?.closeAll()
+                    self.host.endRun()
                     completion(RunResult(json: json))
                 }
             }
             let failed: @convention(block) (JSValue) -> Void = { error in
                 withExtendedLifetime(self) {
-                    self.host.ui?.closeAll()
+                    self.host.endRun()
                     completion(RunResult(failure: error.toString() ?? "Unbekannter Fehler"))
                 }
             }
@@ -250,7 +250,7 @@ public final class ScriptEngine: @unchecked Sendable {
     public func stop() {
         queue.async {
             _ = self.api?.invokeMethod("stopJSON", withArguments: [])
-            self.host.ui?.closeAll()
+            self.host.endRun()
         }
     }
 

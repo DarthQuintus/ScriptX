@@ -20,6 +20,7 @@ import { createListWidgetClass, WidgetStack, WidgetText, WidgetDate, WidgetImage
 import { DrawContext, Path, SFSymbol, attachDrawing } from './drawing.js';
 import { createNotificationClass } from './notification.js';
 import { createCallbackURLClass } from './callbackurl.js';
+import { createAIClass, createScriptXInfo } from './ai.js';
 import { createLocation } from './location.js';
 import { createQuickLook, createDocumentPicker, createShareSheet, createPasteboard, createSafari, createPhotos, createDatePickerClass, createMailClass, createMessageClass } from './dialogs.js';
 
@@ -67,5 +68,8 @@ export function createApi({ bridge, run, name, args }) {
     Notification: createNotificationClass(bridge, name, args && args.notification),
     CallbackURL: createCallbackURLClass(bridge),
     Location: createLocation(bridge),
+    // nur in ScriptX
+    AI: createAIClass(bridge, nextId),
+    ScriptX: createScriptXInfo(bridge),
   };
 }

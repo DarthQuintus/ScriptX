@@ -1,0 +1,133 @@
+import XCTest
+@testable import ScriptXKit
+
+/// KI über das Abo: ein nachgebautes „claude“ (Shell-Script) statt echter Anfragen.
+final class AITests: XCTestCase {
+    var dir: String!
+
+    override func setUpWithError() throws {
+        dir = NSTemporaryDirectory() + "scriptx-ai-" + UUID().uuidString
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(atPath: dir)
+    }
+
+    private let login = #"{"loggedIn":true,"authMethod":"claude.ai","subscriptionType":"pro"}"#
+    private let start = #"echo '{"type":"system","subtype":"init","session_id":"S1","model":"m","apiKeySource":"none"}'"#
+
+    private func provider(login: String? = nil, body: String) throws -> ClaudeCodeProvider {
+        let path = dir + "/claude"
+        let script = """
+        #!/bin/sh
+        if [ "$1" = auth ]; then echo '\(login ?? self.login)'; exit 0; fi
+        printf '%s\\n' "$@" > args.txt
+        env > env.txt
+        \(body)
+        """
+        try script.write(toFile: path, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
+        return ClaudeCodeProvider(path: path, folder: dir + "/leer")
+    }
+
+    private func run(_ source: String, _ provider: AIProvider, stopAfter: TimeInterval? = nil) throws -> (RunResult, [String]) {
+        let path = dir + "/T.js"
+        try source.write(toFile: path, atomically: true, encoding: .utf8)
+        let logs = LogCollector()
+        let roots = ScriptXRoots(icloud: dir, local: dir + "/_l", cache: dir + "/_c", temp: dir + "/_t")
+        let e = try ScriptEngine(roots: roots, secrets: MemorySecretStore(), ai: AIHost(providers: [provider]), onLog: logs.add)
+        if let stopAfter { DispatchQueue.global().asyncAfter(deadline: .now() + stopAfter) { e.stop() } }
+        return (e.runAndWait(path: path, timeout: 20), logs.texts)
+    }
+
+    private func read(_ name: String) throws -> String { try String(contentsOfFile: dir + "/leer/" + name, encoding: .utf8) }
+
+    private let catching = "try { console.log(await new AI().ask('Hallo')) } catch (e) { console.log(e.code, e.message) }"
+
+    func testAnswerStreamAndFollowUp() throws {
+        let p = try provider(body: """
+        cat > eingabe.txt
+        \(start)
+        echo '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Grü"}}}'
+        echo '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"ße"}}}'
+        echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"five_hour":{"utilization":0.5,"resetsAt":100}}}}'
+        printf '{"type":"result","subtype":"success","is_error":false,"result":"Grüße","session_id":"S1"}'
+        """)
+        let (result, logs) = try run("""
+        const ai = new AI()
+        ai.instructions = "Regel"
+        ai.onText = (t, all) => console.log("+" + t, all)
+        console.log(await ai.ask("Wie geht's?\\nZeile 2"), ai.limits.fiveHour.used, ai.limits.fiveHour.resetsAt, ai.limits.sevenDay)
+        ai.onText = null
+        await ai.ask("weiter")
+        console.log(ScriptX.platform, (await AI.providers())[0].plan)
+        """, p)
+        XCTAssertTrue(result.ok, "\(logs)")
+        XCTAssertEqual(logs, ["+Grü Grü", "+ße Grüße", "Grüße 0.5 100000 null", "mac pro"])
+        let args = try read("args.txt")
+        XCTAssertTrue(args.contains("--resume=S1\n"), args)
+        XCTAssertTrue(args.contains("--tools\n\n"), "keine Werkzeuge: \(args)")
+        XCTAssertTrue(args.contains("--system-prompt\nRegel\n"), args)
+        XCTAssertTrue(try read("eingabe.txt").contains("weiter"))
+    }
+
+    func testNoKeysInEnvironment() throws {
+        let env = ClaudeCodeProvider.environment(["HOME": "/h", "USER": "u", "ANTHROPIC_API_KEY": "x", "ANTHROPIC_BASE_URL": "y", "OPENAI_API_KEY": "z"])
+        XCTAssertEqual(env, ["HOME": "/h", "USER": "u", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"])
+    }
+
+    func testApiKeyIsRefused() throws {
+        let p = try provider(body: #"echo '{"type":"system","subtype":"init","apiKeySource":"ANTHROPIC_API_KEY"}'; exec sleep 15"#)
+        let begin = Date()
+        let (_, logs) = try run(catching, p)
+        XCTAssertTrue(logs.first?.hasPrefix("login_required") == true, "\(logs)")
+        XCTAssertLessThan(Date().timeIntervalSince(begin), 8)
+    }
+
+    func testLoginProblems() throws {
+        let keyLogin = try provider(login: #"{"loggedIn":true,"authMethod":"api_key"}"#, body: "echo nie > lief.txt")
+        XCTAssertTrue(try run(catching, keyLogin).1.first?.hasPrefix("login_required") == true)
+        let out = try provider(login: #"{"loggedIn":false}"#, body: "echo nie > lief.txt")
+        XCTAssertTrue(try run(catching, out).1.first?.hasPrefix("login_required") == true)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir + "/leer/lief.txt"))
+        let missing = ClaudeCodeProvider(path: dir + "/fehlt", folder: dir + "/leer")
+        XCTAssertEqual(try run(catching, missing).1, ["login_required Claude Code ist nicht installiert."])
+    }
+
+    func testLimitRefusalAndCrash() throws {
+        let limit = try provider(body: """
+        echo '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected"}}'
+        echo '{"type":"result","subtype":"success","is_error":true,"result":"Reset um 15 Uhr"}'
+        """)
+        XCTAssertTrue(try run(catching, limit).1.first?.hasPrefix("limit_reached") == true)
+        let refusal = try provider(body: #"echo '{"type":"result","subtype":"success","is_error":false,"result":"","stop_reason":"refusal"}'"#)
+        XCTAssertTrue(try run(catching, refusal).1.first?.hasPrefix("refused") == true)
+        let crash = try provider(body: "echo kaputt >&2; exit 3")
+        let text = try run(catching, crash).1.first ?? ""
+        XCTAssertTrue(text.hasPrefix("host_error") && text.contains("Code 3"), text)
+    }
+
+    func testCancelAndStopEndTheProcess() throws {
+        let slow = try provider(body: "\(start)\necho $$ > pid.txt\nexec sleep 60")
+        let (result, logs) = try run("""
+        const ai = new AI()
+        Timer.schedule(1500, false, () => ai.cancel())
+        try { await ai.ask("x") } catch (e) { console.log(e.code) }
+        """, slow)
+        XCTAssertTrue(result.ok)
+        XCTAssertEqual(logs, ["cancelled"])
+        try assertProcessEnds()
+
+        let (stopped, _) = try run("await new AI().ask('x')", slow, stopAfter: 1.5)
+        XCTAssertTrue(stopped.wasCancelled)
+        try assertProcessEnds()
+    }
+
+    private func assertProcessEnds() throws {
+        let pid = try XCTUnwrap(Int32(try read("pid.txt").trimmingCharacters(in: .whitespacesAndNewlines)))
+        for _ in 0..<50 where kill(pid, 0) == 0 { usleep(100_000) }
+        XCTAssertNotEqual(kill(pid, 0), 0, "claude läuft noch")
+        try FileManager.default.removeItem(atPath: dir + "/leer/pid.txt")
+    }
+}
