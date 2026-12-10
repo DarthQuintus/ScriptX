@@ -9,7 +9,7 @@ protocol SecretStore: Sendable {
 }
 
 /// Mac-Schlüsselbund (Anmelde-Schlüsselbund), Einträge als „Generisches Passwort“ mit Dienst „ScriptX“.
-/// Hinweis: Ohne feste Signatur fragt macOS nach jedem Neubau einmal, ob ScriptX den Eintrag lesen darf.
+/// Hinweis: Ohne Zertifikat (ad hoc signiert, siehe README) fragt macOS nach jedem Neubau einmal, ob ScriptX den Eintrag lesen darf.
 struct KeychainSecretStore: SecretStore {
     var service = "ScriptX"
 

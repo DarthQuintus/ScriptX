@@ -8,7 +8,7 @@ Scriptable-Ordner in iCloud Drive.
 - Plan und Stand der Phasen: [PLAN.md](PLAN.md) – „Phase N“ meint immer diese Tabelle.
 - Host-Schnittstelle (Kern ↔ System): [docs/host-api.md](docs/host-api.md), maschinenlesbar in `core/src/host-api.js`.
 - Widget-Baum (Kern → Renderer): [docs/widget-tree.md](docs/widget-tree.md).
-- Stand: Phase 0–6 fertig. Nächstes: **Phase 7 – Signierung** (Build-Script, persönliches Team, optional Notarisierung).
+- Stand: Phase 0–7 fertig. Phase 8 (Linux-Hülle) ist zurückgestellt: noch kein Linux-Rechner vorhanden.
 
 ## Aufbau (Bauweise B)
 
@@ -41,6 +41,7 @@ Scriptable-Ordner in iCloud Drive.
 tools/test.sh        # Kern-Tests (jsc), Bündel-Test, Swift-Tests
 tools/build-editor.sh # editor/dist/editor.html (nur nach Änderungen in editor/)
 tools/build-mac.sh   # /Applications/ScriptX.app (xcodebuild, mit Widget-Erweiterung) und build/scriptx (SwiftPM)
+tools/build-mac.sh --release # build/ScriptX-<Version>.zip, notarisiert (Developer ID); SCRIPTX_SIGN=- zum Probieren ohne
 build/scriptx run "Hallo ScriptX" --root examples
 build/scriptx run Kcal-Widget --widget medium --no-ui --png /tmp/w.png   # Widget prüfen ohne Fenster
 ```
@@ -55,6 +56,8 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   `docs/host-api.md` + `core/src/host-api.js` + Mock-Host, dann in `HostDispatcher.swift`; Fähigkeit in
   `capabilities` aufnehmen. `spec.test.js` prüft, dass Doku, Spezifikation und Mock übereinstimmen.
 - Neue oder geänderte Methode einer Scriptable-Klasse auch in `editor/src/scriptable-api.js` eintragen (ein Test vergleicht sie mit dem Kern), dann `tools/build-editor.sh`.
+- Signatur: Xcode baut immer ad hoc, `build-mac.sh` signiert danach mit `codesign` (Zertifikat aus dem Schlüsselbund, sonst ad hoc).
+  Keine Berechtigungen verwenden, die ein Bereitstellungsprofil brauchen (App Groups, iCloud, Push): Profile des persönlichen Teams laufen nach 7 Tagen ab.
 - Synchron bleibt, was in Scriptable synchron ist (z. B. `fm.readString`, `Keychain.get`).
 - Kein `TextEncoder`/`atob`/`console`/`setTimeout` im Kern voraussetzen – JSContext hat das nicht.
 - Der Bündler kennt nur einzeilige `import { … } from './x.js'` und `export function|class|const|let`.

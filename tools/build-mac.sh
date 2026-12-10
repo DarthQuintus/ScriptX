@@ -1,40 +1,137 @@
 #!/bin/sh
-# Baut und installiert /Applications/ScriptX.app (mit Widget-Erweiterung, über das Xcode-Projekt) und build/scriptx (CLI, über SwiftPM).
-# Signatur ad hoc („Sign to Run Locally“): reicht für den eigenen Mac, kein Entwicklerkonto nötig.
+# Baut ScriptX.app (mit Widget-Erweiterung, über das Xcode-Projekt) und build/scriptx (CLI, über SwiftPM), signiert beides.
+#
+#   tools/build-mac.sh             nach /Applications/ScriptX.app installieren
+#   tools/build-mac.sh --release   nichts installieren, sondern build/ScriptX-<Version>.zip zum Weitergeben erzeugen
+#                                  (Zertifikat „Developer ID Application“, von Apple notarisiert)
+#
+# Umgebungsvariablen:
+#   SCRIPTX_SIGN            Zertifikat (Name oder SHA-1 aus „security find-identity -v -p codesigning“), „-“ = ad hoc.
+#                           Ohne Angabe: „Apple Development“ aus dem Schlüsselbund, sonst ad hoc.
+#   SCRIPTX_NOTARY_PROFILE  Profil von „xcrun notarytool store-credentials“ (für --release, Vorgabe: scriptx)
+#
+# Xcode baut ad hoc, signiert wird danach hier mit codesign. Das braucht kein Bereitstellungsprofil – deshalb läuft
+# die App auch mit einem kostenlosen „persönlichen Team“ nicht nach sieben Tagen ab.
 set -e
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
+APP=/Applications/ScriptX.app
+STAGE="$ROOT/build/ScriptX.app"
+NOTARY_PROFILE="${SCRIPTX_NOTARY_PROFILE:-scriptx}"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
+RELEASE=
+case "${1:-}" in
+  "") ;;
+  --release) RELEASE=1 ;;
+  *) echo "Aufruf: tools/build-mac.sh [--release]" >&2; exit 2 ;;
+esac
+
+# Zertifikat wählen. SIGN = SHA-1, Name oder „-“.
+identities() { security find-identity -v -p codesigning | sed -nE 's/^ *[0-9]+\) ([0-9A-F]{40}) "(.*)"$/\1 \2/p'; }
+SIGN="${SCRIPTX_SIGN:-}"
+if [ -z "$SIGN" ]; then
+  if [ -n "$RELEASE" ]; then KIND="Developer ID Application"; else KIND="Apple Development"; fi
+  FOUND="$(identities | grep " $KIND: " | head -1 || true)"
+  if [ -n "$FOUND" ]; then
+    SIGN="${FOUND%% *}"
+    echo "Signatur: ${FOUND#* }"
+  elif [ -n "$RELEASE" ]; then
+    echo "Kein Zertifikat „Developer ID Application“ im Schlüsselbund (braucht das kostenpflichtige Entwicklerprogramm)." >&2
+    exit 1
+  elif security find-identity -p codesigning | grep -q '"Apple Development: '; then
+    SIGN=-
+    echo "Signatur: ad hoc – das Zertifikat „Apple Development“ ist ungültig (abgelaufen oder Zwischenzertifikat fehlt: README.md, „Signierung“)." >&2
+  else
+    SIGN=-
+    echo "Signatur: ad hoc – kein Zertifikat „Apple Development“ gefunden (einrichten: README.md, „Signierung“)."
+  fi
+else
+  echo "Signatur: $SIGN"
+fi
+
+# $1 = Datei oder Bündel, Rest = weitere Optionen
+sign() {
+  target="$1"; shift
+  if [ -n "$RELEASE" ]; then
+    set -- --options runtime "$@"
+    [ "$SIGN" = - ] || set -- --timestamp "$@"
+  fi
+  codesign --force --sign "$SIGN" "$@" "$target"
+}
+
 python3 tools/bundle.py
 cp editor/dist/editor.html hosts/mac/App/editor.html
 
 # CLI
-(cd hosts/mac && swift build -c release --product scriptx)
-BIN="$(cd hosts/mac && swift build -c release --show-bin-path)"
-cp "$BIN/scriptx" build/scriptx
+if [ -z "$RELEASE" ]; then
+  (cd hosts/mac && swift build -c release --product scriptx)
+  BIN="$(cd hosts/mac && swift build -c release --show-bin-path)"
+  # Neu anlegen statt überschreiben: macOS merkt sich die Signatur zur Datei und würde die geänderte sonst beenden.
+  rm -f build/scriptx
+  cp "$BIN/scriptx" build/scriptx
+  sign build/scriptx --identifier local.scriptx.cli
+fi
 
 # App + Widget-Erweiterung
 xcodebuild -project hosts/mac/ScriptX.xcodeproj -scheme ScriptX -configuration Release \
   -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData build -quiet
-BUILT="$ROOT/build/DerivedData/Build/Products/Release/ScriptX.app"
-APP=/Applications/ScriptX.app
-LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+rm -rf "$STAGE"
+ditto build/DerivedData/Build/Products/Release/ScriptX.app "$STAGE"
+
+# Von innen nach außen signieren: erst die Erweiterung, dann die App.
+sign "$STAGE/Contents/PlugIns/ScriptXWidget.appex" --entitlements hosts/mac/Support/ScriptXWidget.entitlements
+if [ -n "$RELEASE" ]; then
+  sign "$STAGE" --entitlements hosts/mac/Support/ScriptX-Release.entitlements
+else
+  sign "$STAGE"
+fi
+codesign --verify --deep --strict "$STAGE"
+
+# Alle Kopien außer der installierten bei macOS abmelden, sonst gibt es App und Widget doppelt.
+unregister_copies() {
+  for old in build/ScriptX.app build/DerivedData/Build/Products/*/ScriptX.app; do
+    [ -d "$old" ] || continue
+    pluginkit -r "$ROOT/$old/Contents/PlugIns/ScriptXWidget.appex" 2>/dev/null || true
+    "$LSREGISTER" -u "$ROOT/$old" 2>/dev/null || true
+  done
+  rm -rf "$STAGE"
+}
+
+if [ -n "$RELEASE" ]; then
+  VERSION="$(defaults read "$STAGE/Contents/Info" CFBundleShortVersionString)"
+  ZIP="$ROOT/build/ScriptX-$VERSION.zip"
+  rm -f "$ZIP"
+  if [ "$SIGN" = - ]; then
+    ditto -c -k --keepParent "$STAGE" "$ZIP"
+    unregister_copies
+    echo "Nicht notarisiert (ad hoc signiert), nur zum Testen: $ZIP"
+    exit 0
+  fi
+  # Apple prüft ein Archiv; das Ergebnis wird an die App geheftet, darum danach neu packen.
+  # notarytool meldet auch bei Ablehnung Erfolg (Status 0) – maßgeblich ist, ob sich das Ergebnis anheften lässt.
+  UPLOAD="$ROOT/build/notarize.zip"
+  rm -f "$UPLOAD"
+  ditto -c -k --keepParent "$STAGE" "$UPLOAD"
+  xcrun notarytool submit "$UPLOAD" --keychain-profile "$NOTARY_PROFILE" --wait
+  rm -f "$UPLOAD"
+  xcrun stapler staple "$STAGE"
+  spctl --assess --type execute --verbose "$STAGE"
+  ditto -c -k --keepParent "$STAGE" "$ZIP"
+  unregister_copies
+  echo "Fertig: $ZIP"
+  exit 0
+fi
 
 # Nach /Applications installieren (Anmeldeobjekt, andere Programme finden ScriptX nur dort). Nie eine fremde App ersetzen.
 if [ -e "$APP" ] && [ "$(defaults read "$APP/Contents/Info" CFBundleIdentifier 2>/dev/null)" != local.scriptx.mac ]; then
-  echo "$APP gehört nicht zu diesem Projekt – nicht ersetzt. Gebaut: $BUILT" >&2
+  echo "$APP gehört nicht zu diesem Projekt – nicht ersetzt. Gebaut: $STAGE" >&2
   exit 1
 fi
 pkill -x ScriptX 2>/dev/null && sleep 1 || true
 rm -rf "$APP"
-ditto "$BUILT" "$APP"
-
-# Alle anderen Kopien bei macOS abmelden, sonst gibt es App und Widget doppelt; dann die installierte anmelden.
-for old in build/ScriptX.app build/DerivedData/Build/Products/*/ScriptX.app; do
-  [ -d "$old" ] || continue
-  pluginkit -r "$ROOT/$old/Contents/PlugIns/ScriptXWidget.appex" 2>/dev/null || true
-  "$LSREGISTER" -u "$ROOT/$old" 2>/dev/null || true
-done
-rm -rf build/ScriptX.app # frühere Ablage
+ditto "$STAGE" "$APP"
+unregister_copies
 "$LSREGISTER" -f "$APP"
 pluginkit -a "$APP/Contents/PlugIns/ScriptXWidget.appex"
 

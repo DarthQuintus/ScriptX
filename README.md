@@ -13,8 +13,25 @@ tools/build-mac.sh
 ```
 
 Ergebnis: `/Applications/ScriptX.app` (Mac-App mit Widget-Erweiterung) und `build/scriptx` (Kommandozeile).
-Braucht Xcode (für App und Widget-Erweiterung, `hosts/mac/ScriptX.xcodeproj`) und `python3`; signiert wird
-ad hoc, ein Entwicklerkonto ist nicht nötig.
+Braucht Xcode (für App und Widget-Erweiterung, `hosts/mac/ScriptX.xcodeproj`) und `python3`.
+
+### Signierung
+
+Ohne Zertifikat wird ad hoc signiert. Das läuft, aber macOS hält ScriptX nach jedem Bauen für ein neues Programm und fragt
+z. B. erneut nach dem Schlüsselbund. Mit einem kostenlosen Zertifikat bleibt die Identität gleich – einmalig einrichten:
+
+1. Xcode › Einstellungen › Accounts (bzw. „Apple Accounts“): mit der Apple-ID anmelden.
+2. Das „Personal Team“ wählen › „Manage Certificates …“ › **+** › „Apple Development“.
+3. `tools/build-mac.sh` – es findet das Zertifikat von selbst. Fragt macOS nach dem Schlüsselbund für `codesign`: „Immer erlauben“.
+
+Beim nächsten Lesen eines Schlüsselbund-Eintrags fragt macOS je Eintrag noch einmal für ScriptX und für `scriptx`: „Immer erlauben“.
+Meldet das Build-Script ein ungültiges Zertifikat, fehlt meist Apples Zwischenzertifikat „Worldwide Developer Relations G3“:
+<https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer> laden und in den Anmelde-Schlüsselbund importieren.
+Das Zertifikat gilt ein Jahr, danach Schritt 2 wiederholen. `SCRIPTX_SIGN` wählt ein bestimmtes Zertifikat (`-` = ad hoc).
+
+Zum **Weitergeben** an andere Macs dient `tools/build-mac.sh --release`: Es erzeugt `build/ScriptX-<Version>.zip`, von Apple
+notarisiert. Das braucht das kostenpflichtige Entwicklerprogramm, ein Zertifikat „Developer ID Application“ und einmalig
+`xcrun notarytool store-credentials scriptx`. Für den eigenen Mac ist das nicht nötig.
 
 ## Kommandozeile
 
