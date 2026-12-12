@@ -25,6 +25,20 @@ struct ContentView: View {
             }
         }
         .sheet(item: $model.lookScript) { ScriptLookSheet(script: $0) }
+        .sheet(item: $model.historyScript) { HistorySheet(script: $0) }
+        .sheet(item: $model.reportScript) { ReportSheet(script: $0) }
+        .confirmationDialog(model.scriptToDelete.map { Text("„\($0.name)“ in den Papierkorb legen?") } ?? Text(verbatim: ""),
+                            isPresented: Binding(get: { model.scriptToDelete != nil }, set: { if !$0 { model.scriptToDelete = nil } }),
+                            presenting: model.scriptToDelete) { script in
+            Button("In den Papierkorb legen", role: .destructive) { model.deleteScript(script) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            if model.roots.isScriptableFolder {
+                Text("Der Scriptable-Ordner ist mit iPhone und iPad geteilt – dort verschwindet das Script ebenfalls. Eine Kopie bleibt im Versionsverlauf von ScriptX auf diesem Mac.")
+            } else {
+                Text("Eine Kopie bleibt im Versionsverlauf von ScriptX auf diesem Mac.")
+            }
+        }
     }
 }
 
@@ -91,11 +105,11 @@ struct ScriptDetail: View {
                     EditorPane(path: script.path)
                         .frame(maxWidth: .infinity, minHeight: 120, idealHeight: 400, maxHeight: .infinity)
                         .layoutPriority(1)
-                    ConsoleView(entries: entries)
+                    console
                         .frame(maxWidth: .infinity, minHeight: 70, idealHeight: 150, maxHeight: .infinity)
                 }
             } else {
-                ConsoleView(entries: entries)
+                console
             }
         }
         .navigationTitle(script.name)
@@ -105,6 +119,14 @@ struct ScriptDetail: View {
                     .help("Alle Scripts (⌘1)")
             }
         }
+    }
+
+    private var console: some View {
+        ConsoleView(entries: entries, onLine: { line in
+            showEditor = true
+            // Der Editor erscheint erst mit dem nächsten Durchlauf.
+            DispatchQueue.main.async { ScriptEditor.shared.goToLine(line) }
+        }, onReport: { model.reportScript = script })
     }
 
     private var header: some View {
@@ -130,9 +152,20 @@ struct ScriptDetail: View {
             Toggle(isOn: $showEditor) { Label("Editor", systemImage: "pencil") }
                 .toggleStyle(.button)
                 .help("Editor ein- und ausblenden (⌘E)")
-            Button { model.clearLog(for: script) } label: { Label("Konsole leeren", systemImage: "trash").labelStyle(.iconOnly) }
-                .help("Konsole leeren (⌘K)")
-                .disabled(entries.isEmpty)
+            Menu {
+                Button("Versionsverlauf …") { model.historyScript = script }
+                Button("Fehlerbericht kopieren …") { model.reportScript = script }
+                Divider()
+                Button("Aussehen …") { model.lookScript = script }
+                Button("Im Finder zeigen") { model.revealInFinder(script) }
+                Divider()
+                Button("In den Papierkorb legen …") { model.scriptToDelete = script }
+            } label: {
+                Label("Mehr", systemImage: "ellipsis.circle")
+            }
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Verlauf, Fehlerbericht, Löschen")
             if isRunning {
                 Button { model.stop(script) } label: {
                     Label("Stoppen", systemImage: "stop.fill").frame(minWidth: 90)
@@ -213,8 +246,49 @@ struct DesktopWidgetsBar: View {
 
 struct ConsoleView: View {
     let entries: [LogEntry]
+    /// Klick auf „Zeile N“ eines Fehlers
+    var onLine: ((Int) -> Void)?
+    var onReport: (() -> Void)?
+    @AppStorage("consoleShowsNetwork") private var showsNetwork = true
+    @AppStorage("consoleShowsTime") private var showsTime = false
+    @AppStorage("consoleOnlyProblems") private var onlyProblems = false
+
+    private var shown: [LogEntry] {
+        entries.filter { e in
+            if e.level == .network { return showsNetwork && !onlyProblems }
+            return !onlyProblems || e.level != .log
+        }
+    }
 
     var body: some View {
+        VStack(spacing: 0) {
+            bar
+            Divider()
+            list
+        }
+    }
+
+    private var bar: some View {
+        HStack(spacing: 12) {
+            Text("Konsole").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Spacer()
+            Toggle("Nur Warnungen und Fehler", isOn: $onlyProblems)
+            Toggle("Netzanfragen", isOn: $showsNetwork).disabled(onlyProblems)
+            Toggle("Uhrzeit", isOn: $showsTime)
+            if let onReport {
+                Button("Bericht kopieren …", action: onReport)
+                    .help("Fehlerbericht für ein GitHub-Issue zusammenstellen")
+            }
+        }
+        .toggleStyle(.checkbox)
+        .controlSize(.small)
+        .font(.caption)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background(.bar)
+    }
+
+    private var list: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -223,29 +297,50 @@ struct ConsoleView: View {
                             .foregroundStyle(.tertiary)
                             .padding(.top, 4)
                     }
-                    ForEach(entries) { entry in
-                        Text(entry.text)
-                            .foregroundStyle(color(for: entry))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
-                            .id(entry.id)
+                    ForEach(shown) { entry in
+                        row(entry).id(entry.id)
                     }
                 }
                 .font(.system(.body, design: .monospaced))
                 .padding(12)
             }
             .background(Color(nsColor: .textBackgroundColor))
-            .onChange(of: entries.last?.id) { _, last in
-                if let last { withAnimation(.linear(duration: 0.1)) { proxy.scrollTo(last, anchor: .bottom) } }
+            .onChange(of: entries.last?.id) { _, _ in
+                if let last = shown.last?.id { withAnimation(.linear(duration: 0.1)) { proxy.scrollTo(last, anchor: .bottom) } }
             }
         }
     }
+
+    private func row(_ entry: LogEntry) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if showsTime {
+                Text(entry.date, format: Self.time).foregroundStyle(.tertiary)
+            }
+            if entry.level == .network {
+                Image(systemName: "arrow.up.arrow.down").font(.caption).foregroundStyle(.secondary)
+                    .accessibilityLabel("Netzanfrage")
+            }
+            Text(entry.text)
+                .foregroundStyle(color(for: entry))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+            if let line = entry.line, let onLine {
+                Button("Zeile \(line)") { onLine(line) }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .help("Im Editor zu Zeile \(line) springen")
+            }
+        }
+    }
+
+    private static let time = Date.FormatStyle(date: .omitted, time: .standard).secondFraction(.fractional(3))
 
     private func color(for entry: LogEntry) -> Color {
         switch entry.level {
         case .error: return .red
         case .warn: return .orange
-        case .log: return entry.text.hasPrefix("▶︎") ? .secondary : .primary
+        case .network: return .secondary
+        case .log: return entry.text.hasPrefix("▶︎") || entry.text.hasPrefix("■") ? .secondary : .primary
         }
     }
 }

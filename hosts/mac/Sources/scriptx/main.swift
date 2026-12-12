@@ -90,6 +90,7 @@ let isTTY = isatty(STDOUT_FILENO) != 0
     case .log: print(entry.text)
     case .warn: FileHandle.standardError.write(Data(((isTTY ? "\u{1B}[33m" : "") + entry.text + (isTTY ? "\u{1B}[0m" : "") + "\n").utf8))
     case .error: FileHandle.standardError.write(Data(((isTTY ? "\u{1B}[31m" : "") + entry.text + (isTTY ? "\u{1B}[0m" : "") + "\n").utf8))
+    case .network: break // Ausgabe der CLI bleibt die des Scripts
     }
     fflush(stdout)
 }

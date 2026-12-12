@@ -35,6 +35,9 @@ struct ScriptGrid: View {
                     .help("Scripts neu laden (⇧⌘L)")
             }
             ToolbarItem {
+                DeletedScriptsMenu()
+            }
+            ToolbarItem {
                 Button { model.openScriptsFolder() } label: { Label("Ordner öffnen", systemImage: "folder") }
                     .help("Scripts-Ordner im Finder öffnen")
             }
@@ -137,6 +140,9 @@ struct ScriptTile: View {
             Divider()
             ExternalEditorButtons(path: script.path)
             Button("Im Finder zeigen") { model.revealInFinder(script) }
+            Button("Versionsverlauf …") { model.historyScript = script }
+            Divider()
+            Button("In den Papierkorb legen …") { model.scriptToDelete = script }
         }
         .help(help)
     }
@@ -296,4 +302,33 @@ struct ScriptLookSheet: View {
         .frame(width: 320)
         .onDisappear { if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() } }
     }
+}
+
+/// Gelöschte Scripts, von denen der Versionsverlauf noch eine Fassung hat.
+private struct DeletedScriptsMenu: View {
+    @EnvironmentObject var model: AppModel
+    @State private var deleted: [(path: String, latest: ScriptHistory.Version)] = []
+
+    var body: some View {
+        Menu {
+            if deleted.isEmpty {
+                Text("Keine gelöschten Scripts im Verlauf")
+            } else {
+                Section("Wiederherstellen") {
+                    ForEach(deleted, id: \.path) { d in
+                        Button("\(((d.path as NSString).lastPathComponent as NSString).deletingPathExtension) – \(d.latest.date.formatted(date: .abbreviated, time: .shortened))") {
+                            model.restoreDeleted(path: d.path, version: d.latest)
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label("Gelöschte Scripts", systemImage: "arrow.uturn.backward.circle")
+        }
+        .help("Gelöschte Scripts aus dem Versionsverlauf wiederherstellen")
+        .onAppear(perform: refresh)
+        .onChange(of: model.scripts) { _, _ in refresh() }
+    }
+
+    private func refresh() { deleted = ScriptHistory.standard.deletedScripts(inFolder: model.roots.icloud) }
 }

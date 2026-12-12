@@ -31,7 +31,7 @@ test('Runtime: Fehler im Script → ok:false und Fehler im Log', async () => {
   const r = await runScript(`await null; throw new TypeError("nope")`, { bridge });
   eq(r.ok, false);
   eq(r.error.name, 'TypeError');
-  eq(host.state.logs, [{ level: 'error', text: 'Script:1: TypeError: nope' }]);
+  eq(host.state.logs, [{ level: 'error', text: 'Script:1: TypeError: nope', line: 1 }]);
 });
 
 test('Runtime: Syntaxfehler → ok:false', async () => {
@@ -83,6 +83,7 @@ test('Runtime: Fehlerzeile zeigt auf die Script-Zeile', async () => {
   const r = await runScript(`let a = 1\nlet b = 2\nnull.x`, { bridge, name: 'Zeilen' });
   eq(r.error.scriptLine, 3);
   ok(host.state.logs[0].text.startsWith('Zeilen:3: TypeError'), host.state.logs[0].text);
+  eq(host.state.logs[0].line, 3);
   const s = await runScript(`\n\nlet = = 1`, { bridge, name: 'Syntax' });
   eq(s.error.scriptLine, 3);
 });
@@ -96,4 +97,5 @@ test('Runtime: Zeilen bei Fehlern in Funktionen und nativem Code, keine bei Kern
   const c = await runScript(`\n\nthrow "nur Text"`, { bridge, name: 'T' });
   eq(c.ok, false);
   eq(host.state.logs[2].text, 'nur Text');
+  eq(host.state.logs[2].line, undefined);
 });

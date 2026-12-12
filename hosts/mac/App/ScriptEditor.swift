@@ -16,6 +16,7 @@ final class ScriptEditor: NSObject, ObservableObject {
     let webView: WKWebView
     private var ready = false
     private var marks: [String: (line: Int, message: String)] = [:]
+    private var pendingText: [String: String] = [:]
 
     private override init() {
         let config = WKWebViewConfiguration()
@@ -51,7 +52,8 @@ final class ScriptEditor: NSObject, ObservableObject {
             let result = await Task.detached { Result { try ScriptDocument(path: path, data: ScriptDocument.read(path)) } }.value
             guard documents[path] == nil else { return }
             switch result {
-            case .success(let d):
+            case .success(var d):
+                if let text = pendingText.removeValue(forKey: path) { d.edit(text) }
                 documents[path] = d
                 errors[path] = nil
                 if current == path { push() }
@@ -67,9 +69,13 @@ final class ScriptEditor: NSObject, ObservableObject {
         guard var d = documents[path], d.isDirty else { return true }
         defer { documents[path] = d }
         let before = d.text
+        // Verlauf: erst der Stand, der gleich überschrieben wird, dann der neue (gleiche Fassungen legt er nicht doppelt ab).
+        let history = ScriptHistory.standard
+        if d.conflict == nil { try? history.record(path: path, text: d.savedText, reason: .before) }
         do {
             try d.save()
             errors[path] = nil
+            try? history.record(path: path, text: d.text, reason: .saved)
             if d.text != before && current == path { push(d) }
             return true
         } catch ScriptDocument.DocumentError.conflict {
@@ -86,6 +92,20 @@ final class ScriptEditor: NSObject, ObservableObject {
     }
 
     func keepMine(_ path: String) { documents[path]?.keepMine() }
+
+    /// Text im Editor (auch ungesichert); nil, wenn das Script nicht offen ist.
+    func text(_ path: String) -> String? { documents[path]?.text }
+
+    /// Übernimmt eine ältere Fassung in den Editor – ungesichert, erst ⌘S schreibt die Datei.
+    func replaceText(_ path: String, with text: String) {
+        guard documents[path] != nil else {
+            pendingText[path] = text // noch nicht geladen: nach dem Laden übernehmen
+            show(path)
+            return
+        }
+        documents[path]?.edit(text)
+        if current == path { push() }
+    }
 
     /// Gelöschtes Script: ungesicherte Fassung verwerfen.
     func discard(_ path: String) {

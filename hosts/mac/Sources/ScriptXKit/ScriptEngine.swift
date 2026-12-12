@@ -4,6 +4,8 @@ import ScriptXWidgetKit
 
 public enum LogLevel: String, Sendable {
     case log, warn, error
+    /// Netzanfrage eines Scripts (vom Host gemeldet, nicht von console.*)
+    case network
 }
 
 public struct LogEntry: Sendable, Identifiable {
@@ -11,11 +13,14 @@ public struct LogEntry: Sendable, Identifiable {
     public let level: LogLevel
     public let text: String
     public let date: Date
+    /// Zeile im Script, falls bekannt (Fehler, die im Script entstanden).
+    public let line: Int?
 
-    public init(level: LogLevel, text: String, date: Date = Date()) {
+    public init(level: LogLevel, text: String, date: Date = Date(), line: Int? = nil) {
         self.level = level
         self.text = text
         self.date = date
+        self.line = line
     }
 }
 

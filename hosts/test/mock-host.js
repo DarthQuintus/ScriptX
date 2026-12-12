@@ -230,8 +230,8 @@ export function createMockHost(opts = {}) {
         screen: { width: 1512, height: 982, scale: 2 },
       },
     }),
-    'log.write': ({ level, text }) => {
-      state.logs.push({ level, text });
+    'log.write': ({ level, text, line }) => {
+      state.logs.push(line === undefined ? { level, text } : { level, text, line });
       return null;
     },
 

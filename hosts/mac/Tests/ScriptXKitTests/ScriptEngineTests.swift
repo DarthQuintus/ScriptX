@@ -6,6 +6,8 @@ final class LogCollector: @unchecked Sendable {
     private var entries: [LogEntry] = []
     func add(_ e: LogEntry) { lock.lock(); entries.append(e); lock.unlock() }
     var texts: [String] { lock.lock(); defer { lock.unlock() }; return entries.map(\.text) }
+    /// Ohne die vom Host gemeldeten Netzanfragen
+    var consoleTexts: [String] { lock.lock(); defer { lock.unlock() }; return entries.filter { $0.level != .network }.map(\.text) }
     var levels: [LogLevel] { lock.lock(); defer { lock.unlock() }; return entries.map(\.level) }
 }
 

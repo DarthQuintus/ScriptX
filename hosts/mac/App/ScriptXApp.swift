@@ -73,6 +73,13 @@ struct ScriptXApp: App {
                 Button("Aussehen …") { model.lookScript = model.selectedScript }
                     .disabled(model.selectedScript == nil)
 
+                Button("Versionsverlauf …") { model.historyScript = model.selectedScript }
+                    .keyboardShortcut("y", modifiers: [.command, .shift])
+                    .disabled(model.selectedScript == nil)
+
+                Button("Fehlerbericht kopieren …") { model.reportScript = model.selectedScript }
+                    .disabled(model.selectedScript == nil)
+
                 if let s = model.selectedScript { ExternalEditorButtons(path: s.path) }
 
                 Button("Im Finder zeigen") {
@@ -80,6 +87,9 @@ struct ScriptXApp: App {
                 }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(model.selectedScript == nil)
+
+                Button("In den Papierkorb legen …") { model.scriptToDelete = model.selectedScript }
+                    .disabled(model.selectedScript == nil)
 
                 Divider()
 

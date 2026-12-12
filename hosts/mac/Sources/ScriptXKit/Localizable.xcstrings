@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "de",
   "strings": {
+    " (Zeile %lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (line %lld)"
+          }
+        }
+      }
+    },
+    "(leer)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(empty)"
+          }
+        }
+      }
+    },
     "Abbrechen": {
       "localizations": {
         "en": {
@@ -121,6 +141,26 @@
         }
       }
     },
+    "Ergebnis:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result:"
+          }
+        }
+      }
+    },
+    "Ergebnis: fertig ohne Fehler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result: finished without errors"
+          }
+        }
+      }
+    },
     "Es gibt schon ein Script „%@“.": {
       "localizations": {
         "en": {
@@ -137,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wrong password – or the file is damaged."
+          }
+        }
+      }
+    },
+    "Gesichert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
           }
         }
       }
@@ -181,12 +231,42 @@
         }
       }
     },
+    "Konsole": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Console"
+          }
+        }
+      }
+    },
     "Leeres Script": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Empty Script"
+          }
+        }
+      }
+    },
+    "Quelltext": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code"
+          }
+        }
+      }
+    },
+    "ScriptX-Fehlerbericht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX Bug Report"
           }
         }
       }
@@ -207,6 +287,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose Time"
+          }
+        }
+      }
+    },
+    "Vor dem Löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before deleting"
+          }
+        }
+      }
+    },
+    "Vor dem Sichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before saving"
           }
         }
       }

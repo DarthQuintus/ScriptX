@@ -20,7 +20,7 @@ final class Phase2Tests: XCTestCase {
         let roots = ScriptXRoots(icloud: dir, local: dir + "/_local", cache: dir + "/_cache", temp: dir + "/_tmp")
         let e = try ScriptEngine(roots: roots, secrets: MemorySecretStore(), onLog: logs.add)
         let r = e.runAndWait(path: path, timeout: timeout)
-        return (r, logs.texts)
+        return (r, logs.consoleTexts)
     }
 
     func testBasicsRunInJSContext() throws {
@@ -58,15 +58,18 @@ final class Phase2Tests: XCTestCase {
     func testRequestFromFileURLAndNetworkError() throws {
         try #"{"a": [1, 2]}"#.write(toFile: dir + "/antwort.json", atomically: true, encoding: .utf8)
         let url = URL(fileURLWithPath: dir + "/antwort.json").absoluteString
+        let collector = LogCollector()
         let (r, logs) = try run("""
         const req = new Request("\(url)")
         const j = await req.loadJSON()
         console.log(j.a.length, req.response.statusCode)
         try { await new Request("http://127.0.0.1:1/").load() } catch (e) { console.log(e.name, e.code) }
         try { await new Request("kein url").load() } catch (e) { console.log(e.code) }
-        """)
+        """, logs: collector)
         XCTAssertTrue(r.ok, r.errorMessage ?? "")
         XCTAssertEqual(logs, ["2 200", "HostError network", "invalid_params"])
+        // Jede Anfrage steht auch als Netz-Zeile in der Konsole
+        XCTAssertEqual(collector.levels.filter { $0 == .network }.count, 3)
     }
 
     func testStopCancelsRunningScript() throws {

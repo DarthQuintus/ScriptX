@@ -64,7 +64,7 @@ Datei-Handles übergeben (Erweiterung v1.1, noch offen).
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
 | `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, firstWeekday (1 = Sonntag), device}` |
-| `log.write` | sync | `{level: "log"\|"warn"\|"error", text}` | `null` |
+| `log.write` | sync | `{level: "log"\|"warn"\|"error", text, line?}` – `line`: Zeile im Script bei einem Fehler, der dort entstand | `null` |
 
 Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `photosRead`, `widgets`, `ai`, `calendar`, `contacts`, `location`, `speech`.
 

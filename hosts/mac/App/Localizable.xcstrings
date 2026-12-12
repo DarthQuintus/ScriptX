@@ -67,6 +67,38 @@
         }
       }
     },
+    "%@ · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        }
+      }
+    },
+    "%@ – %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ – %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – %@"
+          }
+        }
+      }
+    },
     "%@ – Widget %@": {
       "localizations": {
         "de": {
@@ -118,6 +150,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Abgebrochen nach %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped after %@"
           }
         }
       }
@@ -374,6 +416,26 @@
         }
       }
     },
+    "Benutzerordner und Abfrageteile von Adressen (oft mit Schlüsseln) sind entfernt. Lies den Bericht trotzdem durch, bevor du ihn teilst. ScriptX schickt ihn nirgendwohin.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your home folder and the query part of web addresses (often containing keys) have been removed. Still, read the report before sharing it. ScriptX doesn’t send it anywhere."
+          }
+        }
+      }
+    },
+    "Bericht kopieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Report…"
+          }
+        }
+      }
+    },
     "Blau": {
       "extractionState": "manual",
       "localizations": {
@@ -412,6 +474,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The script receives an object instead of text."
+          }
+        }
+      }
+    },
+    "Das Script lag in einem anderen Scripts-Ordner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script was in a different scripts folder."
           }
         }
       }
@@ -492,6 +564,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The editor knows the Scriptable API. The gallery shows widgets and scripts from the web."
+          }
+        }
+      }
+    },
+    "Der Scriptable-Ordner ist mit iPhone und iPad geteilt – dort verschwindet das Script ebenfalls. Eine Kopie bleibt im Versionsverlauf von ScriptX auf diesem Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Scriptable folder is shared with iPhone and iPad – the script will disappear there too. A copy stays in ScriptX’s version history on this Mac."
           }
         }
       }
@@ -698,6 +780,16 @@
         }
       }
     },
+    "Eine Kopie bleibt im Versionsverlauf von ScriptX auf diesem Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy stays in ScriptX’s version history on this Mac."
+          }
+        }
+      }
+    },
     "Eine andere App oder Webseite möchte „%@“ starten.": {
       "localizations": {
         "en": {
@@ -809,6 +901,26 @@
         }
       }
     },
+    "Ersetzt den Text im Editor – gesichert wird erst mit ⌘S": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaces the text in the editor – nothing is saved until ⌘S"
+          }
+        }
+      }
+    },
+    "Es gibt schon ein Script „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A script named “%@” already exists."
+          }
+        }
+      }
+    },
     "Essen": {
       "extractionState": "manual",
       "localizations": {
@@ -860,12 +972,62 @@
         }
       }
     },
+    "Fehler nach %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed after %@"
+          }
+        }
+      }
+    },
+    "Fehlerbericht für ein GitHub-Issue zusammenstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put together a bug report for a GitHub issue"
+          }
+        }
+      }
+    },
+    "Fehlerbericht kopieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Bug Report…"
+          }
+        }
+      }
+    },
+    "Fehlerbericht – %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bug Report – %@"
+          }
+        }
+      }
+    },
     "Fertig": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Fertig nach %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finished after %@"
           }
         }
       }
@@ -972,6 +1134,22 @@
         }
       }
     },
+    "Gegenüber dem aktuellen Stand: +%lld / −%lld Zeilen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Gegenüber dem aktuellen Stand: +%1$lld / −%2$lld Zeilen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared with the current version: +%lld / −%lld lines"
+          }
+        }
+      }
+    },
     "Gelb": {
       "extractionState": "manual",
       "localizations": {
@@ -979,6 +1157,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yellow"
+          }
+        }
+      }
+    },
+    "Gelöschte Scripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted Scripts"
+          }
+        }
+      }
+    },
+    "Gelöschte Scripts aus dem Versionsverlauf wiederherstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore deleted scripts from the version history"
           }
         }
       }
@@ -1010,6 +1208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Load Changed File"
+          }
+        }
+      }
+    },
+    "Gleich wie der aktuelle Stand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the current version"
           }
         }
       }
@@ -1108,6 +1316,16 @@
         }
       }
     },
+    "Im Editor zu Zeile %lld springen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to line %lld in the editor"
+          }
+        }
+      }
+    },
     "Im Finder zeigen": {
       "localizations": {
         "en": {
@@ -1174,6 +1392,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open in VS Code (not installed)"
+          }
+        }
+      }
+    },
+    "In den Editor übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use in Editor"
+          }
+        }
+      }
+    },
+    "In den Papierkorb legen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Trash"
+          }
+        }
+      }
+    },
+    "In den Papierkorb legen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Trash…"
           }
         }
       }
@@ -1290,12 +1538,32 @@
         }
       }
     },
+    "Keine gelöschten Scripts im Verlauf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No deleted scripts in the history"
+          }
+        }
+      }
+    },
     "Klicken und Tasten drücken – Esc bricht ab, ⌫ entfernt das Kürzel": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Click and press keys – Esc cancels, ⌫ removes the shortcut"
+          }
+        }
+      }
+    },
+    "Konsole": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Console"
           }
         }
       }
@@ -1310,22 +1578,42 @@
         }
       }
     },
-    "Konsole leeren (⌘K)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear Console (⌘K)"
-          }
-        }
-      }
-    },
     "Konsole – Ausgaben von console.log erscheinen hier. ⌘R startet das Script.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Console – output from console.log appears here. ⌘R runs the script."
+          }
+        }
+      }
+    },
+    "Kopieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        }
+      }
+    },
+    "Kopieren und GitHub öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy and Open GitHub"
+          }
+        }
+      }
+    },
+    "Kopiert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
           }
         }
       }
@@ -1429,6 +1717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Media"
+          }
+        }
+      }
+    },
+    "Mehr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
           }
         }
       }
@@ -1546,6 +1844,26 @@
         }
       }
     },
+    "Netzanfrage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network request"
+          }
+        }
+      }
+    },
+    "Netzanfragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network requests"
+          }
+        }
+      }
+    },
     "Neu laden": {
       "localizations": {
         "en": {
@@ -1636,6 +1954,16 @@
         }
       }
     },
+    "Noch keine Fassungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Versions Yet"
+          }
+        }
+      }
+    },
     "Noch keine Schlüssel.": {
       "localizations": {
         "en": {
@@ -1656,12 +1984,32 @@
         }
       }
     },
+    "Nur Warnungen und Fehler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only warnings and errors"
+          }
+        }
+      }
+    },
     "Nur auf diesem Mac": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Only on This Mac"
+          }
+        }
+      }
+    },
+    "Nur auf diesem Mac gespeichert, höchstens 100 Fassungen je Script.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stored only on this Mac, at most 100 versions per script."
           }
         }
       }
@@ -1788,6 +2136,16 @@
         }
       }
     },
+    "Quelltext anhängen (kann Schlüssel oder persönliche Daten enthalten)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach source code (may contain keys or personal data)"
+          }
+        }
+      }
+    },
     "Quelltext ansehen": {
       "localizations": {
         "en": {
@@ -1856,6 +2214,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Collection in Browser"
+          }
+        }
+      }
+    },
+    "Schließen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
           }
         }
       }
@@ -1989,6 +2357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ScriptX is up to date."
+          }
+        }
+      }
+    },
+    "ScriptX legt eine Fassung ab, wenn du im Editor sicherst oder das Script löschst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX keeps a version whenever you save in the editor or delete the script."
           }
         }
       }
@@ -2448,6 +2826,16 @@
         }
       }
     },
+    "Uhrzeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
     "Unbekannter Fehler": {
       "localizations": {
         "en": {
@@ -2498,6 +2886,16 @@
         }
       }
     },
+    "Verlauf, Fehlerbericht, Löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History, bug report, delete"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "en": {
@@ -2524,6 +2922,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version %@ is available."
+          }
+        }
+      }
+    },
+    "Versionsverlauf – %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version History – %@"
+          }
+        }
+      }
+    },
+    "Versionsverlauf …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version History…"
           }
         }
       }
@@ -2741,6 +3159,16 @@
         }
       }
     },
+    "Wiederherstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        }
+      }
+    },
     "Willkommen bei ScriptX": {
       "localizations": {
         "en": {
@@ -2807,6 +3235,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose an app – its icon will appear on “%@”."
+          }
+        }
+      }
+    },
+    "Zeile %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %lld"
           }
         }
       }
@@ -2917,12 +3355,42 @@
         }
       }
     },
+    "„%@“ in den Papierkorb legen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move “%@” to the Trash?"
+          }
+        }
+      }
+    },
     "„%@“ ist kein lesbares Bild.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "“%@” is not a readable image."
+          }
+        }
+      }
+    },
+    "„%@“ ließ sich nicht löschen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” couldn’t be deleted."
+          }
+        }
+      }
+    },
+    "„%@“ ließ sich nicht wiederherstellen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” couldn’t be restored."
           }
         }
       }

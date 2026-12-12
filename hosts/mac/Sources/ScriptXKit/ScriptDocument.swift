@@ -21,7 +21,8 @@ public struct ScriptDocument: Sendable {
     /// Text im Editor, Zeilenenden immer \n.
     public private(set) var text: String
     public private(set) var conflict: Conflict?
-    private var savedText: String
+    /// Zuletzt gesicherter bzw. geladener Text.
+    public private(set) var savedText: String
     /// Letzter bekannter Stand der Datei; nil = es gibt sie nicht (mehr).
     private var disk: Data?
     /// Stand, der zum Konflikt geführt hat.

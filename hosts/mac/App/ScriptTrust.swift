@@ -43,6 +43,13 @@ final class ScriptTrust: ObservableObject {
         save()
     }
 
+    /// Gelöschtes Script: Ein neues gleichen Namens (etwa aus dem Internet) bekommt die Freigaben nicht geerbt.
+    func forget(_ name: String) {
+        let wasTrusted = trusted.remove(name) != nil
+        let hadAI = aiAllowed.remove(name) != nil
+        if wasTrusted || hadAI { save() }
+    }
+
     /// Alle merken vergessen: Danach fragt ScriptX bei jedem Script von außen und vor jeder KI-Nutzung erneut.
     func reset() {
         trusted = []

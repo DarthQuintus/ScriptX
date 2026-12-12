@@ -1,6 +1,6 @@
 # Plan: ScriptX für breite Nutzung abrunden
 
-Stand: 2026-12-12 · Abschnitte 1–6 fertig, **als Nächstes Abschnitt 7**. Jeder Abschnitt endet mit Tests, Bau und Rückmeldung an den Nutzer.
+Stand: 2026-12-12 · Abschnitte 1–7 fertig, **als Nächstes Abschnitt 8**. Jeder Abschnitt endet mit Tests, Bau und Rückmeldung an den Nutzer.
 
 ## Entscheidungen des Nutzers
 
@@ -21,8 +21,8 @@ Stand: 2026-12-12 · Abschnitte 1–6 fertig, **als Nächstes Abschnitt 7**. Jed
 | 4 ✅ | Updates: `UpdateChecker` (ScriptXKit), `Updates` (App), Einstellungen › Allgemein und App-Menü | fertig; liefert 404 („noch keine Version“), solange das Repository privat ist |
 | 5 ✅ | Hilfe: `HelpWindow` „Was ist auf dem Mac anders?“, einmal beim ersten Start (`seenMacDifferences`), Menü Hilfe | fertig, auf dem Bildschirm geprüft |
 | 6 ✅ | Schlüsselbund: `SecretPrompt.ask` → `Secrets` (App) fragt bei fehlendem Schlüssel; Einstellungen › Schlüsselbund (Liste, ändern, löschen, hinzufügen); Übertragung vom iPad mit `KeyTransfer.js` (Helfer für Scriptable) ↔ `KeyTransfer.swift` | fertig; Helfer noch nicht auf einem echten iPad ausprobiert |
-| 7 | Fehlersuche und Sicherheit der Scripts: bessere Konsole (Zeilennummern, Laufzeit, Netzanfragen), Versionsverlauf je Script (lokal, damit Bearbeiten nichts zerstört – Ordner ist mit dem iPad geteilt, dort nichts ablegen), „Bericht kopieren“ (für GitHub-Issues, ohne Sammeldienst) | als Nächstes |
-| 8 | Mac-Mehrwert: Scripts in der Menüleiste (Text/Menü wie SwiftBar), Zeitpläne und Auslöser ohne Widget, TypeScript-Typen (`scriptable.d.ts`) für VS Code, Script teilen/importieren (mit Symbol und Farbe) | offen |
+| 7 ✅ | Fehlersuche: Konsole mit Filterleiste (nur Warnungen/Fehler, Netzanfragen, Uhrzeit), Laufzeit je Lauf („■ Fertig nach …“), Netzanfragen (`LogLevel.network`, `HostDispatcher.describeRequest`), Fehlerzeile als Link (`log.write` mit `line`, `LogEntry.line`); Versionsverlauf `ScriptHistory` (ScriptXKit, `~/Library/Application Support/ScriptX/Versions`, 100 je Script) – `HistorySheet`; Fehlerbericht `DebugReport` (entschärft Benutzerordner und Abfrageteile) – `ReportSheet`; dazu **Scripts löschen** (Papierkorb, vorher Fassung im Verlauf, `ScriptTrust.forget`) und gelöschte aus dem Verlauf wiederherstellen | fertig, auf dem Bildschirm geprüft (Menü „Gelöschte Scripts“ nur im Test) |
+| 8 | Mac-Mehrwert: Scripts in der Menüleiste (Text/Menü wie SwiftBar), Zeitpläne und Auslöser ohne Widget, TypeScript-Typen (`scriptable.d.ts`) für VS Code, Script teilen/importieren (mit Symbol und Farbe) | als Nächstes |
 | 2b | Fehlermeldungen übersetzen (siehe Abschnitt 2) | offen, nach 7 oder 8 |
 | – | Homebrew-Cask, Barrierefreiheit | später (Nutzerwunsch) |
 
@@ -46,15 +46,21 @@ Stand: 2026-12-12 · Abschnitte 1–6 fertig, **als Nächstes Abschnitt 7**. Jed
 - macOS hängt neue Fenster sonst als Tab an das Hauptfenster: eigene Fenster mit `tabbingMode = .disallowed`.
 - Scriptable kann seinen Schlüsselbund nicht auflisten: Das Helfer-Script sucht Namen in den Scripts (`Keychain.get/contains/set("…")`),
   weitere gibt der Nutzer von Hand an. PBKDF2 mit 20 000 Runden braucht ohne JIT ca. 1,2 s (M1); iPad vermutlich wenige Sekunden.
+- **Zeilen von `console.log` gibt es nicht:** JSC nennt für mit `new Function`/`AsyncFunction` übersetzten Code keinen Ort im Stack
+  (auch nicht mit `//# sourceURL`), nur `e.line` des obersten Frames. Darum nur Fehlerzeilen. Ginge nur, wenn der Host das Script
+  per `evaluateScript(_:withSourceURL:)` übersetzt – dann müsste `scriptLineOf` umgebaut werden.
+- Verlauf: Beim Sichern legt der Editor erst den alten Stand der Datei ab (`.before`), dann den neuen (`.saved`); gleiche Fassungen
+  nicht doppelt. Änderungen vom iPad landen so spätestens dann im Verlauf, wenn ScriptX sie überschreiben würde.
 - `scriptx://`-Starts von Widgets laufen über `runScript(named:)` mit Herkunft `.external`; beim ersten Start einer Version gelten
   alle vorhandenen Scripts als bekannt (`trustSeeded`), außer aus dem Internet geladenen.
 
 ## Noch vom Nutzer auszuprobieren
 
+- Abschnitt 7: Menü „Gelöschte Scripts“ (Werkzeugleiste in „Alle Scripts“) → Wiederherstellen.
 - Rückfragen aus Abschnitt 3 (geladenes Script anklicken, `KI-Test` starten) und Abschnitt 6 (fehlender Schlüssel, Übertragung vom iPad).
 - Update-Prüfung, sobald das Repository öffentlich ist und ein Release eine `ScriptX-<Version>.zip` als Anhang hat.
 - README behauptet „nicht bei Apple beglaubigt“, `build-mac.sh --release` notarisiert aber – je nach tatsächlichem Release anpassen.
 
 ## Git
 
-Nichts aus dieser Arbeit ist committet (auch ältere Änderungen aus Phase 9 liegen noch offen im Arbeitsbaum). Committen und pushen nur auf Wunsch.
+Abschnitte 1–6 sind committet (e34120a), Abschnitt 7 noch nicht. Committen und pushen nur auf Wunsch.

@@ -110,7 +110,10 @@ export async function runScript(source, { bridge, name = 'Script', dir = null, a
       if (error && typeof error === 'object' && error.scriptLine === undefined && !error.scriptxModule) {
         error.scriptLine = scriptLineOf(error);
       }
-      console.error(describeError(error, name));
+      // Zeile mitgeben, wenn der Fehler im Script selbst entstand (nicht in einem Modul): Die Konsole springt dorthin.
+      const line = error && typeof error === 'object' && !error.scriptxModule && typeof error.scriptLine === 'number' ? error.scriptLine : undefined;
+      const text = describeError(error, name);
+      bridge.callSync('log.write', line === undefined ? { level: 'error', text } : { level: 'error', text, line });
     }
   }
   return out;

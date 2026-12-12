@@ -128,8 +128,9 @@ final class HostDispatcher: @unchecked Sendable {
                 "device": device,
             ]
         case "log.write":
-            let level = LogLevel(rawValue: (p["level"] as? String) ?? "log") ?? .log
-            onLog(LogEntry(level: level, text: (p["text"] as? String) ?? ""))
+            var level = LogLevel(rawValue: (p["level"] as? String) ?? "log") ?? .log
+            if level == .network { level = .log } // nur der Host meldet Netzanfragen
+            onLog(LogEntry(level: level, text: (p["text"] as? String) ?? "", line: (p["line"] as? NSNumber)?.intValue))
             return nil
         case "fs.roots":
             return roots.dictionary
@@ -204,6 +205,20 @@ final class HostDispatcher: @unchecked Sendable {
         }
     }
 
+    /// Zeile für die Konsole: „GET https://… → 200 · 1,2 kB · 340 ms“.
+    static func describeRequest(_ label: String, _ result: Result<Any?, Error>, since started: Date) -> String {
+        let ms = Int((Date().timeIntervalSince(started) * 1000).rounded())
+        switch result {
+        case .success(let value):
+            let r = value as? [String: Any] ?? [:]
+            let bytes = ((r["body"] as? String)?.count ?? 0) / 4 * 3
+            let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+            return "\(label) → \(r["status"] as? Int ?? 0) · \(size) · \(ms) ms"
+        case .failure(let error):
+            return "\(label) → \((error as? WireError)?.message ?? error.localizedDescription) · \(ms) ms"
+        }
+    }
+
     /// Asynchrone Aufrufe; `done` genau einmal aufrufen (beliebiger Thread).
     private func async(_ name: String, _ p: [String: Any], _ done: @escaping @Sendable (Result<Any?, Error>) -> Void) {
         switch name {
@@ -211,7 +226,13 @@ final class HostDispatcher: @unchecked Sendable {
             let ms = max(0, (p["ms"] as? NSNumber)?.doubleValue ?? 0)
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + ms / 1000) { done(.success(nil)) }
         case "net.request":
-            net.request(p, completion: done)
+            let started = Date()
+            let label = ((p["method"] as? String) ?? "GET") + " " + ((p["url"] as? String) ?? "")
+            let log = onLog
+            net.request(p) { result in
+                log(LogEntry(level: .network, text: Self.describeRequest(label, result, since: started)))
+                done(result)
+            }
         case "ai.providers", "ai.ask":
             ai.call(name, p, emit: { [weak self] event, data in self?.emit(event, data) }, done: done)
         case "sys.photoSave":

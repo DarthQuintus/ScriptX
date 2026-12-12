@@ -27,6 +27,14 @@ final class AppModel: ObservableObject {
     /// Der Scripts-Ordner fehlt → Startbildschirm zur Auswahl.
     @Published private(set) var folderMissing = false
     @Published var showNewScript = false
+    /// Script, nach dessen Löschen gerade gefragt wird.
+    @Published var scriptToDelete: ScriptInfo?
+    /// Script, dessen Versionsverlauf gerade offen ist.
+    @Published var historyScript: ScriptInfo?
+    /// Script, für das gerade ein Fehlerbericht zusammengestellt wird.
+    @Published var reportScript: ScriptInfo?
+    /// Beginn des laufenden Laufs je Script (Laufzeit in der Konsole).
+    private var runStarted: [String: Date] = [:]
     /// Nach dem nächsten Laden auswählen (neu angelegtes Script).
     private var selectWhenLoaded: String?
     /// Engines laufender Scripts – bleiben bis zum Ende des Laufs erhalten.
@@ -229,6 +237,7 @@ final class AppModel: ObservableObject {
         guard !running.contains(path) else { return }
         afterRun[path] = then
         running.insert(path)
+        runStarted[path] = Date()
         lastResult[path] = nil
         ScriptEditor.shared.mark(path, line: nil, message: nil)
         append(path, LogEntry(level: .log, text: "▶︎ " + String(localized: "\(((path as NSString).lastPathComponent as NSString).deletingPathExtension) gestartet")))
@@ -283,6 +292,43 @@ final class AppModel: ObservableObject {
         lastResult[script.path] = nil
     }
 
+    /// Legt ein Script in den Papierkorb. Vorher landet der Stand (auch Ungesichertes aus dem Editor) im Versionsverlauf.
+    func deleteScript(_ script: ScriptInfo) {
+        let path = script.path
+        if running.contains(path) { stop(script) }
+        let history = ScriptHistory.standard
+        if let text = try? ScriptDocument.readIfExists(path).flatMap({ String(data: $0, encoding: .utf8) }) {
+            try? history.record(path: path, text: text, reason: .deleted)
+        }
+        if let unsaved = ScriptEditor.shared.text(path), ScriptEditor.shared.isDirty(path) {
+            try? history.record(path: path, text: unsaved, reason: .deleted)
+        }
+        do {
+            var coordination: NSError?
+            var failure: Error?
+            NSFileCoordinator().coordinate(writingItemAt: URL(fileURLWithPath: path), options: .forDeleting, error: &coordination) { url in
+                do { try FileManager.default.trashItem(at: url, resultingItemURL: nil) } catch { failure = error }
+            }
+            if let e = failure ?? coordination { throw e }
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = String(localized: "„\(script.name)“ ließ sich nicht löschen.")
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+            return
+        }
+        ScriptEditor.shared.discard(path)
+        ScriptTrust.shared.forget(script.name)
+        logs[path] = nil
+        lastResult[path] = nil
+        if selection == path {
+            selection = nil
+            if page == .editor { page = .scripts }
+        }
+        scripts.removeAll { $0.path == path }
+        reload()
+    }
+
     func revealInFinder(_ script: ScriptInfo) {
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: script.path)])
     }
@@ -306,10 +352,48 @@ final class AppModel: ObservableObject {
         running.remove(path)
         engines[path] = nil
         lastResult[path] = result
+        if let start = runStarted.removeValue(forKey: path) {
+            let took = Self.duration(Date().timeIntervalSince(start))
+            let text = result.ok ? String(localized: "Fertig nach \(took)")
+                : result.wasCancelled ? String(localized: "Abgebrochen nach \(took)") : String(localized: "Fehler nach \(took)")
+            append(path, LogEntry(level: .log, text: "■ " + text))
+        }
         if let line = result.errorLine {
             ScriptEditor.shared.mark(path, line: line, message: [result.errorName, result.errorMessage].compactMap { $0 }.joined(separator: ": "))
         }
         afterRun.removeValue(forKey: path)?(result)
+    }
+
+    /// „340 ms“, „2,4 s“, „1:05 min“
+    static func duration(_ seconds: TimeInterval) -> String {
+        if seconds < 1 { return "\(Int((seconds * 1000).rounded())) ms" }
+        if seconds < 60 { return seconds.formatted(.number.precision(.fractionLength(1))) + " s" }
+        let s = Int(seconds.rounded())
+        return String(format: "%d:%02d min", s / 60, s % 60)
+    }
+
+    // MARK: Gelöschte Scripts
+
+    /// Legt ein gelöschtes Script aus dem Versionsverlauf wieder in den Scripts-Ordner (nie über ein vorhandenes).
+    func restoreDeleted(path: String, version: ScriptHistory.Version) {
+        let name = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
+        do {
+            guard (path as NSString).deletingLastPathComponent == roots.icloud else {
+                throw CocoaError(.fileWriteNoPermission, userInfo: [NSLocalizedDescriptionKey: String(localized: "Das Script lag in einem anderen Scripts-Ordner.")])
+            }
+            guard !FileManager.default.fileExists(atPath: path) else {
+                throw CocoaError(.fileWriteFileExists, userInfo: [NSLocalizedDescriptionKey: String(localized: "Es gibt schon ein Script „\(name)“.")])
+            }
+            try Data(try version.text().utf8).write(to: URL(fileURLWithPath: path), options: .withoutOverwriting)
+            ScriptTrust.shared.trust(name)
+            selectWhenLoaded = path
+            reload()
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "„\(name)“ ließ sich nicht wiederherstellen.")
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
     }
 
     fileprivate func appendLog(_ path: String, _ entry: LogEntry) { append(path, entry) }

@@ -10,7 +10,7 @@ Scriptable-Ordner in iCloud Drive.
 - Widget-Baum (Kern → Renderer): [docs/widget-tree.md](docs/widget-tree.md).
 - Stand: Phase 0–7 und 9 fertig. Phase 8 (Linux-Hülle) ist zurückgestellt: noch kein Linux-Rechner vorhanden.
 - Abrundung für breite Nutzung (Lizenz, Englisch, Sicherheit, Updates, Hilfe, Schlüsselbund …): [docs/abrundung.md](docs/abrundung.md) –
-  „Abschnitt N“ meint diese Tabelle; Abschnitte 1–6 fertig, als Nächstes 7.
+  „Abschnitt N“ meint diese Tabelle; Abschnitte 1–7 fertig, als Nächstes 8.
 
 ## Aufbau (Bauweise B)
 
@@ -40,6 +40,9 @@ Scriptable-Ordner in iCloud Drive.
   aus dem Internet geladenen Dateien (`com.apple.quarantine`); KI-Rückfrage über `AIPermission.ask` (ScriptXKit, in der CLI nil = ohne Rückfrage).
 - Schlüsselbund: fehlt ein Schlüssel bei `Keychain.get`, fragt die App über `SecretPrompt.ask` (`Secrets`, App). Übertragung vom iPad:
   `KeyTransfer.js` (Ressource in ScriptXKit, läuft in Scriptable, eigene SHA-256/PBKDF2) ↔ `KeyTransfer.swift`; `KeychainTransferTests` prüft beide Seiten.
+- Fehlersuche: Konsole (`ConsoleView`) zeigt Netzanfragen (`LogLevel.network`, nur vom Host) und Fehlerzeilen (`LogEntry.line` aus `log.write`).
+  Versionsverlauf `ScriptHistory` (ScriptXKit, nur lokal; Editor sichert vorher/nachher, Löschen legt eine Fassung ab), Fehlerbericht `DebugReport`.
+  Löschen: `AppModel.deleteScript` (Papierkorb, Rückfrage in `ContentView`), Wiederherstellen `restoreDeleted`.
 - Updates: nur auf Wunsch (`Updates`, App-Menü und Einstellungen) über `UpdateChecker` (ScriptXKit, GitHub `releases/latest`, nimmt das erste `.zip`).
 - Widget-Aktionen: `ScriptActionIntent` (Erweiterung) → `WidgetStore.postAction` → `WidgetScheduler.handleActions` (App) → `args.widgetAction`.
 - KI (Plan: [docs/ki-plan.md](docs/ki-plan.md)): `core/src/ai.js` (`AI`, `ScriptX`) → `ai.*` → `AIHost`/`ClaudeCodeProvider` (startet `claude -p`).
