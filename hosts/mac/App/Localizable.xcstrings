@@ -1575,16 +1575,6 @@
         }
       }
     },
-    "Gelöscht am %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deleted on %@"
-          }
-        }
-      }
-    },
     "Genauso wie in Scriptable": {
       "localizations": {
         "en": {
@@ -2190,6 +2180,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove Bookmark"
+          }
+        }
+      }
+    },
+    "Letzte Fassung vom %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last version from %@"
           }
         }
       }

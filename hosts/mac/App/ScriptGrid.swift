@@ -337,7 +337,7 @@ struct DeletedScriptsView: View {
                                 Image(systemName: "doc.text").foregroundStyle(.secondary)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(Self.name(d.path))
-                                    Text("Gelöscht am \(d.latest.date.formatted(date: .abbreviated, time: .shortened))")
+                                    Text("Letzte Fassung vom \(d.latest.date.formatted(date: .abbreviated, time: .shortened))")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
