@@ -68,7 +68,7 @@ const parent = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
  * @param {(state, params) => Promise|void} [opts.onTable]  wird bei ui.table aufgerufen; Tabelle schließt, wenn das Promise erfüllt ist
  * @param {(state, params) => Promise|void} [opts.onPresentWeb]  dito für web.present
  * @param {(url:string)=>object|Error} [opts.callback]  Antwort-Parameter (oder Fehler) für sys.callbackURL
- * @param {(params, emit:(text:string)=>void, cancelled:Promise) => Promise<object>|object|Error} [opts.ai]  Antwort (oder Fehler) für ai.ask
+ * @param {(params, emit:(text:string)=>void, cancelled:Promise) => Promise<object>|object|Error} [opts.ai]  Antwort (oder Fehler) für ai.ask; `emit.tool(name, args)` ruft ein Werkzeug des Scripts auf
  * @param {string[]} [opts.missingSymbols]  SF-Symbol-Namen, die img.symbol nicht kennt
  */
 export function createMockHost(opts = {}) {
@@ -99,6 +99,7 @@ export function createMockHost(opts = {}) {
     widgets: [], // widget.present
     drawings: [], // img.draw
     aiRequests: [], // ai.ask
+    aiToolCalls: new Map(), // offene ai.tool-Aufrufe: call → resolve
     aiCancel: new Map(), // id → Abbruch auslösen
     toolServers: new Map(), // id → {name, tools, closed} (tools.open)
     toolCalls: new Map(), // Kennung des Aufrufs → Antwort abwarten (mock.callTool)
@@ -543,12 +544,24 @@ export function createMockHost(opts = {}) {
       const cancelled = new Promise((_, reject) => state.aiCancel.set(params.id, () => reject(new WireError('cancelled', 'Abgebrochen'))));
       cancelled.catch(() => {});
       const emit = (text) => deliver(JSON.stringify({ event: 'ai.delta', data: { id: params.id, text } }));
+      // Werkzeug des Scripts aufrufen wie die KI; liefert {text, isError}
+      emit.tool = (tool, args = {}) => {
+        const call = `aicall${seq++}`;
+        const answer = new Promise((resolve) => state.aiToolCalls.set(call, resolve));
+        deliver(JSON.stringify({ event: 'ai.tool', data: { id: params.id, call, tool, arguments: args } }));
+        return answer;
+      };
       const answer = opts.ai ? await Promise.race([opts.ai(params, emit, cancelled), cancelled]) : { text: 'Antwort' };
       if (answer instanceof Error) throw new WireError(answer.code ?? 'host_error', answer.message);
       return { session: 's1', model: 'test', limits: null, provider: params.provider ?? 'claude', ...answer };
     },
     'ai.cancel': ({ id }) => {
       state.aiCancel.get(id)?.();
+      return null;
+    },
+    'ai.toolResult': ({ call, text, isError }) => {
+      state.aiToolCalls.get(call)?.({ text, isError });
+      state.aiToolCalls.delete(call);
       return null;
     },
 

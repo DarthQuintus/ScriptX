@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ kann keine Werkzeuge aufrufen. ai.tools leeren oder einen Anbieter mit Werkzeugen wählen (AI.providers(): tools).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cannot call tools. Clear ai.tools or choose a provider with tools (AI.providers(): tools)."
+          }
+        }
+      }
+    },
     "%@ nicht unterstützt": {
       "localizations": {
         "en": {
@@ -67,6 +77,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelled"
+          }
+        }
+      }
+    },
+    "Apple Intelligence braucht macOS 26 oder neuer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence requires macOS 26 or later."
+          }
+        }
+      }
+    },
+    "Apple Intelligence einschalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Apple Intelligence"
+          }
+        }
+      }
+    },
+    "Apple Intelligence ist gerade ausgelastet. Später erneut versuchen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence is busy right now. Try again later."
+          }
+        }
+      }
+    },
+    "Apple Intelligence kennt das Modell „%@“ nicht (null, \"general\" oder \"contentTagging\").": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence does not know the model \"%@\" (null, \"general\" or \"contentTagging\")."
+          }
+        }
+      }
+    },
+    "Apple Intelligence lehnt die Anfrage ab.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence refuses the request."
+          }
+        }
+      }
+    },
+    "Apple Intelligence meldet: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence reports: %@"
+          }
+        }
+      }
+    },
+    "Apple Intelligence nimmt keine Bilder an.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence does not accept images."
+          }
+        }
+      }
+    },
+    "Apple Intelligence unterstützt diese Sprache nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence does not support this language."
+          }
+        }
+      }
+    },
+    "Apple Intelligence versteht das JSON-Schema der Werkzeuge nicht: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence does not understand the tools' JSON schema: %@"
           }
         }
       }
@@ -339,12 +439,32 @@
         }
       }
     },
+    "Das Gespräch ist für Apple Intelligence zu lang. Mit ai.reset() neu beginnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The conversation is too long for Apple Intelligence. Start over with ai.reset()."
+          }
+        }
+      }
+    },
     "Das Mikrofon ließ sich nicht starten: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not start the microphone: %@"
+          }
+        }
+      }
+    },
+    "Das Modell von Apple Intelligence ist nicht verfügbar. Später erneut versuchen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Apple Intelligence model is not available. Try again later."
           }
         }
       }
@@ -371,6 +491,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The script did not answer in time."
+          }
+        }
+      }
+    },
+    "Das Werkzeug „%@“ hat nach %lld Minuten nicht geantwortet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Das Werkzeug „%1$@“ hat nach %2$lld Minuten nicht geantwortet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool \"%@\" did not answer within %lld minutes."
           }
         }
       }
@@ -821,6 +957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Imported Script"
+          }
+        }
+      }
+    },
+    "In den Systemeinstellungen unter „Apple Intelligence & Siri“ einschalten. Danach lädt macOS das Modell; das kann eine Weile dauern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on in System Settings under \"Apple Intelligence & Siri\". macOS then downloads the model; this can take a while."
           }
         }
       }
@@ -1487,6 +1633,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tool “%@” does not exist (anymore). Is the script still running?"
+          }
+        }
+      }
+    },
+    "Werkzeug „%@“: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Werkzeug „%1$@“: %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool \"%@\": %@"
           }
         }
       }

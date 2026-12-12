@@ -1,5 +1,6 @@
 // AI – KI-Anfragen über das Abo des Nutzers (nur in ScriptX, in Scriptable gibt es die Klasse nicht).
-// Der Host startet das Programm des Anbieters (Mac: Claude Code, Codex; Ollama über den lokalen Dienst) und meldet laufenden Text als Ereignis ai.delta.
+// Der Host startet das Programm des Anbieters (Mac: Claude Code, Codex; Ollama über den lokalen Dienst; Apple KI im System) und meldet laufenden Text als Ereignis ai.delta.
+// Werkzeuge (ai.tools) bekommt nur ein Anbieter, der sie kann (Apple KI); jeder Aufruf kommt als Ereignis ai.tool und läuft im Script.
 import { Data } from './data.js';
 import { Image, imageBytes } from './image.js';
 import { base64Encode } from './encoding.js';
@@ -14,6 +15,42 @@ export function aiImage(value) {
   const format = image._format === 'jpeg' ? 'jpeg' : 'png';
   const bytes = image._format === format ? image._bytes : imageBytes(image, format);
   return { mediaType: `image/${format}`, data: base64Encode(bytes) };
+}
+
+const TOOL_NAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Prüft ein Werkzeug {name, description, parameters (JSON-Schema), run}; `where` steht vor der Fehlermeldung. */
+export function checkAITool(tool, where) {
+  if (!tool || typeof tool !== 'object') throw new TypeError(msg('{0}: Werkzeug muss ein Objekt sein.', where));
+  const name = String(tool.name ?? '');
+  if (!TOOL_NAME_PATTERN.test(name)) throw new TypeError(msg('{0}: Ungültiger Name „{1}“ (nur Buchstaben, Ziffern, _ und -, höchstens 64 Zeichen).', where, name));
+  if (typeof tool.run !== 'function') throw new TypeError(msg('{0}: „{1}“ braucht eine Funktion run.', where, name));
+  const parameters = tool.parameters ?? { type: 'object', properties: {} };
+  if (typeof parameters !== 'object' || parameters.type !== 'object') {
+    throw new TypeError(msg('{0}: parameters von „{1}“ muss ein JSON-Schema mit type "object" sein.', where, name));
+  }
+  return { name, description: String(tool.description ?? ''), parameters: JSON.parse(JSON.stringify(parameters)), run: tool.run };
+}
+
+function checkAITools(list) {
+  if (list === null || list === undefined) return [];
+  if (!Array.isArray(list)) throw new TypeError(msg('AI.tools muss eine Liste von Werkzeugen sein.'));
+  const tools = list.map((t) => checkAITool(t, 'AI.tools'));
+  const seen = new Set();
+  for (const t of tools) {
+    if (seen.has(t.name)) throw new TypeError(msg('AI.tools: Werkzeugname „{0}“ kommt doppelt vor.', t.name));
+    seen.add(t.name);
+  }
+  return tools;
+}
+
+/** Rückgabe eines Werkzeugs als Text für die KI: Text bleibt, alles andere wird JSON. */
+function aiToolText(value) {
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'string') return value;
+  if (value instanceof Image || value instanceof Data) throw new TypeError(msg('AI: Werkzeuge können der KI nur Text oder JSON zurückgeben.'));
+  if (typeof value !== 'object') return String(value);
+  return JSON.stringify(value);
 }
 
 export function createAIClass(bridge, nextId) {
@@ -34,6 +71,23 @@ export function createAIClass(bridge, nextId) {
         logCallbackError(bridge, 'AI.onText', e);
       }
     });
+    // Die KI ruft ein Werkzeug des Scripts auf (nur Anbieter, die das können, z. B. Apple KI)
+    bridge.on('ai.tool', async (d) => {
+      if (!d) return;
+      const ai = active.get(d.id);
+      const tool = ai && ai._tools.find((t) => t.name === d.tool);
+      let text;
+      let isError = false;
+      try {
+        if (!tool) throw new Error(msg('Unbekanntes Werkzeug: {0}', d.tool));
+        text = aiToolText(await tool.run(d.arguments ?? {}));
+      } catch (e) {
+        isError = true;
+        text = e && e.message ? e.message : String(e);
+        if (tool) logCallbackError(bridge, `AI.tools ${tool.name}`, e);
+      }
+      try { bridge.callSync('ai.toolResult', { call: d.call, text, isError }); } catch { /* Lauf schon beendet */ }
+    });
   }
 
   /** Ein Gespräch: Jedes weitere ask() ist eine Rückfrage mit dem bisherigen Verlauf. */
@@ -46,6 +100,8 @@ export function createAIClass(bridge, nextId) {
       this.model = null; // z. B. "sonnet", "opus"; null = Voreinstellung des Abos
       this.onText = null; // (neuerText, gesamterText) während der Antwort
       this.limits = null; // Abo-Verbrauch nach der letzten Antwort
+      this.tools = []; // [{name, description, parameters (JSON-Schema), run}] – nur Anbieter mit tools: true (Apple KI)
+      this._tools = [];
       this._session = null;
       this._request = null;
       this._text = '';
@@ -58,10 +114,12 @@ export function createAIClass(bridge, nextId) {
       const text = String(prompt ?? '');
       if (!text.trim()) throw new TypeError(msg('AI: Die Anfrage ist leer.'));
       const list = (Array.isArray(images) ? images : [images]).map(aiImage);
+      const tools = checkAITools(this.tools);
       const id = nextId('ai');
       listen();
       this._request = id;
       this._text = '';
+      this._tools = tools;
       active.set(id, this);
       try {
         const r = await bridge.call('ai.ask', {
@@ -69,6 +127,7 @@ export function createAIClass(bridge, nextId) {
           instructions: this.instructions === null ? null : String(this.instructions),
           model: this.model === null ? null : String(this.model),
           session: this._session,
+          tools: tools.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters })),
         });
         this._session = r.session ?? null;
         this.limits = r.limits ?? null;
@@ -92,7 +151,7 @@ export function createAIClass(bridge, nextId) {
       if (this._chosen) this.provider = null;
     }
 
-    /** Anbieter mit Zustand: [{id, name, available, plan, reason, preferred}]; preferred = in ScriptX gewählt */
+    /** Anbieter mit Zustand: [{id, name, available, plan, reason, preferred, models, tools}]; preferred = in ScriptX gewählt, tools = kann Werkzeuge aufrufen */
     static async providers() {
       return (await bridge.call('ai.providers')).providers;
     }

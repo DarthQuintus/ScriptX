@@ -418,7 +418,9 @@ private struct AIProviderSection: View {
             }
         } footer: {
             Group {
-                if setup.local {
+                if setup.builtIn {
+                    Text("Teil von macOS: kein Konto, kein Abo, nichts verlässt den Rechner. Das Modell ist klein und taugt für kurze Aufgaben; als einziger Anbieter ruft es Werkzeuge des Scripts auf (ai.tools).")
+                } else if setup.local {
                     Text("Läuft auf deinem Mac: kein Konto, kein Abo, nichts verlässt den Rechner. Kleine Modelle sind schnell, aber deutlich schwächer als Claude oder ChatGPT.")
                 } else {
                     Text("ScriptX startet \(setup.program) mit deiner eigenen Anmeldung und nutzt nur dein Abo (\(setup.subscription)), nie API-Schlüssel. Was ein Script mitschickt, geht an \(setup.vendor).")
@@ -471,6 +473,34 @@ private struct AIProviderSection: View {
 
     /// Anleitung: nur die Schritte, die noch fehlen.
     @ViewBuilder private func steps(for state: AIProviderState) -> some View {
+        if setup.builtIn {
+            builtInSteps(for: state)
+        } else {
+            installSteps(for: state)
+        }
+    }
+
+    /// Teil des Systems (Apple Intelligence): nichts zu installieren, nur einschalten oder warten.
+    @ViewBuilder private func builtInSteps(for state: AIProviderState) -> some View {
+        if let reason = status?.reason {
+            Text(reason).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        if state == .notLoggedIn {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(setup.loginTitle ?? "").fontWeight(.medium)
+                Text(setup.loginHint).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        HStack {
+            if state == .notLoggedIn || state == .noModel, let url = URL(string: setup.loginCommand) {
+                Button("Systemeinstellungen öffnen") { NSWorkspace.shared.open(url) }
+            }
+            Button("Anleitung von \(setup.vendor)") { NSWorkspace.shared.open(setup.guide) }.buttonStyle(.link)
+            Spacer()
+        }
+    }
+
+    @ViewBuilder private func installSteps(for state: AIProviderState) -> some View {
         if state == .notInstalled || state == .broken {
             step(1, String(localized: "\(setup.program) installieren"),
                  String(localized: "Im Terminal ausführen. ScriptX sucht das Programm hier: \(setup.locations.joined(separator: ", "))"),

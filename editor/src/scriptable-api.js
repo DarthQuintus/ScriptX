@@ -161,6 +161,7 @@ class AI(provider)
   model: string
   onText: function
   limits: object
+  tools: object[]
   isBusy: boolean
   ask(prompt, images): Promise<string>
   cancel()

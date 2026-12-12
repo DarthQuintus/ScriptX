@@ -103,7 +103,7 @@ final class OllamaProvider: AIProvider, @unchecked Sendable {
 
     func ask(_ request: AIRequest, onText: @escaping @Sendable (String) -> Void,
              done: @escaping @Sendable (AIResult) -> Void) -> AITask {
-        let task = OllamaTask(done: done)
+        let task = AsyncAITask(done: done)
         let status = status()
         guard status.reason == nil else {
             task.finish(.failure(WireError("login_required", raw: status.reason ?? "")))
@@ -199,44 +199,6 @@ private final class OllamaConversations: @unchecked Sendable {
             while order.count > Self.limit { store[order.removeFirst()] = nil }
         }
     }
-}
-
-/// Eine laufende Anfrage an Ollama; Abbrechen schließt die Verbindung, Ollama hört dann auf zu rechnen.
-private final class OllamaTask: AITask, @unchecked Sendable {
-    private let lock = NSLock()
-    private var done: (@Sendable (AIResult) -> Void)?
-    private var task: Task<Void, Never>?
-
-    init(done: @escaping @Sendable (AIResult) -> Void) {
-        self.done = done
-    }
-
-    func run(_ work: Task<AIResult, Never>) {
-        let watcher = Task { [weak self] in
-            let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-            self?.finish(result)
-        }
-        let cancelled = lock.withLock { () -> Bool in
-            task = watcher
-            return done == nil
-        }
-        if cancelled { watcher.cancel() }
-    }
-
-    func finish(_ result: AIResult) {
-        let d = lock.withLock { () -> (@Sendable (AIResult) -> Void)? in
-            defer { done = nil }
-            return done
-        }
-        d?(result)
-    }
-
-    func abort(_ error: Error) {
-        finish(.failure(error))
-        lock.withLock { task }?.cancel()
-    }
-
-    func cancel() { abort(WireError("cancelled", "Abgebrochen")) }
 }
 
 private final class LockedValue<T>: @unchecked Sendable {

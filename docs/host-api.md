@@ -245,14 +245,16 @@ Listeneinträge `{identifier, label, localizedLabel, value, …}`, Adressen mit 
 ### ai – KI über das Abo (Fähigkeit `ai`)
 
 Der Host startet das Programm des Anbieters als Unterprozess (Mac: `claude` = Claude Code, `chatgpt` = Codex) bzw. fragt den lokalen
-Dienst (`ollama` = Ollama auf `127.0.0.1:11434`, nichts verlässt den Mac). Angemeldet wird nur dort; ScriptX sieht keine
-Zugangsdaten und weicht nie auf bezahlte API-Schlüssel aus. Die KI bekommt keine Werkzeuge (keine Dateien, keine Befehle).
+Dienst (`ollama` = Ollama auf `127.0.0.1:11434`) bzw. das Modell im System (`apple` = Apple KI, ab macOS 26); bei beiden verlässt nichts den Mac.
+Angemeldet wird nur dort; ScriptX sieht keine Zugangsdaten und weicht nie auf bezahlte API-Schlüssel aus. Die KI bekommt keine Werkzeuge des
+Systems (keine Dateien, keine Befehle); nur Anbieter mit `tools: true` (Apple KI) rufen Werkzeuge auf, die das Script selbst mitgibt.
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `ai.providers` | async | – | `{providers: [{id, name, available, plan, reason, preferred, models}]}`; `reason` sagt, was fehlt; `preferred` = vom Nutzer gewählt; `models` = lokal vorhandene Modelle (Ollama), sonst `[]` |
-| `ai.ask` | async | `{id, provider, prompt, instructions, model, images: [{mediaType, data (base64)}], session}` (`null` = Voreinstellung bzw. neues Gespräch; `provider: null` = gewählter Anbieter) | `{text, session, model, limits, provider}`; Fehler `login_required`, `limit_reached`, `refused`, `cancelled` |
+| `ai.providers` | async | – | `{providers: [{id, name, available, plan, reason, preferred, models, tools}]}`; `reason` sagt, was fehlt; `preferred` = vom Nutzer gewählt; `models` = lokal vorhandene Modelle (Ollama), sonst `[]`; `tools` = kann Werkzeuge des Scripts aufrufen |
+| `ai.ask` | async | `{id, provider, prompt, instructions, model, images: [{mediaType, data (base64)}], session, tools: [{name, description, parameters (JSON-Schema)}]}` (`null` = Voreinstellung bzw. neues Gespräch; `provider: null` = gewählter Anbieter) | `{text, session, model, limits, provider}`; Fehler `login_required`, `limit_reached`, `refused`, `cancelled`, `invalid_params` (u. a. Werkzeuge bei einem Anbieter ohne `tools`) |
 | `ai.cancel` | sync | `{id}` | `null`; das offene `ai.ask` endet mit `cancelled` |
+| `ai.toolResult` | sync | `{call, text, isError}` | `null`; Antwort auf das Ereignis `ai.tool` |
 
 Welchen Anbieter `provider: null` meint, wählt der Nutzer im Host (Mac: Einstellungen › KI). Ist er nicht bereit, schlägt die Anfrage
 fehl; der Host weicht nie von selbst auf einen anderen Anbieter aus (die Daten gingen sonst an einen anderen Hersteller).
@@ -261,6 +263,10 @@ Während der Antwort sendet der Host `ai.delta`. `session` im nächsten `ai.ask`
 Codex liefert jeden Antworttext erst fertig; `ai.delta` kommt dann einmal je Textabschnitt.
 Ollama: `model: null` = in den Einstellungen gewähltes Modell, sonst das erste; ein nicht geladenes Modell ergibt `invalid_params`.
 Den Verlauf hält der Host im Speicher (höchstens 20 Gespräche); nach einem Neustart beginnt ein unbekanntes `session` neu.
+Apple KI: kleines Modell im System (etwa 4000 Token je Gespräch, keine Bilder); `model` ist `null`, `"general"` oder `"contentTagging"`.
+Verlauf wie bei Ollama im Speicher. Ist das Gespräch zu lang, endet `ai.ask` mit `limit_reached` (dann neues Gespräch).
+Werkzeuge: Will die KI eines aufrufen, sendet der Host `ai.tool` `{id, call, tool, arguments}`; das Script antwortet mit `ai.toolResult`.
+Ohne Antwort beendet der Host den Aufruf nach 5 Minuten mit Fehler; Abbrechen beendet auch offene Aufrufe.
 
 ### tools – Werkzeuge für KI-Apps (Fähigkeit `tools`, nur ScriptX)
 
@@ -312,4 +318,5 @@ Auch hier kein eigener Aufruf, sondern Lauf-Optionen und Lauf-Ergebnis:
 | `web.request` | `{id, requestId, url, method, navigationType}` |
 | `ui.tableSelect` | `{id, row, cell}` |
 | `ai.delta` | `{id, text}` – nächstes Stück der Antwort |
+| `ai.tool` | `{id, call, tool, arguments}` – die KI ruft ein Werkzeug des Scripts auf; Antwort mit `ai.toolResult` |
 | `tools.call` | `{id, call, tool, arguments}` – eine KI-App ruft ein Werkzeug auf; Antwort mit `tools.result` |

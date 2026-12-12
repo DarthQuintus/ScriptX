@@ -3400,6 +3400,16 @@
         }
       }
     },
+    "Systemeinstellungen öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open System Settings"
+          }
+        }
+      }
+    },
     "Tage": {
       "localizations": {
         "en": {
@@ -3457,6 +3467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tools"
+          }
+        }
+      }
+    },
+    "Teil von macOS: kein Konto, kein Abo, nichts verlässt den Rechner. Das Modell ist klein und taugt für kurze Aufgaben; als einziger Anbieter ruft es Werkzeuge des Scripts auf (ai.tools).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part of macOS: no account, no subscription, nothing leaves your Mac. The model is small and suited to short tasks; it is the only provider that calls the script's tools (ai.tools)."
           }
         }
       }

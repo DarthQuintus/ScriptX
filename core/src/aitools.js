@@ -3,11 +3,9 @@
 // tools.call → das Script rechnet → tools.result. Was ein Werkzeug darf, entscheidet allein das Script.
 import { Data } from './data.js';
 import { Image } from './image.js';
-import { aiImage } from './ai.js';
+import { aiImage, checkAITool } from './ai.js';
 import { logCallbackError } from './errors.js';
 import { msg } from './messages.js';
-
-const TOOL_NAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Rückgabe eines Werkzeugs als MCP-Inhalt: Text, Bild (Image/Data) oder alles andere als JSON. */
 function toolContent(value) {
@@ -19,18 +17,6 @@ function toolContent(value) {
   }
   if (typeof value !== 'object') return [{ type: 'text', text: String(value) }];
   return [{ type: 'text', text: JSON.stringify(value, null, 2) }];
-}
-
-function checkTool(tool) {
-  if (!tool || typeof tool !== 'object') throw new TypeError(msg('AITools.add: Werkzeug muss ein Objekt sein.'));
-  const name = String(tool.name ?? '');
-  if (!TOOL_NAME_PATTERN.test(name)) throw new TypeError(msg('AITools.add: Ungültiger Name „{0}“ (nur Buchstaben, Ziffern, _ und -, höchstens 64 Zeichen).', name));
-  if (typeof tool.run !== 'function') throw new TypeError(msg('AITools.add: „{0}“ braucht eine Funktion run.', name));
-  const parameters = tool.parameters ?? { type: 'object', properties: {} };
-  if (typeof parameters !== 'object' || parameters.type !== 'object') {
-    throw new TypeError(msg('AITools.add: parameters von „{0}“ muss ein JSON-Schema mit type "object" sein.', name));
-  }
-  return { name, description: String(tool.description ?? ''), parameters: JSON.parse(JSON.stringify(parameters)), run: tool.run };
 }
 
 export function createAIToolsClass(bridge, nextId, scriptName) {
@@ -67,7 +53,7 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
 
     /** {name, description, parameters (JSON-Schema), run: async (args) => Text | Image | Data | Objekt} */
     add(tool) {
-      const t = checkTool(tool);
+      const t = checkAITool(tool, 'AITools.add');
       this._tools.set(t.name, t);
       this._update();
       return this;

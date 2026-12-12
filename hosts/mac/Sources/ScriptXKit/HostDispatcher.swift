@@ -209,6 +209,9 @@ final class HostDispatcher: @unchecked Sendable {
         case "ai.cancel":
             ai.cancel(try str(p, "id"))
             return nil
+        case "ai.toolResult":
+            ai.toolResult(call: try str(p, "call"), text: p["text"] as? String ?? "", isError: p["isError"] as? Bool ?? false)
+            return nil
         case "img.info":
             return try ImageHost.info(base64: try str(p, "data"))
         case "img.draw":

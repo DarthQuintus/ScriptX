@@ -205,6 +205,7 @@ declare class AI {
   model: string;
   onText: (...args: any[]) => any;
   limits: any;
+  tools: any[];
   isBusy: boolean;
   ask(prompt?: string, images?: any): Promise<string>;
   cancel(): void;

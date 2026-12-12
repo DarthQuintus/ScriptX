@@ -53,13 +53,16 @@ Scriptable-Ordner in iCloud Drive.
 - KI (Plan: [docs/ki-plan.md](docs/ki-plan.md)): `core/src/ai.js` (`AI`, `ScriptX`) → `ai.*` → `AIHost` → `ClaudeCodeProvider` (startet `claude -p`)
   bzw. `CodexProvider` (`codex exec --json`, Anbieter `chatgpt`); Prozess und Abbruch gemeinsam in `AIProcessTask` (`AIProcess.swift`).
   `OllamaProvider` (lokal, HTTP an `127.0.0.1:11434`, Verlauf im Speicher; Modellwahl `AIProviders.preferredModel`, `setup.local`).
+  `AppleIntelligenceProvider` (FoundationModels, ab macOS 26, `setup.builtIn`) ruft als einziger Werkzeuge des Scripts auf (`ai.tools` →
+  Ereignis `ai.tool` → `ai.toolResult`, `supportsTools`).
   Anbieter offen gehalten: `AIProviders.all` (ScriptXKit) listet sie, jeder bringt `status()` (`AIProviderState`) und eine Anleitung
   (`AIProviderSetup`) mit; Einstellungen › KI (`AISettings`) zeigt Zustand, fehlende Schritte und eine Probeanfrage (`AIProviders.test`).
   `new AI()` ohne Angabe nutzt den gewählten Anbieter (`AIProviders.preferredID`, UserDefaults `aiProvider`); kein stilles Ausweichen.
   MCP (K4): `core/src/aitools.js` (`AITools`, Host-Gruppe `tools.*`) → `AIToolsHost` → `ToolRegistry` (je Prozess ein Unix-Socket
   `~/Library/Application Support/ScriptX/MCP/<pid>.sock`, `LocalSocket`, umlenkbar mit `SCRIPTX_MCP_DIR`) ← `MCPServer` (stdio, `scriptx mcp`
   bzw. `ScriptX mcp` über `AppEntry`); Eintrag in KI-Apps `MCPSetup` (Einstellungen › KI › `MCPSection`). Tests `AIToolsTests` nur mit eigenem Socket-Ordner.
-  Nur Abo-Modelle oder lokale KI: nie API-Schlüssel nutzen oder weiterreichen, der KI (`AI`) keine Werkzeuge geben. Tests mit nachgebautem `claude`/`codex`/Ollama-Dienst (`AITests`, `CodexTests`, `OllamaTests`), keine echten Anfragen.
+  Nur Abo-Modelle oder lokale KI: nie API-Schlüssel nutzen oder weiterreichen, der KI (`AI`) keine Werkzeuge des Systems geben
+  (nur die, die das Script selbst in `ai.tools` mitgibt, und nur an Anbieter mit `supportsTools`). Tests mit nachgebautem `claude`/`codex`/Ollama-Dienst bzw. Anbieter (`AITests`, `CodexTests`, `OllamaTests`, `AppleAITests`), keine echten Anfragen.
 - `editor/` – Editor-Seite (CodeMirror): `src/editor.js`, `src/complete.js` (Vervollständigung, reines JS), `src/scriptable-api.js` (API-Liste).
   Nach Änderungen `tools/build-editor.sh` (braucht Deno); das Ergebnis `editor/dist/editor.html` liegt im Git, `build-mac.sh` kopiert es nach
   `hosts/mac/App/editor.html` (nicht im Git). In der App: `ScriptEditor` (WebView, offene Dokumente), in ScriptXKit `ScriptDocument`

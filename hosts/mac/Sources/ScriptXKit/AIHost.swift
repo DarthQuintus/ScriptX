@@ -13,6 +13,20 @@ struct AIRequest: Sendable {
     var images: [Image] = []
     /// Kennung eines früheren Gesprächs, das fortgesetzt wird.
     var session: String?
+    /// Werkzeuge des Scripts (nur Anbieter mit `supportsTools`)
+    var tools: [AITool] = []
+    /// Ruft ein Werkzeug im Script auf: (Name, Argumente als JSON) → Antwort als Text. Setzt `AIHost`.
+    var callTool: (@Sendable (String, String) async throws -> String)?
+}
+
+/// Werkzeug, das ein Script der KI mitgibt (`ai.tools`).
+struct AITool: Sendable {
+    let name: String
+    let description: String
+    /// JSON-Schema der Argumente (type "object") als JSON
+    let parameters: Data
+
+    var schema: [String: Any] { (try? JSONSerialization.jsonObject(with: parameters)) as? [String: Any] ?? ["type": "object"] }
 }
 
 /// Wo ein Anbieter bei der Einrichtung steht (Einstellungen der App).
@@ -56,9 +70,9 @@ public struct AIProviderStatus: Sendable {
         self.reason = reason
     }
 
-    func dictionary(preferred: Bool) -> [String: Any] {
+    func dictionary(preferred: Bool, tools: Bool = false) -> [String: Any] {
         ["id": id, "name": name, "available": reason == nil, "plan": plan ?? NSNull(), "reason": reason ?? NSNull(), "preferred": preferred,
-         "models": models]
+         "models": models, "tools": tools]
     }
 }
 
@@ -86,6 +100,8 @@ public struct AIProviderSetup: Sendable {
     public var loginTitle: String?
     /// Befehl zum Starten des Dienstes (Zustand `notRunning`)
     public var startCommand: String?
+    /// Teil des Systems (Apple KI): nichts zu installieren; `loginCommand` ist dann eine Adresse der Systemeinstellungen
+    public var builtIn = false
 }
 
 /// Fehler einer KI-Anfrage aus der App (Probeanfrage in den Einstellungen).
@@ -98,7 +114,7 @@ public struct AIProviderError: LocalizedError, Sendable {
 /// Die eingebauten KI-Anbieter – für die Scripts (`AIHost`) und für die Einrichtung in der App.
 public enum AIProviders {
     /// Reihenfolge = Anzeige; der erste ist die Vorgabe von `new AI()`.
-    static let all: [AIProvider] = [ClaudeCodeProvider(), CodexProvider(), OllamaProvider()]
+    static let all: [AIProvider] = [ClaudeCodeProvider(), CodexProvider(), OllamaProvider(), AppleIntelligenceProvider()]
 
     public struct Entry: Identifiable, Sendable {
         public let id: String
@@ -206,8 +222,14 @@ protocol AIProvider: Sendable {
     var setup: AIProviderSetup { get }
     /// Blockiert kurz (startet ggf. ein Programm).
     func status() -> AIProviderStatus
+    /// Kann Werkzeuge des Scripts aufrufen (`ai.tools`); Vorgabe: nein.
+    var supportsTools: Bool { get }
     /// `done` kommt genau einmal, auch nach dem Abbrechen.
     func ask(_ request: AIRequest, onText: @escaping @Sendable (String) -> Void, done: @escaping @Sendable (AIResult) -> Void) -> AITask
+}
+
+extension AIProvider {
+    var supportsTools: Bool { false }
 }
 
 /// Rückfrage, bevor ein Script die KI nutzt – Anfragen laufen über das Abo des Nutzers.
@@ -246,7 +268,7 @@ final class AIHost: @unchecked Sendable {
               done: @escaping @Sendable (AIResult) -> Void) {
         if name == "ai.providers" {
             let preferred = preferredID
-            done(.success(["providers": providers.map { $0.status().dictionary(preferred: $0.id == preferred) }]))
+            done(.success(["providers": providers.map { $0.status().dictionary(preferred: $0.id == preferred, tools: $0.supportsTools) }]))
             return
         }
         guard let id = p["id"] as? String, let prompt = p["prompt"] as? String else {
@@ -265,6 +287,22 @@ final class AIHost: @unchecked Sendable {
         request.images = (p["images"] as? [[String: Any]] ?? []).compactMap {
             guard let type = $0["mediaType"] as? String, let data = $0["data"] as? String else { return nil }
             return AIRequest.Image(mediaType: type, data: data)
+        }
+        request.tools = (p["tools"] as? [[String: Any]] ?? []).compactMap {
+            guard let name = $0["name"] as? String else { return nil }
+            let schema = $0["parameters"] as? [String: Any] ?? ["type": "object"]
+            return AITool(name: name, description: $0["description"] as? String ?? "",
+                          parameters: (try? JSONSerialization.data(withJSONObject: schema)) ?? Data("{}".utf8))
+        }
+        if !request.tools.isEmpty {
+            guard provider.supportsTools else {
+                done(.failure(WireError("invalid_params", "\(provider.name) kann keine Werkzeuge aufrufen. ai.tools leeren oder einen Anbieter mit Werkzeugen wählen (AI.providers(): tools).")))
+                return
+            }
+            request.callTool = { [weak self] tool, json in
+                guard let self else { throw CancellationError() }
+                return try await self.callTool(request: id, tool: tool, json: json, emit: emit)
+            }
         }
         let ready = request
         lock.withLock { _ = starting.insert(id) }
@@ -296,6 +334,7 @@ final class AIHost: @unchecked Sendable {
                 self?.starting.remove(id)
                 self?.tasks[id] = nil
             }
+            self?.failToolCalls(of: id)
             // Wer geantwortet hat: Rückfragen des Scripts bleiben bei diesem Anbieter
             done(result.map { value in
                 guard var answer = value as? [String: Any] else { return value }
@@ -317,6 +356,58 @@ final class AIHost: @unchecked Sendable {
             starting.remove(id)
             return tasks[id]
         }?.cancel()
+        failToolCalls(of: id)
+    }
+
+    // MARK: Werkzeuge des Scripts
+
+    /// So lange wartet ein Werkzeugaufruf höchstens aufs Script.
+    var toolTimeout: TimeInterval = 300
+    private var toolCalls: [String: (request: String, done: CheckedContinuation<String, Error>)] = [:]
+
+    /// Reicht den Aufruf der KI als Ereignis ai.tool ans Script und wartet auf ai.toolResult.
+    private func callTool(request id: String, tool: String, json: String,
+                          emit: @escaping @Sendable (String, [String: Any]) -> Void) async throws -> String {
+        let call = UUID().uuidString
+        let arguments = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+        let timeout = toolTimeout
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (c: CheckedContinuation<String, Error>) in
+                let open = lock.withLock { () -> Bool in
+                    guard !Task.isCancelled, tasks[id] != nil || starting.contains(id) else { return false }
+                    toolCalls[call] = (id, c)
+                    return true
+                }
+                guard open else {
+                    c.resume(throwing: CancellationError())
+                    return
+                }
+                emit("ai.tool", ["id": id, "call": call, "tool": tool, "arguments": arguments])
+                DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in
+                    self?.finishTool(call, .failure(WireError("host_error", "Das Werkzeug „\(tool)“ hat nach \(Int(timeout / 60)) Minuten nicht geantwortet.")))
+                }
+            }
+        } onCancel: { [weak self] in
+            self?.finishTool(call, .failure(CancellationError()))
+        }
+    }
+
+    /// Antwort des Scripts (ai.toolResult). Ein Fehler geht als Text an die KI, damit sie darauf eingehen kann.
+    func toolResult(call: String, text: String, isError: Bool) {
+        finishTool(call, .success(isError ? "Fehler: " + text : text))
+    }
+
+    private func finishTool(_ call: String, _ result: Result<String, Error>) {
+        lock.withLock { toolCalls.removeValue(forKey: call) }?.done.resume(with: result)
+    }
+
+    private func failToolCalls(of id: String) {
+        let open = lock.withLock { () -> [CheckedContinuation<String, Error>] in
+            let calls = toolCalls.filter { $0.value.request == id }
+            calls.keys.forEach { toolCalls[$0] = nil }
+            return calls.values.map(\.done)
+        }
+        open.forEach { $0.resume(throwing: CancellationError()) }
     }
 
     /// Am Ende eines Laufs: nichts weiterrechnen lassen, es kostet Kontingent.
@@ -326,5 +417,50 @@ final class AIHost: @unchecked Sendable {
             return Array(tasks.values)
         }
         all.forEach { $0.cancel() }
+        let calls = lock.withLock { () -> [CheckedContinuation<String, Error>] in
+            defer { toolCalls.removeAll() }
+            return toolCalls.values.map(\.done)
+        }
+        calls.forEach { $0.resume(throwing: CancellationError()) }
     }
 }
+
+/// Anfrage, die als Swift-Task läuft (Ollama, Apple KI); Abbrechen beendet den Task (Ollama: schließt die Verbindung).
+final class AsyncAITask: AITask, @unchecked Sendable {
+    private let lock = NSLock()
+    private var done: (@Sendable (AIResult) -> Void)?
+    private var task: Task<Void, Never>?
+
+    init(done: @escaping @Sendable (AIResult) -> Void) {
+        self.done = done
+    }
+
+    func run(_ work: Task<AIResult, Never>) {
+        let watcher = Task { [weak self] in
+            let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            self?.finish(result)
+        }
+        let cancelled = lock.withLock { () -> Bool in
+            task = watcher
+            return done == nil
+        }
+        if cancelled { watcher.cancel() }
+    }
+
+    func finish(_ result: AIResult) {
+        let d = lock.withLock { () -> (@Sendable (AIResult) -> Void)? in
+            defer { done = nil }
+            return done
+        }
+        d?(result)
+    }
+
+    func abort(_ error: Error) {
+        finish(.failure(error))
+        lock.withLock { task }?.cancel()
+    }
+
+    func cancel() { abort(WireError("cancelled", "Abgebrochen")) }
+}
+
+

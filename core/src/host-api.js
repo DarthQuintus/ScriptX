@@ -89,6 +89,7 @@ export const HOST_CALLS = {
   'ai.providers':      { mode: 'async', cap: 'ai' },
   'ai.ask':            { mode: 'async', cap: 'ai' },
   'ai.cancel':         { mode: 'sync',  cap: 'ai' },
+  'ai.toolResult':     { mode: 'sync',  cap: 'ai' },
   // Werkzeuge für KI-Apps (MCP)
   'tools.open':        { mode: 'sync',  cap: 'tools' },
   'tools.update':      { mode: 'sync',  cap: 'tools' },
@@ -99,4 +100,4 @@ export const HOST_CALLS = {
   'widget.present':    { mode: 'async', cap: 'ui' },
 };
 
-export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta', 'tools.call'];
+export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta', 'ai.tool', 'tools.call'];

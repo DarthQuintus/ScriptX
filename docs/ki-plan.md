@@ -1,6 +1,6 @@
 # Plan: KI in ScriptX
 
-Stand: 2026-12-12 · Status: K1 ✅, K6 ✅ (Ollama); K3 gebaut, **echter Test mit Codex steht aus**; K4 ✅ (MCP) (Stand: „Fortschritt“ am Ende)
+Stand: 2026-12-12 · Status: K1 ✅, K6 ✅ (Ollama); K3 gebaut, **echter Test mit Codex steht aus**; K4 ✅ (MCP); K5 ✅ (Apple KI mit Werkzeugen) (Stand: „Fortschritt“ am Ende)
 
 ## Ziel
 
@@ -19,6 +19,7 @@ In Scriptable (iPad/iPhone) gibt es die Schnittstelle nicht; Scripts müssen das
 | ChatGPT-App über MCP | Lokale Server laut OpenAI-Doku nur im Codex-Bereich der App, nicht im normalen Chat |
 | Apple KI auf dem Mac | Läuft (Test: 9 s), aber nur 4096 Token und im Test fehlerhafter Code. Nur für kleine Aufgaben |
 | Apple Private Cloud, direkt | Scheitert im Test. Apple verlangt eine Berechtigung (Small Business Program), die der Regel „kein Bereitstellungsprofil“ widerspricht |
+| Apple Private Cloud über Kurzbefehl | Möglich (Idee, 2026-12-12, vom Nutzer zurückgestellt): ScriptX startet einen selbst angelegten Kurzbefehl „Modell verwenden“ mit `shortcuts run`; ohne laufenden Text und ohne Werkzeuge |
 | Apple Private Cloud über `fm` | `/usr/bin/fm` verlangt `sudo fm license`; die Bedingungen schränken den Zugriff durch Programme ein. Nicht nutzen |
 
 ## Bauweise
@@ -37,7 +38,7 @@ In Scriptable (iPad/iPhone) gibt es die Schnittstelle nicht; Scripts müssen das
 | K1 ✅ | Erkennung (`ScriptX`), `AI`-Klasse, Host-Aufrufe, Mock, Tests; Anbieter Claude Code | Beispiel-Script zeigt eine laufende Antwort über das Claude-Abo; Tests grün |
 | K3 🔶 | Anbieter ChatGPT über Codex (vorher Bedingungen prüfen) | Anfrage über das ChatGPT-Abo |
 | K4 ✅ | MCP-Server, Eintrag für die Claude-App (auf Wunsch auch Codex) | Claude-App ruft ein Werkzeug eines laufenden Scripts auf |
-| K5 | Anbieter Apple KI lokal für kleine Aufgaben, mit Werkzeugaufrufen | Beispiel-Script erhält einen Werkzeugaufruf |
+| K5 ✅ | Anbieter Apple KI lokal für kleine Aufgaben, mit Werkzeugaufrufen | Beispiel-Script erhält einen Werkzeugaufruf |
 | K6 ✅ | Anbieter Ollama (lokale Modelle, ohne Konto) | Antwort eines lokalen Modells über `new AI("ollama")` |
 
 Jeder Schritt endet mit Test und Rückmeldung. K2 entfällt hier (gehörte zu einem anderen Projekt).
@@ -52,29 +53,32 @@ Jeder Schritt endet mit Test und Rückmeldung. K2 entfällt hier (gehörte zu ei
 
 ## Fortschritt (für eine neue Sitzung)
 
-**Stand 2026-12-12.** Drei Anbieter: `claude` (Claude Code) ✅, `ollama` (lokal) ✅, `chatgpt` (Codex) gebaut, echter Test offen.
-K4 (MCP-Server, `AITools`) ✅, vom Nutzer in Claude Code und der Claude-App bestätigt.
-Als Nächstes K5 (Apple KI). K3 abschließen, sobald die OpenAI-Anmeldung des Nutzers klappt.
+**Stand 2026-12-12.** Vier Anbieter: `claude` (Claude Code) ✅, `ollama` (lokal) ✅, `apple` (Apple Intelligence, mit Werkzeugen) ✅,
+`chatgpt` (Codex) gebaut, echter Test offen. K4 (MCP-Server, `AITools`) ✅, vom Nutzer in Claude Code und der Claude-App bestätigt.
+K5 per CLI geprüft und vom Nutzer in der App bestätigt (2026-12-12). Danach sind alle Schritte bis auf K3 erledigt;
+K3 abschließen, sobald die OpenAI-Anmeldung des Nutzers klappt. Mögliche Erweiterung: `ai.think` (siehe K6).
 
 ### Überblick Code
 
 - Kern: `core/src/ai.js` (`AI`, `ScriptX`), Aufrufe `ai.providers`/`ai.ask`/`ai.cancel` in `host-api.js`, Mock, `docs/host-api.md` (Abschnitt „ai“).
 - Mac (`hosts/mac/Sources/ScriptXKit/`): `AIHost.swift` (`AIProvider`-Protokoll, `AIProviders.all`, Zustände, Rückfrage `AIPermission`,
   Modellwahl `AIProviders.preferredModel`), `AIProcess.swift` (`AIProcessTask`: Unterprozess, Zeilen lesen, Abbrechen – für Claude und Codex),
-  `ClaudeCodeProvider.swift`, `CodexProvider.swift`, `OllamaProvider.swift` (HTTP an `127.0.0.1:11434`).
+  `ClaudeCodeProvider.swift`, `CodexProvider.swift`, `OllamaProvider.swift` (HTTP an `127.0.0.1:11434`), `AppleIntelligenceProvider.swift`
+  (FoundationModels, `ScriptTool`, `AppleSchema`). `AsyncAITask` (in `AIHost.swift`) für Anbieter, die als Swift-Task laufen.
 - App: Einstellungen › KI (`AISettings`/`AIProviderSection` in `SettingsView.swift`), Rückfrage vor der ersten Nutzung in `ScriptTrust.swift`.
-- Tests: `AITests` (10), `CodexTests` (7), `OllamaTests` (5) – nur nachgebaute Programme bzw. Dienste, keine echten Anfragen.
-- Beispiel: `examples/KI-Test.js`.
+- Tests: `AITests` (10), `CodexTests` (7), `OllamaTests` (5), `AppleAITests` (5) – nur nachgebaute Programme bzw. Dienste, keine echten Anfragen.
+- Beispiele: `examples/KI-Test.js`, `examples/KI-Apple.js` (Werkzeuge).
 
 In einem Script:
 
 ```js
-const ai = new AI()                 // gewählter Anbieter (Einstellungen › KI); fest: new AI("claude" | "chatgpt" | "ollama")
+const ai = new AI()                 // gewählter Anbieter (Einstellungen › KI); fest: new AI("claude" | "chatgpt" | "ollama" | "apple")
 ai.instructions = "…"; ai.model = null   // z. B. "sonnet"; bei Ollama "gemma3:4b" (null = in den Einstellungen gewählt)
 ai.onText = (neu, gesamt) => {}     // laufender Text (Codex: je Abschnitt auf einmal)
+ai.tools = [{ name, description, parameters /* JSON-Schema */, run: async (args) => Text | Objekt }]  // nur "apple"; sonst invalid_params
 const text = await ai.ask(prompt, [bild])  // Image oder Data; weiteres ask() = Rückfrage mit Verlauf
 ai.cancel(); ai.reset(); ai.isBusy; ai.limits  // limits nur bei Claude: {fiveHour, sevenDay} mit {used 0–1, resetsAt ms}
-await AI.providers()                // [{id, name, available, plan, reason, preferred, models}]
+await AI.providers()                // [{id, name, available, plan, reason, preferred, models, tools}]
 ```
 
 Fehler tragen `e.code`: `login_required`, `limit_reached`, `refused`, `cancelled`, `invalid_params`, `host_error`.
@@ -164,6 +168,27 @@ der Nutzer übernahm, die Notiz stand danach in der Liste. Werkzeuge, die erst w
 - **Mögliche Erweiterung:** Nachdenken abschalten nur als Option, die ein Script setzt (z. B. `ai.think = false` → `think: false` an Ollama),
   **nie als Vorgabe**. Vorher prüfen, wie Ollama bei Modellen ohne Denken reagiert; neue Eigenschaft auch in `editor/src/scriptable-api.js` eintragen.
 
+### K5: Umsetzung (Apple Intelligence, mit Werkzeugen)
+
+- FoundationModels (ab macOS 26, alles hinter `#available`); Zustand aus `SystemLanguageModel.default.availability`:
+  `deviceNotEligible` → `notInstalled`, `appleIntelligenceNotEnabled` → `notLoggedIn`, `modelNotReady` → `noModel`.
+  Einstellungen › KI: `setup.builtIn` – statt Terminal-Schritten „Systemeinstellungen öffnen“.
+- `model`: `null`/`"general"` oder `"contentTagging"`. Keine Bilder (`invalid_params`). Verlauf: `Transcript` je Gespräch im Speicher
+  (20 Gespräche); je Anfrage eine neue `LanguageModelSession` aus dem Verlauf, damit sie die Werkzeuge dieser Anfrage bekommt.
+  Zu langes Gespräch → `limit_reached`, Schutzregeln/Ablehnung → `refused`.
+- Werkzeuge: `ai.tools` im Kern (gleiche Form wie `AITools.add`, Prüfung `checkAITool` in `ai.js`). `ai.ask` schickt `tools` mit;
+  ein Anbieter ohne `supportsTools` lehnt sie ab (`invalid_params`) – Claude, Codex, Ollama bekommen weiterhin keine Werkzeuge.
+  Aufruf: `ScriptTool` (Arguments = `GeneratedContent`, Schema aus dem JSON-Schema über `AppleSchema`/`DynamicGenerationSchema`) →
+  `AIRequest.callTool` → `AIHost` sendet `ai.tool {id, call, tool, arguments}` → Script → `ai.toolResult {call, text, isError}`.
+  Fehler des Werkzeugs gehen als „Fehler: …“ an das Modell; Rückgabe Text oder JSON, Bilder nicht. 5 Minuten Frist, Abbrechen beendet offene Aufrufe.
+- Probe 2026-12-12 per CLI (`.build/debug/scriptx run KI-Apple --root examples --no-ui`): beide Werkzeuge aufgerufen, richtige Antwort, 6,5 s.
+
+**In der App geprüft** (2026-12-12, vom Nutzer: alles funktioniert):
+
+1. Einstellungen › KI › Apple Intelligence zeigt „Bereit“; Probeanfrage.
+2. `examples/KI-Apple.js` in der App starten: Rückfrage „KI nutzen?“ (lokal), dann Antwort mit Uhrzeit und Summe.
+3. Eigene Frage über die Argumente oder ein eigenes Werkzeug; Rückfrage im selben Gespräch.
+
 ### Sonstiges
 
 - K3 und K6 sind committet (2026-12-12, Commit „KI-Anbieter ChatGPT (K3) und Ollama (K6) …“, nicht gepusht). Commit nur, wenn der Nutzer es möchte; pushen nur auf Wunsch.
@@ -171,4 +196,4 @@ der Nutzer übernahm, die Notiz stand danach in der Liste. Werkzeuge, die erst w
 - Installiert: `/Applications/ScriptX.app` und `build/scriptx` mit allen drei Anbietern und K4 (2026-12-12 abends).
 - Der Swift-Build warnt in `ClaudeCodeProvider.swift` (`Any?` zu `Any`); Build und Tests laufen trotzdem durch.
 
-**Startsatz für die neue Sitzung:** „Lies docs/ki-plan.md und mach mit K5 weiter“ – oder, sobald die OpenAI-Anmeldung klappt: „Lies docs/ki-plan.md und teste K3 mit echtem Codex.“
+**Startsatz für die neue Sitzung:** „Lies docs/ki-plan.md und teste K3 mit echtem Codex“ (sobald die OpenAI-Anmeldung klappt) – oder eine Erweiterung wie `ai.think`.

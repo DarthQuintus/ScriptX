@@ -74,3 +74,53 @@ test('AI: ohne Fähigkeit kommt UnsupportedError', async () => {
   const { logs } = await run('try { await new AI().ask("x") } catch (e) { console.log(e.name) }', { capabilities: ['fs'] });
   eq(logs, ['UnsupportedError']);
 });
+
+test('AI: Werkzeuge des Scripts – Aufruf, Fehler, unbekanntes Werkzeug, JSON', async () => {
+  const results = [];
+  const { host, logs } = await run(`
+    const ai = new AI("apple")
+    ai.tools = [
+      { name: "wetter", description: "Wetter für einen Ort", parameters: { type: "object", properties: { ort: { type: "string" } }, required: ["ort"] },
+        run: async ({ ort }) => { console.log("wetter " + ort); return { ort, grad: 21 } } },
+      { name: "kaputt", run: () => { throw new Error("geht nicht") } },
+      { name: "bild", run: () => Image.fromData(Data.fromBase64String("${base64Encode(fakePNG(2, 2))}")) },
+    ]
+    console.log(await ai.ask("Wie warm ist es?"))
+  `, { ai: async (p, emit) => {
+    results.push(await emit.tool('wetter', { ort: 'Bern' }));
+    results.push(await emit.tool('kaputt'));
+    results.push(await emit.tool('fehlt'));
+    results.push(await emit.tool('bild'));
+    return { text: 'Es sind 21 Grad.' };
+  } });
+  eq(logs.filter((l) => !l.startsWith('AI.tools ')), ['wetter Bern', 'Es sind 21 Grad.']);
+  eq(results, [
+    { text: '{"ort":"Bern","grad":21}', isError: false },
+    { text: 'geht nicht', isError: true },
+    { text: 'Unbekanntes Werkzeug: fehlt', isError: true },
+    { text: 'AI: Werkzeuge können der KI nur Text oder JSON zurückgeben.', isError: true },
+  ]);
+  const r = host.state.aiRequests[0];
+  eq(r.provider, 'apple');
+  eq(r.tools.map((t) => t.name), ['wetter', 'kaputt', 'bild']);
+  eq(r.tools[1].parameters, { type: 'object', properties: {} });
+});
+
+test('AI: ungültige Werkzeuge werden vor der Anfrage abgelehnt', async () => {
+  const { host, logs } = await run(`
+    const ai = new AI()
+    for (const t of ["x", [{ name: "a b", run() {} }], [{ name: "a" }], [{ name: "a", run() {} }, { name: "a", run() {} }],
+                     [{ name: "a", parameters: { type: "string" }, run() {} }]]) {
+      ai.tools = t
+      try { await ai.ask("Frage") } catch (e) { console.log(e.message) }
+    }
+  `);
+  eq(host.state.aiRequests.length, 0);
+  eq(logs, [
+    'AI.tools muss eine Liste von Werkzeugen sein.',
+    'AI.tools: Ungültiger Name „a b“ (nur Buchstaben, Ziffern, _ und -, höchstens 64 Zeichen).',
+    'AI.tools: „a“ braucht eine Funktion run.',
+    'AI.tools: Werkzeugname „a“ kommt doppelt vor.',
+    'AI.tools: parameters von „a“ muss ein JSON-Schema mit type "object" sein.',
+  ]);
+});

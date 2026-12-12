@@ -135,7 +135,7 @@ final class AITests: XCTestCase {
         } catch let error as AIProviderError {
             XCTAssertEqual(error.code, "login_required")
         }
-        XCTAssertEqual(AIProviders.list.map(\.id), ["claude", "chatgpt", "ollama"])
+        XCTAssertEqual(AIProviders.list.map(\.id), ["claude", "chatgpt", "ollama", "apple"])
         XCTAssertFalse(missing.setup.installCommand.isEmpty)
     }
 
