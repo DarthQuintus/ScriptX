@@ -27,6 +27,7 @@ struct ContentView: View {
         .sheet(item: $model.lookScript) { ScriptLookSheet(script: $0) }
         .sheet(item: $model.historyScript) { HistorySheet(script: $0) }
         .sheet(item: $model.reportScript) { ReportSheet(script: $0) }
+        .sheet(item: $model.automationScript) { AutomationSheet(script: $0) }
         .confirmationDialog(model.scriptToDelete.map { Text("„\($0.name)“ in den Papierkorb legen?") } ?? Text(verbatim: ""),
                             isPresented: Binding(get: { model.scriptToDelete != nil }, set: { if !$0 { model.scriptToDelete = nil } }),
                             presenting: model.scriptToDelete) { script in

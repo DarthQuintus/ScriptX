@@ -534,7 +534,7 @@ export function createMockHost(opts = {}) {
       return { ids };
     },
 
-    'ai.providers': async () => ({ providers: [{ id: 'claude', name: 'Claude', available: true, plan: 'pro', reason: null, preferred: true }] }),
+    'ai.providers': async () => ({ providers: [{ id: 'claude', name: 'Claude', available: true, plan: 'pro', reason: null, preferred: true, models: [] }] }),
     'ai.ask': async (params) => {
       state.aiRequests.push(params);
       const cancelled = new Promise((_, reject) => state.aiCancel.set(params.id, () => reject(new WireError('cancelled', 'Abgebrochen'))));

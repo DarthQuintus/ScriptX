@@ -2,6 +2,7 @@
 // Wie in Scriptable endet ein Lauf nicht schon, wenn der oberste Code durch ist, sondern erst,
 // wenn keine Host-Aufrufe (Netz, Dialoge …) und keine Timer mehr ausstehen – oder Script.complete() kommt.
 import { HostError } from './errors.js';
+import { msg } from './messages.js';
 
 // Schließt der Nutzer das Fenster einer WebView, ist das Script für ihn zu Ende. Rührt es sich danach so viele
 // Sekunden lang nicht mehr (nur noch Timer oder Abfragen an die geschlossene Seite), wird der Lauf beendet.
@@ -15,7 +16,7 @@ export function createRun(bridge) {
   let cancelled = false;
   let resolveEnd;
   const ended = new Promise((r) => { resolveEnd = r; });
-  const output = { shortcutOutput: undefined, widget: undefined };
+  const output = { shortcutOutput: undefined, widget: undefined, menuBar: undefined };
 
   function finish(result) {
     if (finished) return;
@@ -62,7 +63,7 @@ export function createRun(bridge) {
     finish({ ok: true, reason: 'closed' });
   }
 
-  const cancelledError = () => new HostError('cancelled', 'Script wurde abgebrochen.', 'Script');
+  const cancelledError = () => new HostError('cancelled', msg('Script wurde abgebrochen.'), 'Script');
 
   // Bridge für das Script: zählt offene Aufrufe; nach dem Abbrechen schlägt jeder Aufruf fehl.
   // log.write bleibt immer erlaubt, damit Meldungen nach dem Ende nicht verloren gehen.

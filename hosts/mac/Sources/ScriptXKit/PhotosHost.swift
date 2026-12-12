@@ -44,7 +44,7 @@ enum PhotosHost {
         guard !list.isEmpty else { done(.failure(WireError("not_found", "Kein Bild in der Fotos-Mediathek."))); return }
         let box = UncheckedBox(value: list)
         PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(box.value as NSArray) }, completionHandler: { ok, error in
-            done(ok ? .success(nil) : .failure(WireError("cancelled", error?.localizedDescription ?? "Nicht gelöscht")))
+            done(ok ? .success(nil) : .failure(WireError("cancelled", raw: error?.localizedDescription ?? String(localized: "Nicht gelöscht", bundle: .module))))
         })
     }
 }

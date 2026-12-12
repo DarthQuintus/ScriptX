@@ -11,7 +11,13 @@ struct WireError: Error {
     var feature: String?
     var platform: String?
 
-    init(_ code: String, _ message: String, feature: String? = nil, platform: String? = nil) {
+    /// Meldung für Script-Autoren: Text-Literal, übersetzt über den String Catalog von ScriptXKit (Deutsch/Englisch).
+    init(_ code: String, _ message: String.LocalizationValue, feature: String? = nil, platform: String? = nil) {
+        self.init(code, raw: String(localized: message, bundle: .module), feature: feature, platform: platform)
+    }
+
+    /// Meldung, die schon fertig ist (z. B. `localizedDescription` des Systems).
+    init(_ code: String, raw message: String, feature: String? = nil, platform: String? = nil) {
         self.code = code
         self.message = message
         self.feature = feature

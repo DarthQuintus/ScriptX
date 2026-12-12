@@ -5,8 +5,9 @@ import { Image, imageBytes } from './image.js';
 import { HostError, UnsupportedError, logCallbackError } from './errors.js';
 import { base64Encode, base64Decode, utf8Encode } from './encoding.js';
 import { joinPath } from './paths.js';
+import { msg } from './messages.js';
 
-const dialogCancelled = (what) => new HostError('cancelled', `${what}: abgebrochen.`, what);
+const dialogCancelled = (what) => new HostError('cancelled', msg('{0}: abgebrochen.', what), what);
 
 function isExistingFile(bridge, s) {
   if (!s.startsWith('/')) return false;
@@ -114,7 +115,7 @@ export function createPhotos(bridge) {
   const latest = async (kind, count) => {
     const r = await bridge.call('sys.photosLatest', { kind, count: many(count) });
     const list = r.images.map((b64) => Image._fromBytes(base64Decode(b64))).filter(Boolean);
-    if (!list.length) throw new HostError('not_found', 'Kein Bild in der Fotos-Mediathek.', 'Photos');
+    if (!list.length) throw new HostError('not_found', msg('Kein Bild in der Fotos-Mediathek.'), 'Photos');
     return list;
   };
   const removeLatest = async (kind, count) => { await bridge.call('sys.photosRemove', { kind, count: many(count) }); };
@@ -124,7 +125,7 @@ export function createPhotos(bridge) {
       const r = await bridge.call('ui.pickFile', { types: ['public.image'], multiple: false, directory: false });
       if (!r.paths || !r.paths.length) throw dialogCancelled('Photos.fromLibrary');
       const img = Image.fromFile(r.paths[0]);
-      if (!img) throw new HostError('invalid_image', `Kein lesbares Bild: ${r.paths[0]}`, 'Photos.fromLibrary');
+      if (!img) throw new HostError('invalid_image', msg('Kein lesbares Bild: {0}', r.paths[0]), 'Photos.fromLibrary');
       return img;
     },
     async save(image) {

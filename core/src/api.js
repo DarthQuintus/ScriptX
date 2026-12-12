@@ -79,6 +79,6 @@ export function createApi({ bridge, run, name, args }) {
     Dictation: createDictation(bridge),
     // nur in ScriptX
     AI: createAIClass(bridge, nextId),
-    ScriptX: createScriptXInfo(bridge),
+    ScriptX: createScriptXInfo(bridge, run),
   };
 }

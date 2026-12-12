@@ -7,6 +7,8 @@ import { createApi } from './api.js';
 import { createRun } from './run.js';
 import { basename, dirname } from './paths.js';
 import { widgetTree } from './widget.js';
+import { menuBarFromWidget } from './menubar.js';
+import { msg, setMessageLanguage } from './messages.js';
 
 const AsyncFunction = (async () => {}).constructor;
 
@@ -19,6 +21,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   runsFromHomeScreen: false,
   runsWithSiri: false,
   widgetFamily: null,
+  runsInMenuBar: false, // nur ScriptX: Lauf für die Menüleiste (ScriptX.setMenuBar)
+  runsOnSchedule: false, // nur ScriptX: Lauf nach Zeitplan oder Auslöser (args.trigger)
 });
 
 export const DEFAULT_ARGS = Object.freeze({
@@ -31,6 +35,8 @@ export const DEFAULT_ARGS = Object.freeze({
   widgetParameter: null,
   notification: null,
   widgetAction: null,
+  menuBarAction: null, // nur ScriptX: Kennung des gewählten Menüleisten-Eintrags
+  trigger: null, // nur ScriptX: "interval" | "daily" | "launch" | "wake" bei Läufen nach Zeitplan
   siriShortcutArguments: {},
 });
 
@@ -70,6 +76,7 @@ export function createConsole(bridge) {
  */
 export async function runScript(source, { bridge, name = 'Script', dir = null, args = {}, config = {}, globals = {}, target = globalThis, onRun = null } = {}) {
   if (!bridge) throw new TypeError('runScript braucht eine Bridge');
+  try { setMessageLanguage(bridge.info().languages); } catch { /* Host ohne info: Deutsch */ }
   const console = createConsole(bridge);
   const run = createRun(bridge);
   if (onRun) onRun(run);
@@ -101,11 +108,13 @@ export async function runScript(source, { bridge, name = 'Script', dir = null, a
   }
   const end = await run.ended;
   const out = { ok: end.ok, exports: module.exports, ...run.output, widget: widgetTree(run.output.widget) };
+  if (run.cancelled) out.cancelled = true;
+  out.menuBar = run.output.menuBar ?? (fullConfig.runsInMenuBar ? menuBarFromWidget(out.widget) : null);
   if (!end.ok) {
     const error = end.error;
     out.error = error;
     if (run.cancelled) {
-      console.warn('Script wurde abgebrochen.');
+      console.warn(msg('Script wurde abgebrochen.'));
     } else {
       if (error && typeof error === 'object' && error.scriptLine === undefined && !error.scriptxModule) {
         error.scriptLine = scriptLineOf(error);

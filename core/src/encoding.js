@@ -1,4 +1,5 @@
 // UTF-8 und Base64 ohne TextEncoder/atob: JSContext (Mac) und libjavascriptcoregtk (Linux) haben beides nicht.
+import { msg } from './messages.js';
 
 export function utf8Encode(str) {
   const out = [];
@@ -69,7 +70,7 @@ export function base64Encode(bytes) {
 
 export function base64Decode(str) {
   const clean = String(str).replace(/[\s=]/g, '');
-  if (/[^A-Za-z0-9+/\-_]/.test(clean) || clean.length % 4 === 1) throw new TypeError('Ungültiges Base64');
+  if (/[^A-Za-z0-9+/\-_]/.test(clean) || clean.length % 4 === 1) throw new TypeError(msg('Ungültiges Base64'));
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let o = 0, buf = 0, bits = 0;
   for (let i = 0; i < clean.length; i++) {

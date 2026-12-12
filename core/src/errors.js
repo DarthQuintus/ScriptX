@@ -1,4 +1,5 @@
 // Fehlerklassen des Kerns. Hosts senden {code, message}; daraus werden hier echte Error-Objekte.
+import { msg } from './messages.js';
 
 export class HostError extends Error {
   constructor(code, message, call = null) {
@@ -11,7 +12,7 @@ export class HostError extends Error {
 
 export class UnsupportedError extends HostError {
   constructor(feature, platform) {
-    super('unsupported', `${feature} wird auf ${platform} nicht unterstützt.`, feature);
+    super('unsupported', msg('{0} wird auf {1} nicht unterstützt.', feature, platform), feature);
     this.name = 'UnsupportedError';
     this.feature = feature;
     this.platform = platform;
@@ -20,8 +21,8 @@ export class UnsupportedError extends HostError {
 
 export function fromWire(error, call) {
   const e = error || {};
-  if (e.code === 'unsupported') return new UnsupportedError(e.feature || call, e.platform || 'dieser Plattform');
-  return new HostError(e.code || 'host_error', e.message || 'Unbekannter Host-Fehler', call);
+  if (e.code === 'unsupported') return new UnsupportedError(e.feature || call, e.platform || msg('dieser Plattform'));
+  return new HostError(e.code || 'host_error', e.message || msg('Unbekannter Host-Fehler'), call);
 }
 
 /** Fehler aus einem Rückruf des Scripts (onSelect, onTap, shouldAllowRequest …) in der Konsole melden statt verschlucken. */

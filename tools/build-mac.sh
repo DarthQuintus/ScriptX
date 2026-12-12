@@ -62,6 +62,9 @@ sign() {
 
 python3 tools/bundle.py
 cp editor/dist/editor.html hosts/mac/App/editor.html
+# Typen für VS Code (Einstellungen › Ordner); Endung .dts statt .d.ts, damit Xcode sie nicht als TypeScript-Quelle behandelt.
+cp types/scriptable.d.ts hosts/mac/App/scriptable.dts
+cp types/jsconfig.json hosts/mac/App/scriptx-jsconfig.json
 # Als .bundle bleibt der Ordner in der App so, wie er ist (Xcode würde die Dateien sonst einzeln ablegen).
 rm -rf hosts/mac/App/Beispiele.bundle
 ditto examples hosts/mac/App/Beispiele.bundle
@@ -73,6 +76,11 @@ if [ -z "$RELEASE" ]; then
   # Neu anlegen statt überschreiben: macOS merkt sich die Signatur zur Datei und würde die geänderte sonst beenden.
   rm -f build/scriptx
   cp "$BIN/scriptx" build/scriptx
+  # Übersetzungen (String Catalogs) liegen in den Ressourcen-Bündeln; ohne sie bricht die CLI bei der ersten Meldung ab.
+  for b in ScriptX_ScriptXKit ScriptX_ScriptXWidgetKit; do
+    rm -rf "build/$b.bundle"
+    ditto "$BIN/$b.bundle" "build/$b.bundle"
+  done
   sign build/scriptx --identifier local.scriptx.cli
 fi
 

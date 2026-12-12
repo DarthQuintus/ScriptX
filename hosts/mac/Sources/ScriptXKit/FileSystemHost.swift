@@ -212,7 +212,7 @@ struct FileSystemHost {
         } catch let e as WireError {
             throw e
         } catch {
-            throw WireError("host_error", error.localizedDescription)
+            throw WireError("host_error", raw: error.localizedDescription)
         }
     }
 

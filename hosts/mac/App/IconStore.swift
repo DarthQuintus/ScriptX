@@ -55,6 +55,19 @@ final class IconStore: ObservableObject {
 
     private func url(_ script: String) -> URL { directory.appendingPathComponent(script + ".png") }
 
+    /// Eigenes Symbol als PNG (für „Teilen“).
+    func pngData(for script: String) -> Data? { try? Data(contentsOf: url(script)) }
+
+    /// Übernimmt ein geteiltes Symbol (PNG, wie von render erzeugt).
+    func setPNG(_ png: Data, for script: String) throws {
+        guard let image = NSImage(data: png), let data = Self.render(image, isApp: false) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try data.write(to: url(script), options: .atomic)
+        set(NSImage(data: data), for: script)
+    }
+
     /// Dialog: Bilddatei oder Programm wählen.
     func choose(for script: String, startInApplications: Bool) {
         let p = NSOpenPanel()

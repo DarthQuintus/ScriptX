@@ -31,5 +31,18 @@
   <key>NSLocationWhenInUseUsageDescription</key><string>Scripts können deinen Standort verwenden, zum Beispiel für das Wetter.</string>
   <key>NSMicrophoneUsageDescription</key><string>Scripts können diktierten Text aufnehmen.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Scripts können Gesprochenes in Text umwandeln.</string>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>JavaScript</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>com.netscape.javascript-source</string></array>
+    </dict>
+  </array>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key><true/>
+  </dict>
 </dict>
 </plist>

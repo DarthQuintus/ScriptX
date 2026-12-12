@@ -11,6 +11,36 @@
         }
       }
     },
+    "%@ gibt es nur in der App ScriptX, nicht im Terminal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is only available in the ScriptX app, not in the terminal."
+          }
+        }
+      }
+    },
+    "%@ nicht unterstützt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ not supported"
+          }
+        }
+      }
+    },
+    "%@ nur in ScriptX.app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ only in ScriptX.app"
+          }
+        }
+      }
+    },
     "(leer)": {
       "localizations": {
         "en": {
@@ -31,6 +61,16 @@
         }
       }
     },
+    "Abgebrochen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled"
+          }
+        }
+      }
+    },
     "Auf GitHub ist noch keine Version veröffentlicht.": {
       "localizations": {
         "en": {
@@ -41,12 +81,326 @@
         }
       }
     },
+    "Beginn und Ende fehlen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start and end are missing."
+          }
+        }
+      }
+    },
+    "Beim ersten Start fragt Claude Code nach der Anmeldung: das Claude-Konto mit Abo wählen, nicht die Anmeldung über die API (Console). Ist Claude Code schon anders angemeldet, in Claude Code „/login“ eingeben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On first launch Claude Code asks you to sign in: choose your Claude account with a subscription, not the API (Console) sign-in. If Claude Code is already signed in differently, type “/login” in Claude Code."
+          }
+        }
+      }
+    },
+    "Bild in img.draw nicht lesbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image in img.draw not readable"
+          }
+        }
+      }
+    },
+    "Bild ist kein Base64": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image is not Base64"
+          }
+        }
+      }
+    },
+    "Bild konnte nicht erzeugt werden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not create image"
+          }
+        }
+      }
+    },
+    "Bild konnte nicht geschrieben werden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not write image"
+          }
+        }
+      }
+    },
+    "Bild lässt sich nicht lesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image cannot be read"
+          }
+        }
+      }
+    },
+    "Bild nicht lesbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image not readable"
+          }
+        }
+      }
+    },
+    "Bild zu groß (%lld × %lld Pixel)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Bild zu groß (%1$lld × %2$lld Pixel)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image too large (%lld × %lld pixels)"
+          }
+        }
+      }
+    },
+    "Body ist kein gültiges Base64": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body is not valid Base64"
+          }
+        }
+      }
+    },
+    "ChatGPT Free, Plus, Pro …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT Free, Plus, Pro …"
+          }
+        }
+      }
+    },
+    "ChatGPT hat nach %lld Minuten nicht geantwortet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT did not answer within %lld minutes."
+          }
+        }
+      }
+    },
+    "ChatGPT meldet: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT reports: %@"
+          }
+        }
+      }
+    },
+    "ChatGPT wollte ein Werkzeug benutzen (%@); ScriptX erlaubt das nicht. Anfrage abgebrochen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT tried to use a tool (%@); ScriptX does not allow that. Request cancelled."
+          }
+        }
+      }
+    },
+    "Claude Code fehlt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code is missing."
+          }
+        }
+      }
+    },
+    "Claude Code will über einen API-Schlüssel abrechnen (%@). Anfrage abgebrochen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code wants to bill via an API key (%@). Request cancelled."
+          }
+        }
+      }
+    },
+    "Claude Code wurde unerwartet beendet (Code %d). %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Claude Code wurde unerwartet beendet (Code %1$d). %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code quit unexpectedly (code %d). %@"
+          }
+        }
+      }
+    },
+    "Claude Pro oder Max": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Pro or Max"
+          }
+        }
+      }
+    },
+    "Claude hat die Anfrage abgelehnt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude declined the request."
+          }
+        }
+      }
+    },
+    "Claude hat nach %lld Minuten nicht geantwortet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude did not respond after %lld minutes."
+          }
+        }
+      }
+    },
+    "Claude meldet: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude reports: %@"
+          }
+        }
+      }
+    },
+    "Codex fehlt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex is missing."
+          }
+        }
+      }
+    },
+    "Codex wurde unerwartet beendet (Code %d). %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Codex wurde unerwartet beendet (Code %1$d). %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex quit unexpectedly (code %d). %@"
+          }
+        }
+      }
+    },
+    "Das Ende des Termins liegt vor dem Beginn.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The event ends before it starts."
+          }
+        }
+      }
+    },
+    "Das Mikrofon ließ sich nicht starten: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start the microphone: %@"
+          }
+        }
+      }
+    },
+    "Das Modell „%@“ ist in Ollama nicht geladen. Im Terminal „ollama pull %@“ ausführen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Das Modell „%1$@“ ist in Ollama nicht geladen. Im Terminal „ollama pull %2$@“ ausführen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model “%1$@” is not available in Ollama. Run “ollama pull %2$@” in Terminal."
+          }
+        }
+      }
+    },
     "Datei": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "File"
+          }
+        }
+      }
+    },
+    "Datei nicht gefunden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File not found: %@"
+          }
+        }
+      }
+    },
+    "Daten fehlen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data missing"
+          }
+        }
+      }
+    },
+    "Daten sind kein Base64": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data is not Base64"
           }
         }
       }
@@ -71,6 +425,26 @@
         }
       }
     },
+    "Dein ChatGPT-Kontingent ist aufgebraucht. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your ChatGPT usage limit has been reached. %@"
+          }
+        }
+      }
+    },
+    "Dein Claude-Kontingent ist aufgebraucht. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Claude usage limit is used up. %@"
+          }
+        }
+      }
+    },
     "Der Name darf nicht mit einem Punkt beginnen.": {
       "localizations": {
         "en": {
@@ -91,12 +465,62 @@
         }
       }
     },
+    "Der Standort ließ sich nicht bestimmen (Zeitüberschreitung).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not determine the location (timeout)."
+          }
+        }
+      }
+    },
+    "Der Standort ließ sich nicht bestimmen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not determine the location: %@"
+          }
+        }
+      }
+    },
+    "Die Anmeldung bei ChatGPT ist abgelaufen. Im Terminal „codex login“ ausführen. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your ChatGPT sign-in has expired. Run “codex login” in Terminal. %@"
+          }
+        }
+      }
+    },
+    "Die Anmeldung bei Claude ist abgelaufen. Im Terminal „claude“ starten und neu anmelden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Claude login has expired. Run “claude” in the terminal and log in again."
+          }
+        }
+      }
+    },
     "Die Antwort von GitHub ist nicht lesbar.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The response from GitHub can’t be read."
+          }
+        }
+      }
+    },
+    "Die Datei ist kein Text (UTF-8).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not text (UTF-8)."
           }
         }
       }
@@ -141,6 +565,66 @@
         }
       }
     },
+    "Diese Erinnerung gibt es nicht mehr.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This reminder no longer exists."
+          }
+        }
+      }
+    },
+    "Diese Gruppe gibt es nicht (mehr).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This group does not exist (anymore)."
+          }
+        }
+      }
+    },
+    "Diesen Kalender gibt es nicht mehr.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This calendar no longer exists."
+          }
+        }
+      }
+    },
+    "Diesen Kontakt gibt es nicht (mehr).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This contact does not exist (anymore)."
+          }
+        }
+      }
+    },
+    "Diesen Termin gibt es nicht mehr.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This event no longer exists."
+          }
+        }
+      }
+    },
+    "Ein Modell laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download a model"
+          }
+        }
+      }
+    },
     "Ergebnis:": {
       "localizations": {
         "en": {
@@ -161,6 +645,26 @@
         }
       }
     },
+    "Erinnerungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        }
+      }
+    },
+    "Erweitertes Attribut: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extended attribute: %@"
+          }
+        }
+      }
+    },
     "Es gibt schon ein Script „%@“.": {
       "localizations": {
         "en": {
@@ -171,12 +675,62 @@
         }
       }
     },
+    "Existiert schon: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already exists: %@"
+          }
+        }
+      }
+    },
     "Falsches Passwort – oder die Datei ist beschädigt.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Wrong password – or the file is damaged."
+          }
+        }
+      }
+    },
+    "Fehler in der WebView: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error in the WebView: %@"
+          }
+        }
+      }
+    },
+    "Fotos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos"
+          }
+        }
+      }
+    },
+    "Für „%@“ gibt es gerade keine Spracherkennung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech recognition for “%@” is currently not available."
+          }
+        }
+      }
+    },
+    "Geplante Mitteilungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheduled notifications"
           }
         }
       }
@@ -231,12 +785,182 @@
         }
       }
     },
+    "Importiertes Script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported Script"
+          }
+        }
+      }
+    },
+    "Ist ein Ordner: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is a folder: %@"
+          }
+        }
+      }
+    },
+    "KI für „%@“ nicht erlaubt. Erlauben: beim nächsten Lauf zustimmen oder in den Einstellungen von ScriptX.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI is not allowed for “%@”. To allow it, agree on the next run or in the ScriptX settings."
+          }
+        }
+      }
+    },
+    "KI-Anfrage abgebrochen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI request cancelled"
+          }
+        }
+      }
+    },
+    "Kalender": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendars"
+          }
+        }
+      }
+    },
+    "Kein Bild in der Fotos-Mediathek.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No image in the Photos library."
+          }
+        }
+      }
+    },
+    "Kein Eintrag im Schlüsselbund: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No keychain entry: %@"
+          }
+        }
+      }
+    },
+    "Kein Konto für neue Kalender gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account found for new calendars."
+          }
+        }
+      }
+    },
+    "Kein SF Symbol namens %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No SF Symbol named %@"
+          }
+        }
+      }
+    },
+    "Kein Standardkalender eingestellt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No default calendar set."
+          }
+        }
+      }
+    },
+    "Kein Zugriff auf die Fotos-Mediathek (Systemeinstellungen › Datenschutz › Fotos)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access to the Photos library (System Settings › Privacy › Photos)"
+          }
+        }
+      }
+    },
+    "Kein lesbares Bild": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a readable image"
+          }
+        }
+      }
+    },
+    "Keine Adresse gefunden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No address found: %@"
+          }
+        }
+      }
+    },
+    "Keine App kann diese Adresse öffnen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No app can open this address: %@"
+          }
+        }
+      }
+    },
+    "Keine Mail-App eingerichtet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No mail app set up"
+          }
+        }
+      }
+    },
+    "Keine Nachrichten-App eingerichtet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Messages app set up"
+          }
+        }
+      }
+    },
     "Konsole": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Console"
+          }
+        }
+      }
+    },
+    "Kontakte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contacts"
           }
         }
       }
@@ -251,6 +975,176 @@
         }
       }
     },
+    "Lädt ein kleines Modell (etwa 3 GB), das auch Bilder versteht. Mit 8 GB Arbeitsspeicher nur kleine Modelle (3–4 Milliarden Parameter) wählen. Weitere Modelle: ollama.com/search.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads a small model (about 3 GB) that also understands images. With 8 GB of memory, choose only small models (3–4 billion parameters). More models: ollama.com/search."
+          }
+        }
+      }
+    },
+    "Mikrofon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microphone"
+          }
+        }
+      }
+    },
+    "Mitteilung fehlgeschlagen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification failed: %@"
+          }
+        }
+      }
+    },
+    "Mitteilungen sind für ScriptX nicht erlaubt – Systemeinstellungen › Mitteilungen › ScriptX%@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are not allowed for ScriptX – System Settings › Notifications › ScriptX%@."
+          }
+        }
+      }
+    },
+    "Name des Attributs fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attribute name missing"
+          }
+        }
+      }
+    },
+    "Nicht gefunden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found: %@"
+          }
+        }
+      }
+    },
+    "Nicht gelöscht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not deleted"
+          }
+        }
+      }
+    },
+    "Ollama hat die Antwort abgebrochen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama stopped the answer."
+          }
+        }
+      }
+    },
+    "Ollama hat nach %lld Minuten nicht geantwortet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama did not answer within %lld minutes."
+          }
+        }
+      }
+    },
+    "Ollama kennt das Modell nicht: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama does not know the model: %@"
+          }
+        }
+      }
+    },
+    "Ollama läuft nicht mehr. Die Ollama-App öffnen oder im Terminal „ollama serve“ ausführen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama is no longer running. Open the Ollama app or run “ollama serve” in Terminal."
+          }
+        }
+      }
+    },
+    "Ollama meldet: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama reports: %@"
+          }
+        }
+      }
+    },
+    "Ordner nicht gefunden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder not found: %@"
+          }
+        }
+      }
+    },
+    "Ortungsdienste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location Services"
+          }
+        }
+      }
+    },
+    "Parameter fehlt: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing parameter: %@"
+          }
+        }
+      }
+    },
+    "Parameter fehlt: id": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing parameter: id"
+          }
+        }
+      }
+    },
+    "Pfad muss absolut sein: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Path must be absolute: %@"
+          }
+        }
+      }
+    },
     "Quelltext": {
       "localizations": {
         "en": {
@@ -261,12 +1155,98 @@
         }
       }
     },
+    "Schlüsselbund-Eintrag konnte nicht gelesen werden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read keychain entry: %@"
+          }
+        }
+      }
+    },
+    "Schlüsselbund-Eintrag konnte nicht gelöscht werden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not delete keychain entry: %@"
+          }
+        }
+      }
+    },
+    "Schlüsselbund-Eintrag konnte nicht gespeichert werden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save keychain entry: %@"
+          }
+        }
+      }
+    },
+    "ScriptX hat keinen Zugriff auf %@ (Systemeinstellungen › Datenschutz & Sicherheit › %@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "ScriptX hat keinen Zugriff auf %1$@ (Systemeinstellungen › Datenschutz & Sicherheit › %2$@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX has no access to %@ (System Settings › Privacy & Security › %@)."
+          }
+        }
+      }
+    },
     "ScriptX-Fehlerbericht": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "ScriptX Bug Report"
+          }
+        }
+      }
+    },
+    "Speichern fehlgeschlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving failed"
+          }
+        }
+      }
+    },
+    "Spracherkennung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech Recognition"
+          }
+        }
+      }
+    },
+    "Symbol konnte nicht gespeichert werden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save symbol"
+          }
+        }
+      }
+    },
+    "Symbol konnte nicht gezeichnet werden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not draw symbol"
           }
         }
       }
@@ -291,6 +1271,116 @@
         }
       }
     },
+    "Unbekannte Aktion: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown action: %@"
+          }
+        }
+      }
+    },
+    "Unbekannte Kodierung: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown encoding: %@"
+          }
+        }
+      }
+    },
+    "Unbekannte Widget-Familie: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown widget family: %@"
+          }
+        }
+      }
+    },
+    "Unbekannte Änderung: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown change: %@"
+          }
+        }
+      }
+    },
+    "Unbekannter Host-Aufruf: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown host call: %@"
+          }
+        }
+      }
+    },
+    "Unbekannter KI-Anbieter: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown AI provider: %@"
+          }
+        }
+      }
+    },
+    "Ungültige Anfrage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid request"
+          }
+        }
+      }
+    },
+    "Ungültige Koordinaten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid coordinates"
+          }
+        }
+      }
+    },
+    "Ungültige URL: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid URL: %@"
+          }
+        }
+      }
+    },
+    "Ungültiges Base64": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Base64"
+          }
+        }
+      }
+    },
+    "Verfassen nicht verfügbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Composing not available"
+          }
+        }
+      }
+    },
     "Vor dem Löschen": {
       "localizations": {
         "en": {
@@ -311,12 +1401,42 @@
         }
       }
     },
+    "Vorschau nicht verfügbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview not available"
+          }
+        }
+      }
+    },
+    "WebView geschlossen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebView closed"
+          }
+        }
+      }
+    },
     "Widget": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Widget"
+          }
+        }
+      }
+    },
+    "Widget-Baum nicht lesbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget tree not readable"
           }
         }
       }
@@ -331,22 +1451,182 @@
         }
       }
     },
-    "Beim ersten Start fragt Claude Code nach der Anmeldung: das Claude-Konto mit Abo wählen, nicht die Anmeldung über die API (Console). Ist Claude Code schon anders angemeldet, in Claude Code „/login“ eingeben.": {
+    "Zeichenfläche konnte nicht angelegt werden": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On first launch Claude Code asks you to sign in: choose your Claude account with a subscription, not the API (Console) sign-in. If Claude Code is already signed in differently, type “/login” in Claude Code."
+            "value": "Could not create drawing canvas"
           }
         }
       }
     },
-    "Claude Pro oder Max": {
+    "Ziel existiert schon: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Pro or Max"
+            "value": "Destination already exists: %@"
+          }
+        }
+      }
+    },
+    "Zugriff auf den Schlüsselbund verweigert: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain access denied: %@"
+          }
+        }
+      }
+    },
+    "das Mikrofon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the microphone"
+          }
+        }
+      }
+    },
+    "deine Erinnerungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your reminders"
+          }
+        }
+      }
+    },
+    "deine Fotos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your photos"
+          }
+        }
+      }
+    },
+    "deine Kalender": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your calendars"
+          }
+        }
+      }
+    },
+    "deine Kontakte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your contacts"
+          }
+        }
+      }
+    },
+    "deinen Standort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your location"
+          }
+        }
+      }
+    },
+    "die Spracherkennung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "speech recognition"
+          }
+        }
+      }
+    },
+    "html, file oder url fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "html, file or url missing"
+          }
+        }
+      }
+    },
+    "iCloud-Download dauert zu lange: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud download is taking too long: %@"
+          }
+        }
+      }
+    },
+    "iCloud-Download nicht möglich: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud download not possible: %@"
+          }
+        }
+      }
+    },
+    "id und prompt nötig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "id and prompt required"
+          }
+        }
+      }
+    },
+    "img.draw braucht width, height und ops": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "img.draw needs width, height and ops"
+          }
+        }
+      }
+    },
+    "kein Abo nötig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no subscription needed"
+          }
+        }
+      }
+    },
+    "kein Mikrofon gefunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no microphone found"
+          }
+        }
+      }
+    },
+    "Öffnet den Browser: mit dem ChatGPT-Konto anmelden, nicht mit einem API-Schlüssel. OpenAI gibt die Nutzung von Codex durch andere Apps nicht ausdrücklich frei; ScriptX startet nur dein eigenes Codex mit deiner Anmeldung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your browser: sign in with your ChatGPT account, not with an API key. OpenAI does not explicitly permit other apps to use Codex; ScriptX only starts your own Codex with your own sign-in."
           }
         }
       }

@@ -314,6 +314,7 @@ private struct AIProviderSection: View {
     @State private var checking = false
     @State private var test: TestState = .idle
     @State private var testTask: Task<Void, Never>?
+    @State private var chosenModel: String?
 
     private enum TestState: Equatable {
         case idle, running, answered(String), failed(String)
@@ -329,6 +330,7 @@ private struct AIProviderSection: View {
                 Button("Erneut prüfen") { Task { await check() } }.disabled(checking)
             }
             if let status, status.state != .ready { steps(for: status.state) }
+            if let status, status.state == .ready, !status.models.isEmpty { modelPicker(status.models) }
             if status?.state == .ready { testRow }
         } header: {
             HStack {
@@ -339,8 +341,14 @@ private struct AIProviderSection: View {
                 }
             }
         } footer: {
-            Text("ScriptX startet \(setup.program) mit deiner eigenen Anmeldung und nutzt nur dein Abo (\(setup.subscription)), nie API-Schlüssel. Was ein Script mitschickt, geht an \(setup.vendor).")
-                .font(.caption).foregroundStyle(.secondary)
+            Group {
+                if setup.local {
+                    Text("Läuft auf deinem Mac: kein Konto, kein Abo, nichts verlässt den Rechner. Kleine Modelle sind schnell, aber deutlich schwächer als Claude oder ChatGPT.")
+                } else {
+                    Text("ScriptX startet \(setup.program) mit deiner eigenen Anmeldung und nutzt nur dein Abo (\(setup.subscription)), nie API-Schlüssel. Was ein Script mitschickt, geht an \(setup.vendor).")
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
         }
         .task { if status == nil { await check() } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -377,6 +385,10 @@ private struct AIProviderSection: View {
                 Label("\(setup.program) ist nicht mit einem Abo angemeldet.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             case .broken:
                 Label("\(setup.program) lässt sich nicht starten.", systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            case .notRunning:
+                Label("\(setup.program) läuft nicht.", systemImage: "pause.circle").foregroundStyle(.orange)
+            case .noModel:
+                Label("\(setup.program) hat noch kein Modell.", systemImage: "shippingbox").foregroundStyle(.orange)
             }
         }
     }
@@ -388,7 +400,13 @@ private struct AIProviderSection: View {
                  String(localized: "Im Terminal ausführen. ScriptX sucht das Programm hier: \(setup.locations.joined(separator: ", "))"),
                  command: setup.installCommand)
         }
-        step(state == .notInstalled || state == .broken ? 2 : 1, String(localized: "Mit dem Abo anmelden"), setup.loginHint,
+        let installing = state == .notInstalled || state == .broken
+        if let start = setup.startCommand, installing || state == .notRunning {
+            step(installing ? 2 : 1, String(localized: "\(setup.program) starten"),
+                 String(localized: "Die App öffnen (oder im Terminal ausführen). Sie läuft dann in der Menüleiste."), command: start)
+        }
+        let before = (installing ? 1 : 0) + (setup.startCommand != nil && (installing || state == .notRunning) ? 1 : 0)
+        step(before + 1, setup.loginTitle ?? String(localized: "Mit dem Abo anmelden"), setup.loginHint,
              command: setup.loginCommand)
         HStack {
             Button("Terminal öffnen") { openTerminal() }
@@ -415,6 +433,16 @@ private struct AIProviderSection: View {
                 }
             }
         }
+    }
+
+    /// Modell für `new AI()` ohne `ai.model` (lokale Anbieter)
+    private func modelPicker(_ models: [String]) -> some View {
+        Picker("Modell", selection: Binding(
+            get: { AIProviders.preferredModel(for: provider.id).flatMap { models.contains($0) ? $0 : nil } ?? models[0] },
+            set: { AIProviders.setPreferredModel($0, for: provider.id); chosenModel = $0 })) {
+            ForEach(models, id: \.self) { Text($0).tag($0) }
+        }
+        .id(chosenModel)
     }
 
     @ViewBuilder private var testRow: some View {
@@ -515,6 +543,14 @@ private struct FolderSettings: View {
                 Text("Lesezeichen")
             } footer: {
                 Text("Für Scripts, die Dateien über FileManager.bookmarkedPath(\"Name\") öffnen.").font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                Button("Typen für VS Code in den Scripts-Ordner legen …") { VSCodeTypes.offerInstall(into: model.roots.icloud) }
+            } header: {
+                Text("VS Code und andere Editoren")
+            } footer: {
+                Text("Legt scriptable.d.ts und jsconfig.json in den Scripts-Ordner. Dann kennt VS Code die Scriptable-Klassen und schlägt Methoden vor. Ist das der Scriptable-Ordner, liegen sie auch auf dem iPad – Scripts sind dort nur die .js-Dateien.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

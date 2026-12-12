@@ -39,7 +39,7 @@ public final class CallbackCenter: @unchecked Sendable {
             done(.failure(WireError("cancelled", "Abgebrochen")))
         default:
             let message = parameters["errorMessage"] ?? parameters["error-Message"] ?? "Die andere App meldet einen Fehler."
-            done(.failure(WireError("host_error", message)))
+            done(.failure(WireError("host_error", raw: message)))
         }
         return true
     }

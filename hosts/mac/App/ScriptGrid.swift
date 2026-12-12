@@ -137,6 +137,10 @@ struct ScriptTile: View {
             Button("Ausführen") { model.run(script) }
             Button("Bearbeiten") { model.openInEditor(script) }
             Button("Aussehen …") { model.lookScript = script }
+            Button("Automatisch ausführen …") { model.automationScript = script }
+            Divider()
+            ShareLink(item: SharedScript(script: script), preview: SharePreview(script.name)) { Text("Teilen") }
+            Button("Exportieren …") { ScriptSharing.exportWithPanel(script) }
             Divider()
             ExternalEditorButtons(path: script.path)
             Button("Im Finder zeigen") { model.revealInFinder(script) }

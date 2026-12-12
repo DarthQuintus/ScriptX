@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": [
+      "es2022"
+    ],
+    "checkJs": false,
+    "allowJs": true,
+    "noEmit": true
+  },
+  "include": [
+    "*.js",
+    "**/*.js",
+    "scriptable.d.ts"
+  ]
+}

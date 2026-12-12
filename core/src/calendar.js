@@ -2,6 +2,7 @@
 // Lesen ist asynchron; save()/remove() sind wie in Scriptable synchron.
 import { Color } from './color.js';
 import { HostError } from './errors.js';
+import { msg } from './messages.js';
 
 const calMs = (d) => (d instanceof Date && !Number.isNaN(d.getTime()) ? d.getTime() : null);
 const calDate = (v) => (typeof v === 'number' ? new Date(v) : null);
@@ -23,7 +24,7 @@ const CAL_RANGES = {
 
 export class RecurrenceRule {
   constructor() {
-    throw new TypeError('RecurrenceRule hat keinen Konstruktor – z. B. RecurrenceRule.daily(1) verwenden.');
+    throw new TypeError(msg('RecurrenceRule hat keinen Konstruktor – z. B. RecurrenceRule.daily(1) verwenden.'));
   }
 
   toJSON() { return { ...this._rule }; }
@@ -31,7 +32,7 @@ export class RecurrenceRule {
 
 function makeRule(frequency, interval, extra = {}) {
   const n = Number(interval);
-  if (!(n >= 1)) throw new TypeError('RecurrenceRule: interval muss mindestens 1 sein.');
+  if (!(n >= 1)) throw new TypeError(msg('RecurrenceRule: interval muss mindestens 1 sein.'));
   const r = Object.create(RecurrenceRule.prototype);
   r._rule = { frequency, interval: Math.floor(n), ...extra };
   return r;
@@ -47,7 +48,7 @@ function defineRule(name, frequency, fields) {
   RecurrenceRule[name] = (...args) => build(args, {});
   RecurrenceRule[`${name}EndDate`] = (...args) => {
     const endDate = calMs(args[fields.length + 1]);
-    if (endDate === null) throw new TypeError(`RecurrenceRule.${name}EndDate braucht ein gültiges Enddatum.`);
+    if (endDate === null) throw new TypeError(msg('RecurrenceRule.{0}EndDate braucht ein gültiges Enddatum.', name));
     return build(args, { endDate });
   };
   RecurrenceRule[`${name}OccurrenceCount`] = (...args) => build(args, { count: Math.max(1, Math.floor(Number(args[fields.length + 1]) || 1)) });
@@ -64,13 +65,13 @@ defineRule('complexYearly', 'yearly', ['daysOfTheWeek', 'monthsOfTheYear', 'week
 export function createCalendarClasses(bridge, { Alert, DatePicker }) {
   const firstWeekday = () => bridge.info().firstWeekday || 2;
   const range = (name) => calendarRange(...CAL_RANGES[name], firstWeekday());
-  const cancelledBy = (what) => new HostError('cancelled', `${what}: abgebrochen.`, what);
+  const cancelledBy = (what) => new HostError('cancelled', msg('{0}: abgebrochen.', what), what);
 
   // ---- Kalender und Erinnerungslisten
 
   class Calendar {
     constructor() {
-      throw new TypeError('Calendar hat keinen Konstruktor – z. B. Calendar.forEvents() verwenden.');
+      throw new TypeError(msg('Calendar hat keinen Konstruktor – z. B. Calendar.forEvents() verwenden.'));
     }
 
     get identifier() { return this._id; }
@@ -111,10 +112,10 @@ export function createCalendarClasses(bridge, { Alert, DatePicker }) {
       const chosen = new Set();
       for (;;) {
         const a = new Alert();
-        a.title = 'Kalender auswählen';
+        a.title = msg('Kalender auswählen');
         for (const c of list) a.addAction(`${chosen.has(c) ? '✓ ' : ''}${c.title}`);
-        if (allowMultiple) a.addAction('Fertig');
-        a.addCancelAction('Abbrechen');
+        if (allowMultiple) a.addAction(msg('Fertig'));
+        a.addCancelAction(msg('Abbrechen'));
         const i = await a.presentSheet();
         if (i < 0) return [];
         if (!allowMultiple) return [list[i]];
@@ -144,13 +145,13 @@ export function createCalendarClasses(bridge, { Alert, DatePicker }) {
 
   async function calendarByTitle(type, title) {
     const found = (await loadCalendars(type)).list.find((c) => c.title === String(title));
-    if (!found) throw new HostError('not_found', `Kein Kalender „${title}“ gefunden.`, 'Calendar');
+    if (!found) throw new HostError('not_found', msg('Kein Kalender „{0}“ gefunden.', title), 'Calendar');
     return found;
   }
 
   async function defaultCalendar(type) {
     const { standard } = await loadCalendars(type);
-    if (!standard) throw new HostError('not_found', 'Kein Standardkalender eingestellt.', 'Calendar');
+    if (!standard) throw new HostError('not_found', msg('Kein Standardkalender eingestellt.'), 'Calendar');
     return standard;
   }
 
@@ -165,7 +166,7 @@ export function createCalendarClasses(bridge, { Alert, DatePicker }) {
   /** Gemeinsam für Termin und Erinnerung: Wiederholungen, erst mit save() übertragen. */
   class CalendarItem {
     addRecurrenceRule(recurrenceRule) {
-      if (!(recurrenceRule instanceof RecurrenceRule)) throw new TypeError('addRecurrenceRule erwartet eine RecurrenceRule.');
+      if (!(recurrenceRule instanceof RecurrenceRule)) throw new TypeError(msg('addRecurrenceRule erwartet eine RecurrenceRule.'));
       this._rules.push(recurrenceRule.toJSON());
     }
 
@@ -210,7 +211,7 @@ export function createCalendarClasses(bridge, { Alert, DatePicker }) {
     get attendees() { return this._attendees.map((a) => ({ ...a })); }
 
     save() {
-      if (calMs(this.startDate) === null || calMs(this.endDate) === null) throw new TypeError('CalendarEvent braucht startDate und endDate.');
+      if (calMs(this.startDate) === null || calMs(this.endDate) === null) throw new TypeError(msg('CalendarEvent braucht startDate und endDate.'));
       const r = bridge.callSync('cal.saveEvent', {
         ...itemJSON(this),
         location: calText(this.location),
@@ -236,8 +237,8 @@ export function createCalendarClasses(bridge, { Alert, DatePicker }) {
       a.addTextField('Titel', this.title);
       a.addTextField('Ort', this.location);
       a.addTextField('Notizen', this.notes);
-      a.addAction('Weiter');
-      a.addCancelAction('Abbrechen');
+      a.addAction(msg('Weiter'));
+      a.addCancelAction(msg('Abbrechen'));
       if ((await a.presentAlert()) < 0) throw cancelledBy('CalendarEvent');
       const pick = async (date, min) => {
         const p = new DatePicker();

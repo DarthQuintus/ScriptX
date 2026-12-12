@@ -20,12 +20,16 @@ und beim ersten Start eines Scripts, das aus dem Internet geladen wurde. Zurück
 
 ## KI
 
-Nutzt ein Script die Klasse `AI`, startet ScriptX das Programm des in Einstellungen › KI gewählten Anbieters (derzeit nur `claude`, Claude Code) mit deiner eigenen Anmeldung. Die Anfrage des Scripts und
-gegebenenfalls Bilder gehen dann an Anthropic, nach deren Bedingungen und Datenschutzregeln. ScriptX sieht keine Zugangsdaten und nutzt nie
-API-Schlüssel. Ohne installiertes und angemeldetes Claude Code passiert nichts. Bevor ein Script zum ersten Mal die KI nutzt,
+Nutzt ein Script die Klasse `AI`, startet ScriptX das Programm des in Einstellungen › KI gewählten Anbieters mit deiner eigenen
+Anmeldung: `claude` (Claude Code, Anfragen gehen an Anthropic) oder `chatgpt` (Codex, Anfragen gehen an OpenAI). Beim Anbieter
+`ollama` fragt ScriptX nur den Ollama-Dienst auf deinem Mac (`http://127.0.0.1:11434`); Anfragen, Bilder und der Gesprächsverlauf
+(nur im Arbeitsspeicher) bleiben auf dem Rechner. Die Anfrage des Scripts
+und gegebenenfalls Bilder gehen dann an diesen Hersteller, nach dessen Bedingungen und Datenschutzregeln. ScriptX sieht keine Zugangsdaten
+und nutzt nie API-Schlüssel. Ohne installiertes und angemeldetes Programm passiert nichts. Bilder für Codex legt ScriptX kurz als Datei in
+`~/Library/Application Support/ScriptX/AI-Codex` ab und löscht sie nach der Antwort. Bevor ein Script zum ersten Mal die KI nutzt,
 fragt ScriptX nach, denn die Anfragen zählen zu deinem Abo-Kontingent. Erlaubte Scripts stehen unter Einstellungen › KI.
-Dort prüft ScriptX beim Öffnen nur auf dem Mac, ob Claude Code installiert und angemeldet ist (`claude auth status`); nur der Knopf
-„Probeanfrage“ schickt eine kurze feste Frage („Antworte nur mit dem Wort: OK“) an Anthropic.
+Dort prüft ScriptX beim Öffnen nur auf dem Mac, ob die Programme installiert und angemeldet sind (`claude auth status`, `codex login status`, bei Ollama die Modell-Liste vom lokalen Dienst);
+nur der Knopf „Probeanfrage“ schickt eine kurze feste Frage („Antworte nur mit dem Wort: OK“) an den jeweiligen Hersteller.
 
 ## Wo ScriptX Daten ablegt
 

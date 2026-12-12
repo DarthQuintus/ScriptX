@@ -31,8 +31,8 @@ export function boot(transport) {
   const resultJSON = (r) =>
     JSON.stringify(
       r.ok
-        ? { ok: true, shortcutOutput: r.shortcutOutput === undefined ? null : formatValue(r.shortcutOutput), widget: r.widget ?? null }
-        : { ok: false, error: { name: r.error?.name ?? 'Error', message: r.error?.message ?? String(r.error), line: r.error?.scriptLine ?? null } },
+        ? { ok: true, shortcutOutput: r.shortcutOutput === undefined ? null : formatValue(r.shortcutOutput), widget: r.widget ?? null, ...(r.menuBar ? { menuBar: r.menuBar } : {}) }
+        : { ok: false, cancelled: !!r.cancelled, error: { name: r.error?.name ?? 'Error', message: r.error?.message ?? String(r.error), line: r.error?.scriptLine ?? null } },
     );
   let current = null;
   const track = (opts) => ({

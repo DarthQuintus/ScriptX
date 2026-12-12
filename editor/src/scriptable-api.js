@@ -529,6 +529,7 @@ object ScriptX
   version: string
   platform: string
   supports(feature): boolean
+  setMenuBar(menu)
 
 object ShareSheet
   present(activityItems): Promise<object>
@@ -672,6 +673,8 @@ object args
   shortcutParameter: object
   widgetParameter: string
   widgetAction: object
+  menuBarAction: string
+  trigger: string
   siriShortcutArguments: object
   all: object[]
   length: number
@@ -686,6 +689,8 @@ object config
   runsInNotification: boolean
   runsFromHomeScreen: boolean
   widgetFamily: string
+  runsInMenuBar: boolean
+  runsOnSchedule: boolean
 
 object console
   log(message)

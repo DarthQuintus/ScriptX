@@ -10,7 +10,7 @@ Scriptable-Ordner in iCloud Drive.
 - Widget-Baum (Kern → Renderer): [docs/widget-tree.md](docs/widget-tree.md).
 - Stand: Phase 0–7 und 9 fertig. Phase 8 (Linux-Hülle) ist zurückgestellt: noch kein Linux-Rechner vorhanden.
 - Abrundung für breite Nutzung (Lizenz, Englisch, Sicherheit, Updates, Hilfe, Schlüsselbund …): [docs/abrundung.md](docs/abrundung.md) –
-  „Abschnitt N“ meint diese Tabelle; Abschnitte 1–7 fertig, als Nächstes 8.
+  „Abschnitt N“ meint diese Tabelle; Abschnitte 1–8 und 2b fertig (offen nur „später“: Homebrew-Cask, Barrierefreiheit).
 
 ## Aufbau (Bauweise B)
 
@@ -44,12 +44,19 @@ Scriptable-Ordner in iCloud Drive.
   Versionsverlauf `ScriptHistory` (ScriptXKit, nur lokal; Editor sichert vorher/nachher, Löschen legt eine Fassung ab), Fehlerbericht `DebugReport`.
   Löschen: `AppModel.deleteScript` (Papierkorb, Rückfrage in `ContentView`), Wiederherstellen `restoreDeleted`.
 - Updates: nur auf Wunsch (`Updates`, App-Menü und Einstellungen) über `UpdateChecker` (ScriptXKit, GitHub `releases/latest`, nimmt das erste `.zip`).
+- Automatisch ausführen (Fenster `AutomationSheet`): Menüleiste `MenuBarScripts` (je Script ein `NSStatusItem`, UserDefaults `menuBarScripts`;
+  Kern `core/src/menubar.js`, `ScriptX.setMenuBar`, sonst aus dem Widget) und Zeitpläne `ScriptScheduler` (UserDefaults `scriptSchedules`, `ScriptSchedule` in ScriptXKit).
+  Beides läuft über `AppModel.runAutomatically` – nur vertraute Scripts, nie eine Rückfrage aus dem Zeitgeber.
+- Teilen/Import: `ScriptPackage` (ScriptXKit, Zeile `// scriptx-share: {…}` für Kachelfarbe und Symbol) ↔ `ScriptSharing` (App).
+  TypeScript-Typen: `editor/src/dts.js` → `types/` (`tools/build-types.sh`, Test prüft Aktualität), `build-mac.sh` kopiert sie als `App/scriptable.dts`.
 - Widget-Aktionen: `ScriptActionIntent` (Erweiterung) → `WidgetStore.postAction` → `WidgetScheduler.handleActions` (App) → `args.widgetAction`.
-- KI (Plan: [docs/ki-plan.md](docs/ki-plan.md)): `core/src/ai.js` (`AI`, `ScriptX`) → `ai.*` → `AIHost`/`ClaudeCodeProvider` (startet `claude -p`).
+- KI (Plan: [docs/ki-plan.md](docs/ki-plan.md)): `core/src/ai.js` (`AI`, `ScriptX`) → `ai.*` → `AIHost` → `ClaudeCodeProvider` (startet `claude -p`)
+  bzw. `CodexProvider` (`codex exec --json`, Anbieter `chatgpt`); Prozess und Abbruch gemeinsam in `AIProcessTask` (`AIProcess.swift`).
+  `OllamaProvider` (lokal, HTTP an `127.0.0.1:11434`, Verlauf im Speicher; Modellwahl `AIProviders.preferredModel`, `setup.local`).
   Anbieter offen gehalten: `AIProviders.all` (ScriptXKit) listet sie, jeder bringt `status()` (`AIProviderState`) und eine Anleitung
   (`AIProviderSetup`) mit; Einstellungen › KI (`AISettings`) zeigt Zustand, fehlende Schritte und eine Probeanfrage (`AIProviders.test`).
   `new AI()` ohne Angabe nutzt den gewählten Anbieter (`AIProviders.preferredID`, UserDefaults `aiProvider`); kein stilles Ausweichen.
-  Nur Abo-Modelle: nie API-Schlüssel nutzen oder weiterreichen, der KI keine Werkzeuge geben. Tests mit nachgebautem `claude` (`AITests`), keine echten Anfragen.
+  Nur Abo-Modelle oder lokale KI: nie API-Schlüssel nutzen oder weiterreichen, der KI keine Werkzeuge geben. Tests mit nachgebautem `claude`/`codex`/Ollama-Dienst (`AITests`, `CodexTests`, `OllamaTests`), keine echten Anfragen.
 - `editor/` – Editor-Seite (CodeMirror): `src/editor.js`, `src/complete.js` (Vervollständigung, reines JS), `src/scriptable-api.js` (API-Liste).
   Nach Änderungen `tools/build-editor.sh` (braucht Deno); das Ergebnis `editor/dist/editor.html` liegt im Git, `build-mac.sh` kopiert es nach
   `hosts/mac/App/editor.html` (nicht im Git). In der App: `ScriptEditor` (WebView, offene Dokumente), in ScriptXKit `ScriptDocument`
@@ -62,6 +69,7 @@ Scriptable-Ordner in iCloud Drive.
 ```sh
 tools/test.sh        # Kern-Tests (jsc), Bündel-Test, Swift-Tests
 tools/build-editor.sh # editor/dist/editor.html (nur nach Änderungen in editor/)
+tools/build-types.sh  # types/scriptable.d.ts (nach Änderungen an editor/src/scriptable-api.js)
 tools/build-mac.sh   # /Applications/ScriptX.app (xcodebuild, mit Widget-Erweiterung) und build/scriptx (SwiftPM)
 tools/build-mac.sh --release # build/ScriptX-<Version>.zip, notarisiert (Developer ID); SCRIPTX_SIGN=- zum Probieren ohne
 build/scriptx run "Hallo ScriptX" --root examples
@@ -77,7 +85,7 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   `globals` ersetzen, Tests gegen den Mock-Host schreiben. Braucht sie das System, zuerst Aufruf in
   `docs/host-api.md` + `core/src/host-api.js` + Mock-Host, dann in `HostDispatcher.swift`; Fähigkeit in
   `capabilities` aufnehmen. `spec.test.js` prüft, dass Doku, Spezifikation und Mock übereinstimmen.
-- Neue oder geänderte Methode einer Scriptable-Klasse auch in `editor/src/scriptable-api.js` eintragen (ein Test vergleicht sie mit dem Kern), dann `tools/build-editor.sh`.
+- Neue oder geänderte Methode einer Scriptable-Klasse auch in `editor/src/scriptable-api.js` eintragen (ein Test vergleicht sie mit dem Kern), dann `tools/build-editor.sh` und `tools/build-types.sh`.
 - Lizenz Apache-2.0 (`LICENSE`, `NOTICE`). Neue oder aktualisierte Editor-Pakete in `THIRD-PARTY-NOTICES.md` eintragen (`tools/check-notices.py` prüft das);
   was die App selbst übers Netz lädt, in `docs/datenschutz.md` nachtragen. Über-Fenster: `hosts/mac/App/Credits.html`.
 - Signatur: Xcode baut immer ad hoc, `build-mac.sh` signiert danach mit `codesign` (Zertifikat aus dem Schlüsselbund, sonst ad hoc).
@@ -101,4 +109,5 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
 - Sprache für Doku, Kommentare und Meldungen: Deutsch. Die Oberfläche gibt es auf Deutsch (Ausgangssprache) und Englisch:
   String Catalogs `Localizable.xcstrings` in `App/`, `Widget/`, `Sources/ScriptXKit/`, `Sources/ScriptXWidgetKit/` (+ `App/InfoPlist.xcstrings`, `App/AppShortcuts.xcstrings`).
   Sichtbare Texte, die kein SwiftUI-Literal sind, mit `String(localized:)` schreiben (im Paket mit `bundle: .module`) und die englische Fassung eintragen.
-  Fehlermeldungen für Script-Autoren (Kern, `WireError`) sind noch nur deutsch.
+  Fehlermeldungen für Script-Autoren: im Kern `msg('deutscher Text {0}', x)` + englische Fassung in `MESSAGES_EN` (`core/src/messages.js`);
+  in Swift `WireError(code, "Text-Literal \(x)")` (landet im Catalog von ScriptXKit), fertige Texte mit `WireError(code, raw: …)`. Nie Meldungstexte auswerten.

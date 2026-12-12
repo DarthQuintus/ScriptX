@@ -1,5 +1,6 @@
 // Notification wie in Scriptable. Anzeigen und Planen übernimmt der Host (sys.notify …, Fähigkeit notify).
 import { UUID } from './uuid.js';
+import { msg } from './messages.js';
 
 const textOrNull = (v) => (v === null || v === undefined || v === '' ? null : String(v));
 const dateOrNull = (ms) => (typeof ms === 'number' ? new Date(ms) : null);
@@ -38,7 +39,7 @@ export function createNotificationClass(bridge, scriptName, current) {
 
     setTriggerDate(date) {
       const ms = date instanceof Date ? date.getTime() : NaN;
-      if (Number.isNaN(ms)) throw new TypeError('Notification.setTriggerDate braucht ein gültiges Datum.');
+      if (Number.isNaN(ms)) throw new TypeError(msg('Notification.setTriggerDate braucht ein gültiges Datum.'));
       this._trigger = { type: 'date', date: ms };
     }
 

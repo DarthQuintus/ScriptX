@@ -126,7 +126,7 @@ final class WebEntry: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDele
         if (e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled) || (e.domain == "WebKitErrorDomain" && e.code == 102) {
             finishLoads(.success(nil))
         } else {
-            finishLoads(.failure(WireError("network", e.localizedDescription)))
+            finishLoads(.failure(WireError("network", raw: e.localizedDescription)))
         }
     }
 

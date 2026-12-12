@@ -2,6 +2,8 @@
 import { run } from './harness.js';
 import './spec.test.js';
 import './encoding.test.js';
+import './messages.test.js';
+import './menubar.test.js';
 import './bridge.test.js';
 import './runtime.test.js';
 import './modules.test.js';

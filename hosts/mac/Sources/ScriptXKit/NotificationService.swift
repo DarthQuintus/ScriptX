@@ -60,7 +60,7 @@ public final class MacNotificationService: NSObject, NotificationService, UNUser
             }
             let add: @Sendable () -> Void = {
                 center.add(request.value) { error in
-                    if let error { done(.failure(WireError("host_error", error.localizedDescription))) } else { done(.success(["id": id])) }
+                    if let error { done(.failure(WireError("host_error", raw: error.localizedDescription))) } else { done(.success(["id": id])) }
                 }
             }
             guard let category = categoryBox.value else { add(); return }
@@ -194,7 +194,7 @@ public final class CommandLineNotificationService: NotificationService {
 
     public func call(_ name: String, _ params: [String: Any], done: @escaping @Sendable (Result<Any?, Error>) -> Void) {
         guard name == "sys.notify", !(params["trigger"] is [String: Any]) else {
-            let what = name == "sys.notify" ? "Geplante Mitteilungen" : name
+            let what = name == "sys.notify" ? String(localized: "Geplante Mitteilungen", bundle: .module) : name
             done(.failure(WireError("unsupported", "\(what) nur in ScriptX.app", feature: "\(what) (nur in ScriptX.app)", platform: "mac (Kommandozeile)")))
             return
         }
@@ -210,7 +210,7 @@ public final class CommandLineNotificationService: NotificationService {
             p.waitUntilExit()
             if p.terminationStatus == 0 { done(.success(["id": params["id"] ?? ""])) } else { done(.failure(WireError("host_error", "Mitteilung fehlgeschlagen: \(text)"))) }
         } catch {
-            done(.failure(WireError("host_error", error.localizedDescription)))
+            done(.failure(WireError("host_error", raw: error.localizedDescription)))
         }
     }
 

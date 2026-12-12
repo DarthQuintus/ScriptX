@@ -1,5 +1,5 @@
 // Autovervollständigung: Vorschläge, und ob die API-Liste zum Kern passt. Läuft mit den Kern-Tests.
-import { test, eq, ok } from '../../core/tests/harness.js';
+import { test, eq, ok, readText } from '../../core/tests/harness.js';
 import { createBridge } from '../../core/src/bridge.js';
 import { runScript } from '../../core/src/runtime.js';
 import { createMockHost } from '../../hosts/test/mock-host.js';
@@ -97,4 +97,15 @@ test('API-Liste der Autovervollständigung passt zum Kern', async () => {
     if (typeof target[n] === 'function' && /^[A-Z]/.test(n) && !API_TYPES.has(n) && SCRIPTABLE_APIS[n] !== null) problems.push(`${n} fehlt in der Liste`);
   }
   eq(problems, []);
+});
+
+test('TypeScript-Typen: types/scriptable.d.ts ist aktuell (sonst tools/build-types.sh)', async () => {
+  const { buildDts, JSCONFIG } = await import('../src/dts.js');
+  const dts = buildDts();
+  eq((await readText('types/scriptable.d.ts')).trim(), dts.trim());
+  eq((await readText('types/jsconfig.json')).trim(), JSCONFIG.trim());
+  ok(dts.includes('declare class ListWidget {'));
+  ok(dts.includes('  static fromFile(filePath?: string): Image;'));
+  ok(dts.includes('  setMenuBar(menu?: any): void;'));
+  ok(dts.includes('declare function importModule(name?: string): any;'));
 });

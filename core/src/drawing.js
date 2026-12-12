@@ -6,6 +6,7 @@ import { Font } from './font.js';
 import { Size, Rect } from './geometry.js';
 import { Image } from './image.js';
 import { base64Encode, base64Decode } from './encoding.js';
+import { msg } from './messages.js';
 
 let drawBridge = null;
 let drawScale = () => 1;
@@ -40,7 +41,7 @@ export class Path {
 
 /** Bild für Zeichenbefehle: die Bytes (PNG/JPEG) wie gespeichert. */
 function drawImageJSON(image) {
-  if (!(image instanceof Image)) throw new TypeError('Erwartet ein Image.');
+  if (!(image instanceof Image)) throw new TypeError(msg('Erwartet ein Image.'));
   return { data: base64Encode(image._bytes) };
 }
 
@@ -81,7 +82,7 @@ export class DrawContext {
 
   /** Wie in CoreGraphics: addPath setzt den aktuellen Pfad, fillPath/strokePath verbrauchen ihn. */
   addPath(path) {
-    if (!(path instanceof Path)) throw new TypeError('addPath erwartet einen Path.');
+    if (!(path instanceof Path)) throw new TypeError(msg('addPath erwartet einen Path.'));
     this._path = (this._path || []).concat(path.toJSON());
   }
   fillPath() { if (this._path) this._fillPath(this._path); this._path = null; }
@@ -120,7 +121,7 @@ const SYMBOL_WEIGHTS = ['ultraLight', 'thin', 'light', 'regular', 'medium', 'sem
 
 export class SFSymbol {
   constructor() {
-    throw new TypeError('SFSymbol hat keinen Konstruktor – SFSymbol.named() verwenden.');
+    throw new TypeError(msg('SFSymbol hat keinen Konstruktor – SFSymbol.named() verwenden.'));
   }
 
   static named(name) {

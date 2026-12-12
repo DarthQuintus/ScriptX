@@ -3,6 +3,7 @@
 import { Data } from './data.js';
 import { Size } from './geometry.js';
 import { base64Encode, base64Decode } from './encoding.js';
+import { msg } from './messages.js';
 
 let imageBridge = null;
 
@@ -18,7 +19,7 @@ function imageInfo(bytes) {
 
 export class Image {
   constructor() {
-    throw new TypeError('Image hat keinen Konstruktor – Image.fromFile() oder Image.fromData() verwenden.');
+    throw new TypeError(msg('Image hat keinen Konstruktor – Image.fromFile() oder Image.fromData() verwenden.'));
   }
 
   /** Intern: Image aus Bytes, deren Größe schon bekannt ist. */
@@ -64,7 +65,7 @@ export class Image {
 
 /** Bytes eines Bildes im gewünschten Format (wandelt nur, wenn nötig). */
 export function imageBytes(image, format, quality = 0.9) {
-  if (!(image instanceof Image)) throw new TypeError('Erwartet ein Image.');
+  if (!(image instanceof Image)) throw new TypeError(msg('Erwartet ein Image.'));
   if (image._format === format && (format === 'png' || quality >= 1)) return image._bytes;
   const r = imageBridge.callSync('img.encode', { data: base64Encode(image._bytes), format, quality });
   return base64Decode(r.data);

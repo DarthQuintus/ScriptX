@@ -5,6 +5,7 @@ import { Image, imageBytes } from './image.js';
 import { utf8Encode, base64Encode } from './encoding.js';
 import { HostError } from './errors.js';
 import { basename, dirname, joinPath, normalize } from './paths.js';
+import { msg } from './messages.js';
 
 const UTI_BY_EXT = {
   txt: 'public.plain-text', js: 'com.netscape.javascript-source', json: 'public.json', html: 'public.html',
@@ -117,7 +118,7 @@ export function createFileManagerClass(bridge) {
     bookmarkExists(name) { return bookmarks().some((b) => b.name === String(name)); }
     bookmarkedPath(name) {
       const b = bookmarks().find((x) => x.name === String(name));
-      if (!b) throw new HostError('not_found', `Lesezeichen nicht gefunden: ${name}`, 'FileManager.bookmarkedPath');
+      if (!b) throw new HostError('not_found', msg('Lesezeichen nicht gefunden: {0}', name), 'FileManager.bookmarkedPath');
       return b.path;
     }
 
@@ -139,5 +140,5 @@ export function createFileManagerClass(bridge) {
 }
 
 function fmNotFound(p) {
-  return new HostError('not_found', `Datei nicht gefunden: ${p}`, 'FileManager');
+  return new HostError('not_found', msg('Datei nicht gefunden: {0}', p), 'FileManager');
 }

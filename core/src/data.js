@@ -1,6 +1,7 @@
 // Data wie in Scriptable: Bytes, intern als Uint8Array.
 import { utf8Encode, utf8Decode, base64Encode, base64Decode } from './encoding.js';
 import { NotImplementedError } from './stubs.js';
+import { msg } from './messages.js';
 
 export class Data {
   constructor(bytes) {
@@ -21,8 +22,8 @@ export class Data {
     }
   }
   static fromBytes(bytes) { return new Data(Uint8Array.from(bytes, (b) => b & 0xff)); }
-  static fromJPEG() { throw new NotImplementedError('Data.fromJPEG (braucht Image)', 3); }
-  static fromPNG() { throw new NotImplementedError('Data.fromPNG (braucht Image)', 3); }
+  static fromJPEG() { throw new NotImplementedError(msg('{0} (braucht Image)', 'Data.fromJPEG'), 3); }
+  static fromPNG() { throw new NotImplementedError(msg('{0} (braucht Image)', 'Data.fromPNG'), 3); }
 }
 
 /** Data.fromFile braucht den Host; wird in api.js mit der Bridge verbunden. */

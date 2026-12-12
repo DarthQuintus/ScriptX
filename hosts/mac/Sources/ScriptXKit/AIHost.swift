@@ -26,6 +26,10 @@ public enum AIProviderState: String, Sendable, Equatable {
     case wrongLogin
     /// Programm lässt sich nicht starten
     case broken
+    /// Installiert, aber der Dienst läuft nicht (Ollama)
+    case notRunning
+    /// Läuft, aber kein Modell geladen (Ollama)
+    case noModel
 }
 
 /// Zustand eines Anbieters (ai.providers).
@@ -39,6 +43,8 @@ public struct AIProviderStatus: Sendable {
     public var reason: String?
     /// Gefundenes Programm
     public var location: String?
+    /// Lokal vorhandene Modelle (nur bei lokalen Anbietern wie Ollama)
+    public var models: [String] = []
 
     init(id: String, name: String) {
         self.id = id
@@ -51,7 +57,8 @@ public struct AIProviderStatus: Sendable {
     }
 
     func dictionary(preferred: Bool) -> [String: Any] {
-        ["id": id, "name": name, "available": reason == nil, "plan": plan ?? NSNull(), "reason": reason ?? NSNull(), "preferred": preferred]
+        ["id": id, "name": name, "available": reason == nil, "plan": plan ?? NSNull(), "reason": reason ?? NSNull(), "preferred": preferred,
+         "models": models]
     }
 }
 
@@ -73,6 +80,12 @@ public struct AIProviderSetup: Sendable {
     public let locations: [String]
     /// Anleitung des Herstellers
     public let guide: URL
+    /// Läuft auf dem Mac (nichts geht ins Internet, kein Abo)
+    public var local = false
+    /// Überschrift des Anmelde-Schritts; nil = „Mit dem Abo anmelden“
+    public var loginTitle: String?
+    /// Befehl zum Starten des Dienstes (Zustand `notRunning`)
+    public var startCommand: String?
 }
 
 /// Fehler einer KI-Anfrage aus der App (Probeanfrage in den Einstellungen).
@@ -85,7 +98,7 @@ public struct AIProviderError: LocalizedError, Sendable {
 /// Die eingebauten KI-Anbieter – für die Scripts (`AIHost`) und für die Einrichtung in der App.
 public enum AIProviders {
     /// Reihenfolge = Anzeige; der erste ist die Vorgabe von `new AI()`.
-    static let all: [AIProvider] = [ClaudeCodeProvider()]
+    static let all: [AIProvider] = [ClaudeCodeProvider(), CodexProvider(), OllamaProvider()]
 
     public struct Entry: Identifiable, Sendable {
         public let id: String
@@ -96,6 +109,15 @@ public enum AIProviders {
     public static var list: [Entry] { all.map { Entry(id: $0.id, name: $0.name, setup: $0.setup) } }
 
     static let preferredKey = "aiProvider"
+
+    /// Gewähltes Modell je Anbieter (nur lokale Anbieter: Auswahl in Einstellungen › KI); nil = Vorgabe des Anbieters.
+    public static func preferredModel(for id: String) -> String? {
+        UserDefaults.standard.string(forKey: "aiModel." + id)
+    }
+
+    public static func setPreferredModel(_ model: String?, for id: String) {
+        UserDefaults.standard.set(model, forKey: "aiModel." + id)
+    }
 
     /// Vom Nutzer gewählter Anbieter für `new AI()` ohne Angabe; ohne Wahl der erste.
     /// Ist er nicht bereit, schlagen Anfragen fehl – kein Ausweichen auf einen anderen Hersteller.
@@ -191,8 +213,9 @@ protocol AIProvider: Sendable {
 /// Rückfrage, bevor ein Script die KI nutzt – Anfragen laufen über das Abo des Nutzers.
 public enum AIPermission {
     /// Setzt die App; nil = ohne Rückfrage (CLI: dort startet der Nutzer das Script selbst).
+    /// `local`: Anbieter läuft auf dem Mac (kein Abo, nichts verlässt den Rechner).
     /// `done` genau einmal, auf beliebigem Thread; true = erlaubt.
-    public nonisolated(unsafe) static var ask: (@Sendable (_ script: String, _ provider: String, _ done: @escaping @Sendable (Bool) -> Void) -> Void)?
+    public nonisolated(unsafe) static var ask: (@Sendable (_ script: String, _ provider: String, _ local: Bool, _ done: @escaping @Sendable (Bool) -> Void) -> Void)?
 }
 
 /// Setzt ai.* um und kennt die laufenden Anfragen eines Script-Laufs.
@@ -249,7 +272,7 @@ final class AIHost: @unchecked Sendable {
             start(provider, request, id: id, emit: emit, done: done)
             return
         }
-        consent(script, provider.name) { [weak self] allowed in
+        consent(script, provider.name, provider.setup.local) { [weak self] allowed in
             guard let self else { return }
             // Inzwischen abgebrochen (Lauf zu Ende)? Dann nichts mehr starten.
             guard self.lock.withLock({ self.starting.contains(id) }) else {

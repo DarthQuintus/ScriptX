@@ -43,6 +43,9 @@ struct ScriptXApp: App {
                 Button("Neues Script …") { model.newScript() }
                     .keyboardShortcut("n", modifiers: .command)
                     .disabled(model.folderMissing)
+                Button("Script importieren …") { ScriptSharing.importWithPanel() }
+                    .keyboardShortcut("i", modifiers: [.command, .shift])
+                    .disabled(model.folderMissing)
             }
             CommandGroup(replacing: .saveItem) {
                 Button("Sichern") {
@@ -73,11 +76,17 @@ struct ScriptXApp: App {
                 Button("Aussehen …") { model.lookScript = model.selectedScript }
                     .disabled(model.selectedScript == nil)
 
+                Button("Automatisch ausführen …") { model.automationScript = model.selectedScript }
+                    .disabled(model.selectedScript == nil)
+
                 Button("Versionsverlauf …") { model.historyScript = model.selectedScript }
                     .keyboardShortcut("y", modifiers: [.command, .shift])
                     .disabled(model.selectedScript == nil)
 
                 Button("Fehlerbericht kopieren …") { model.reportScript = model.selectedScript }
+                    .disabled(model.selectedScript == nil)
+
+                Button("Exportieren …") { if let s = model.selectedScript { ScriptSharing.exportWithPanel(s) } }
                     .disabled(model.selectedScript == nil)
 
                 if let s = model.selectedScript { ExternalEditorButtons(path: s.path) }

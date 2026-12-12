@@ -308,7 +308,9 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
         }
         items += ((p["attachments"] as? [String]) ?? []).map { URL(fileURLWithPath: $0) }
         guard service.canPerform(withItems: items) else {
-            done(.failure(WireError("unsupported", "Keine \(mail ? "Mail" : "Nachrichten")-App eingerichtet", feature: "ui.compose", platform: HostDispatcher.platform)))
+            done(.failure(mail
+                ? WireError("unsupported", "Keine Mail-App eingerichtet", feature: "ui.compose", platform: HostDispatcher.platform)
+                : WireError("unsupported", "Keine Nachrichten-App eingerichtet", feature: "ui.compose", platform: HostDispatcher.platform)))
             return
         }
         Self.bringToFront()

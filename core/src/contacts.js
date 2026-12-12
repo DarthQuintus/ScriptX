@@ -3,6 +3,7 @@
 import { Image, imageBytes } from './image.js';
 import { UUID } from './uuid.js';
 import { base64Encode, base64Decode } from './encoding.js';
+import { msg } from './messages.js';
 
 const CONTACT_TEXTS = ['namePrefix', 'givenName', 'middleName', 'familyName', 'nickname', 'note', 'organizationName', 'departmentName', 'jobTitle'];
 const CONTACT_LISTS = ['emailAddresses', 'phoneNumbers', 'postalAddresses', 'socialProfiles', 'urlAddresses', 'dates'];
@@ -92,7 +93,7 @@ export function createContactsClasses(bridge) {
 
   class ContactsContainer {
     constructor() {
-      throw new TypeError('ContactsContainer hat keinen Konstruktor – ContactsContainer.default() oder all() verwenden.');
+      throw new TypeError(msg('ContactsContainer hat keinen Konstruktor – ContactsContainer.default() oder all() verwenden.'));
     }
     get identifier() { return this._id; }
     get name() { return this._name; }

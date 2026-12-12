@@ -41,6 +41,86 @@
         }
       }
     },
+    "%@ hat noch kein Modell.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has no model yet."
+          }
+        }
+      }
+    },
+    "%@ installieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install %@"
+          }
+        }
+      }
+    },
+    "%@ ist nicht angemeldet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not signed in."
+          }
+        }
+      }
+    },
+    "%@ ist nicht installiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not installed."
+          }
+        }
+      }
+    },
+    "%@ ist nicht mit einem Abo angemeldet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not signed in with a subscription."
+          }
+        }
+      }
+    },
+    "%@ lässt sich nicht starten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cannot be started."
+          }
+        }
+      }
+    },
+    "%@ läuft nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not running."
+          }
+        }
+      }
+    },
+    "%@ starten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start %@"
+          }
+        }
+      }
+    },
     "%@ stoppen": {
       "localizations": {
         "en": {
@@ -124,6 +204,16 @@
     "%lld": {
       "shouldTranslate": false
     },
+    "%lld. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld. %2$@"
+          }
+        }
+      }
+    },
     "(Zeile %lld)": {
       "localizations": {
         "en": {
@@ -164,12 +254,32 @@
         }
       }
     },
+    "Ablegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
     "Adressen wie scriptable:///run/… lenkt ScriptX auf sich um. Für neue Links gibt URLScheme.forRunningScript() eine scriptx://-Adresse.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "ScriptX redirects addresses like scriptable:///run/… to itself. For new links, URLScheme.forRunningScript() returns a scriptx:// address."
+          }
+        }
+      }
+    },
+    "Aktualisieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
           }
         }
       }
@@ -190,6 +300,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All"
+          }
+        }
+      }
+    },
+    "Alle %lld Minuten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %lld minutes"
           }
         }
       }
@@ -264,12 +384,32 @@
         }
       }
     },
+    "Anleitung von %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide by %@"
+          }
+        }
+      }
+    },
     "Anmeldeobjekte öffnen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open Login Items"
+          }
+        }
+      }
+    },
+    "Antwort: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer: %@"
           }
         }
       }
@@ -315,6 +455,16 @@
         }
       }
     },
+    "Aus der Menüleiste entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from Menu Bar"
+          }
+        }
+      }
+    },
     "Aus: config.runsInApp ist false, wie bei Scriptable im Hintergrund.": {
       "localizations": {
         "en": {
@@ -345,6 +495,16 @@
         }
       }
     },
+    "Auswahl": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choice"
+          }
+        }
+      }
+    },
     "Auswählen": {
       "localizations": {
         "en": {
@@ -361,6 +521,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatic"
+          }
+        }
+      }
+    },
+    "Automatisch ausführen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Automatically…"
           }
         }
       }
@@ -396,6 +566,16 @@
         }
       }
     },
+    "Beim Start von ScriptX": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When ScriptX starts"
+          }
+        }
+      }
+    },
     "Beispiele dazulegen": {
       "localizations": {
         "en": {
@@ -422,6 +602,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your home folder and the query part of web addresses (often containing keys) have been removed. Still, read the report before sharing it. ScriptX doesn’t send it anywhere."
+          }
+        }
+      }
+    },
+    "Bereit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        }
+      }
+    },
+    "Bereit – Abo: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready – subscription: %@"
           }
         }
       }
@@ -458,6 +658,16 @@
         }
       }
     },
+    "Danach hierher zurückkehren; ScriptX prüft dann von selbst neu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then come back here; ScriptX checks again automatically."
+          }
+        }
+      }
+    },
     "Das Helfer-Script „%@“ liegt im Scriptable-Ordner.": {
       "localizations": {
         "en": {
@@ -478,12 +688,32 @@
         }
       }
     },
+    "Das Script hat nichts für die Menüleiste gesetzt – ScriptX.setMenuBar(…) oder Script.setWidget(…) aufrufen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script set nothing for the menu bar – call ScriptX.setMenuBar(…) or Script.setWidget(…)."
+          }
+        }
+      }
+    },
     "Das Script lag in einem anderen Scripts-Ordner.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The script was in a different scripts folder."
+          }
+        }
+      }
+    },
+    "Das Script läuft im Hintergrund und zeigt, was es mit ScriptX.setMenuBar(…) setzt – sonst die Texte seines Widgets. Ohne refreshAfter läuft es alle 5 Minuten neu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script runs in the background and shows what it sets with ScriptX.setMenuBar(…) – otherwise the texts of its widget. Without refreshAfter it runs again every 5 minutes."
           }
         }
       }
@@ -608,6 +838,46 @@
         }
       }
     },
+    "Die Anfragen gehen an %@ (gewählt in den Einstellungen unter KI), laufen über dein Abo und zählen zu deinem Kontingent. Was das Script mitschickt, geht an den Anbieter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests go to %@ (chosen in Settings under AI), run through your subscription and count towards your quota. Whatever the script sends goes to the provider."
+          }
+        }
+      }
+    },
+    "Die Anfragen gehen an %@ auf deinem Mac (gewählt in den Einstellungen unter KI) und verlassen den Rechner nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests go to %@ on your Mac (chosen in Settings under AI) and never leave your computer."
+          }
+        }
+      }
+    },
+    "Die App öffnen (oder im Terminal ausführen). Sie läuft dann in der Menüleiste.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the app (or run this in Terminal). It then runs in the menu bar."
+          }
+        }
+      }
+    },
+    "Die Datei läuft in ScriptX und in Scriptable; Symbol und Farbe kommen mit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file runs in ScriptX and in Scriptable; icon and color are included."
+          }
+        }
+      }
+    },
     "Die Kürzel gelten überall, solange ScriptX läuft.": {
       "localizations": {
         "en": {
@@ -624,6 +894,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The scripts behind desktop widgets run in ScriptX. To keep them up to date, turn on “Open at Login” in Settings. Buttons in widgets only work while ScriptX is running."
+          }
+        }
+      }
+    },
+    "Die Typen fehlen in dieser ScriptX-Fassung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of ScriptX does not include the types."
+          }
+        }
+      }
+    },
+    "Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These scripts may ask the AI through your subscription. Other scripts ask first."
           }
         }
       }
@@ -780,6 +1070,16 @@
         }
       }
     },
+    "Eine kurze Frage schicken, um alles zu prüfen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a short question to check everything."
+          }
+        }
+      }
+    },
     "Eingabe": {
       "localizations": {
         "en": {
@@ -871,6 +1171,16 @@
         }
       }
     },
+    "Erneut prüfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Again"
+          }
+        }
+      }
+    },
     "Erneut versuchen": {
       "localizations": {
         "en": {
@@ -908,6 +1218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Food"
+          }
+        }
+      }
+    },
+    "Exportieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export…"
           }
         }
       }
@@ -1356,6 +1676,16 @@
         }
       }
     },
+    "Im Terminal ausführen. ScriptX sucht das Programm hier: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run in Terminal. ScriptX looks for the program here: %@"
+          }
+        }
+      }
+    },
     "In %@ öffnen": {
       "localizations": {
         "en": {
@@ -1416,6 +1746,26 @@
         }
       }
     },
+    "In der Menüleiste zeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Menu Bar"
+          }
+        }
+      }
+    },
+    "In festem Abstand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At a fixed interval"
+          }
+        }
+      }
+    },
     "In welchem Ordner liegen deine Scripts?": {
       "localizations": {
         "en": {
@@ -1443,6 +1793,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Update Now"
+          }
+        }
+      }
+    },
+    "KI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI"
           }
         }
       }
@@ -1524,6 +1884,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No deleted scripts in the history"
+          }
+        }
+      }
+    },
+    "Keiner gewählt: jeden Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None selected: every day"
           }
         }
       }
@@ -1619,6 +1989,16 @@
         }
       }
     },
+    "Legt scriptable.d.ts und jsconfig.json in den Scripts-Ordner. Dann kennt VS Code die Scriptable-Klassen und schlägt Methoden vor. Ist das der Scriptable-Ordner, liegen sie auch auf dem iPad – Scripts sind dort nur die .js-Dateien.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds scriptable.d.ts and jsconfig.json to the scripts folder. VS Code then knows the Scriptable classes and suggests methods. If this is the Scriptable folder, they will also appear on the iPad – only the .js files are scripts there."
+          }
+        }
+      }
+    },
     "Lesen": {
       "extractionState": "manual",
       "localizations": {
@@ -1680,6 +2060,26 @@
         }
       }
     },
+    "Läuft auf deinem Mac: kein Konto, kein Abo, nichts verlässt den Rechner. Kleine Modelle sind schnell, aber deutlich schwächer als Claude oder ChatGPT.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs on your Mac: no account, no subscription, nothing leaves your computer. Small models are fast but much weaker than Claude or ChatGPT."
+          }
+        }
+      }
+    },
+    "Läuft nur, solange ScriptX geöffnet ist – dafür in den Einstellungen „Bei der Anmeldung starten“ wählen. Im Script zeigen config.runsOnSchedule und args.trigger (\"interval\", \"daily\", \"launch\", \"wake\"), warum es läuft.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only runs while ScriptX is open – choose “Start at login” in the settings. In the script, config.runsOnSchedule and args.trigger (\"interval\", \"daily\", \"launch\", \"wake\") tell why it runs."
+          }
+        }
+      }
+    },
     "Löschen": {
       "localizations": {
         "en": {
@@ -1732,12 +2132,32 @@
         }
       }
     },
-    "Mit der Klasse AI fragt ein Script Claude über dein eigenes Abo. Vor der ersten Nutzung fragt ScriptX nach.": {
+    "Menüleiste": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With the AI class, a script asks Claude using your own subscription. ScriptX asks you before the first use."
+            "value": "Menu Bar"
+          }
+        }
+      }
+    },
+    "Mit dem Abo anmelden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with your subscription"
+          }
+        }
+      }
+    },
+    "Mit der Klasse AI fragt ein Script eine KI: Claude oder ChatGPT über dein eigenes Abo oder Ollama lokal auf dem Mac. Vor der ersten Nutzung fragt ScriptX nach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the AI class a script asks an AI: Claude or ChatGPT through your own subscription, or Ollama locally on your Mac. ScriptX asks before the first use."
           }
         }
       }
@@ -1773,6 +2193,16 @@
         }
       }
     },
+    "Modell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
+          }
+        }
+      }
+    },
     "Musik": {
       "extractionState": "manual",
       "localizations": {
@@ -1800,6 +2230,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check for Updates…"
+          }
+        }
+      }
+    },
+    "Nach dem Aufwachen des Macs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the Mac wakes up"
           }
         }
       }
@@ -1910,6 +2350,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not started: the changes in the editor could not be saved."
+          }
+        }
+      }
+    },
+    "Nie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
           }
         }
       }
@@ -2034,6 +2484,16 @@
         }
       }
     },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
     "Orange": {
       "extractionState": "manual",
       "localizations": {
@@ -2112,6 +2572,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pink"
+          }
+        }
+      }
+    },
+    "Probeanfrage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test Request"
+          }
+        }
+      }
+    },
+    "Prüfe %@ …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking %@ …"
           }
         }
       }
@@ -2268,6 +2748,16 @@
         }
       }
     },
+    "Script importieren …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Script…"
+          }
+        }
+      }
+    },
     "Script wie im Widget laufen lassen und das Widget anzeigen": {
       "localizations": {
         "en": {
@@ -2341,6 +2831,22 @@
         }
       }
     },
+    "ScriptX legt %@ und – falls noch keine da ist – %@ in „%@“. Öffne danach den Ordner in VS Code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "ScriptX legt %1$@ und – falls noch keine da ist – %2$@ in „%3$@“. Öffne danach den Ordner in VS Code."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX adds %1$@ and – if there is none yet – %2$@ to “%3$@”. Then open the folder in VS Code."
+          }
+        }
+      }
+    },
     "ScriptX legt eine Fassung ab, wenn du im Editor sicherst oder das Script löschst.": {
       "localizations": {
         "en": {
@@ -2357,6 +2863,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ScriptX reads the Scriptable folder in iCloud Drive. What you change on the iPad runs on the Mac shortly after."
+          }
+        }
+      }
+    },
+    "ScriptX startet %@ mit deiner eigenen Anmeldung und nutzt nur dein Abo (%@), nie API-Schlüssel. Was ein Script mitschickt, geht an %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX starts %1$@ with your own sign-in and only uses your subscription (%2$@), never API keys. Whatever a script sends goes to %3$@."
           }
         }
       }
@@ -2481,6 +2997,16 @@
         }
       }
     },
+    "Scripts mit new AI() nutzen diesen Anbieter; mit new AI(\"id\") wählt ein Script selbst. Ist der gewählte nicht bereit, weicht ScriptX nicht auf einen anderen aus – die Anfragen gingen sonst an einen anderen Hersteller.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts using new AI() use this provider; with new AI(\"id\") a script chooses for itself. If the chosen one is not ready, ScriptX does not switch to another – the requests would otherwise go to a different company."
+          }
+        }
+      }
+    },
     "Scripts neu laden": {
       "localizations": {
         "en": {
@@ -2507,6 +3033,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search Scripts"
+          }
+        }
+      }
+    },
+    "Scripts wählen (.js oder .scriptable) – sie werden in den Scripts-Ordner kopiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose scripts (.js or .scriptable) – they are copied to the scripts folder."
           }
         }
       }
@@ -2744,6 +3280,16 @@
         }
       }
     },
+    "Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        }
+      }
+    },
     "Taste %u": {
       "localizations": {
         "en": {
@@ -2791,6 +3337,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tools"
+          }
+        }
+      }
+    },
+    "Teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        }
+      }
+    },
+    "Terminal öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Terminal"
+          }
+        }
+      }
+    },
+    "Typen abgelegt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Types added"
+          }
+        }
+      }
+    },
+    "Typen für VS Code in den Scripts-Ordner legen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Types for VS Code to Scripts Folder…"
+          }
+        }
+      }
+    },
+    "Typen für VS Code in den Scripts-Ordner legen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add types for VS Code to the scripts folder?"
+          }
+        }
+      }
+    },
+    "Täglich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
           }
         }
       }
@@ -2852,6 +3458,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Updates"
+          }
+        }
+      }
+    },
+    "VS Code und andere Editoren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VS Code and Other Editors"
           }
         }
       }
@@ -2926,6 +3542,16 @@
         }
       }
     },
+    "Verwendeter Anbieter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider in use"
+          }
+        }
+      }
+    },
     "Verwerfen": {
       "localizations": {
         "en": {
@@ -2963,6 +3589,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Template"
+          }
+        }
+      }
+    },
+    "Warte auf die Antwort …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the answer …"
           }
         }
       }
@@ -3149,6 +3785,16 @@
         }
       }
     },
+    "Wiederholen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeat"
+          }
+        }
+      }
+    },
     "Willkommen bei ScriptX": {
       "localizations": {
         "en": {
@@ -3229,6 +3875,16 @@
         }
       }
     },
+    "Zeitplan und Auslöser": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule and Triggers"
+          }
+        }
+      }
+    },
     "Zurück zu allen Scripts": {
       "localizations": {
         "en": {
@@ -3289,6 +3945,16 @@
         }
       }
     },
+    "verwendet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in use"
+          }
+        }
+      }
+    },
     "Ändern …": {
       "localizations": {
         "en": {
@@ -3315,6 +3981,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Imported: %@"
+          }
+        }
+      }
+    },
+    "„%@“ automatisch ausführen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run “%@” Automatically"
+          }
+        }
+      }
+    },
+    "„%@“ bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit “%@”"
           }
         }
       }
@@ -3351,6 +4037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” is not a readable image."
+          }
+        }
+      }
+    },
+    "„%@“ ließ sich nicht importieren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” could not be imported."
           }
         }
       }
@@ -3425,272 +4121,12 @@
         }
       }
     },
-    "%@ installieren": {
+    "„%@“ wurde nicht gestartet: Das Script ist noch nicht vertrauenswürdig – einmal von Hand ausführen.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install %@"
-          }
-        }
-      }
-    },
-    "%@ ist nicht angemeldet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is not signed in."
-          }
-        }
-      }
-    },
-    "%@ ist nicht installiert.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is not installed."
-          }
-        }
-      }
-    },
-    "%@ ist nicht mit einem Abo angemeldet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is not signed in with a subscription."
-          }
-        }
-      }
-    },
-    "%@ lässt sich nicht starten.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ cannot be started."
-          }
-        }
-      }
-    },
-    "%lld. %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld. %2$@"
-          }
-        }
-      }
-    },
-    "Anleitung von %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guide by %@"
-          }
-        }
-      }
-    },
-    "Antwort: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Answer: %@"
-          }
-        }
-      }
-    },
-    "Bereit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready"
-          }
-        }
-      }
-    },
-    "Bereit – Abo: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready – subscription: %@"
-          }
-        }
-      }
-    },
-    "Danach hierher zurückkehren; ScriptX prüft dann von selbst neu.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Then come back here; ScriptX checks again automatically."
-          }
-        }
-      }
-    },
-    "Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "These scripts may ask the AI through your subscription. Other scripts ask first."
-          }
-        }
-      }
-    },
-    "Eine kurze Frage schicken, um alles zu prüfen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send a short question to check everything."
-          }
-        }
-      }
-    },
-    "Erneut prüfen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check Again"
-          }
-        }
-      }
-    },
-    "Im Terminal ausführen. ScriptX sucht das Programm hier: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run in Terminal. ScriptX looks for the program here: %@"
-          }
-        }
-      }
-    },
-    "KI": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI"
-          }
-        }
-      }
-    },
-    "Mit dem Abo anmelden": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in with your subscription"
-          }
-        }
-      }
-    },
-    "Probeanfrage": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Test Request"
-          }
-        }
-      }
-    },
-    "Prüfe %@ …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checking %@ …"
-          }
-        }
-      }
-    },
-    "ScriptX startet %@ mit deiner eigenen Anmeldung und nutzt nur dein Abo (%@), nie API-Schlüssel. Was ein Script mitschickt, geht an %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ScriptX starts %1$@ with your own sign-in and only uses your subscription (%2$@), never API keys. Whatever a script sends goes to %3$@."
-          }
-        }
-      }
-    },
-    "Terminal öffnen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Terminal"
-          }
-        }
-      }
-    },
-    "Warte auf die Antwort …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for the answer …"
-          }
-        }
-      }
-    },
-    "Verwendeter Anbieter": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Provider in use"
-          }
-        }
-      }
-    },
-    "Auswahl": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choice"
-          }
-        }
-      }
-    },
-    "Scripts mit new AI() nutzen diesen Anbieter; mit new AI(\"id\") wählt ein Script selbst. Ist der gewählte nicht bereit, weicht ScriptX nicht auf einen anderen aus – die Anfragen gingen sonst an einen anderen Hersteller.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scripts using new AI() use this provider; with new AI(\"id\") a script chooses for itself. If the chosen one is not ready, ScriptX does not switch to another – the requests would otherwise go to a different company."
-          }
-        }
-      }
-    },
-    "verwendet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in use"
-          }
-        }
-      }
-    },
-    "Die Anfragen gehen an %@ (gewählt in den Einstellungen unter KI), laufen über dein Abo und zählen zu deinem Kontingent. Was das Script mitschickt, geht an den Anbieter.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Requests go to %@ (chosen in Settings under AI), run through your subscription and count towards your quota. Whatever the script sends goes to the provider."
+            "value": "“%@” was not started: the script is not trusted yet – run it once by hand."
           }
         }
       }

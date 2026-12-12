@@ -34,7 +34,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls { model.handle(url) }
+        // Dateien (Finder „Öffnen mit“, aufs Dock-Symbol gezogen) importieren, Adressen wie scriptx:// ausführen.
+        for url in urls {
+            if url.isFileURL { model.start(); ScriptSharing.importFile(url) } else { model.handle(url) }
+        }
     }
 
     /// ScriptX läuft ohne Fenster weiter (Widgets, Tastenkürzel, Kurzbefehle).

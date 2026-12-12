@@ -3,6 +3,7 @@
 // je Basis werden "name", "name.js" und "name/index.js" probiert.
 import { HostError } from './errors.js';
 import { dirname, joinPath } from './paths.js';
+import { msg } from './messages.js';
 
 // new Function setzt 2 Zeilen vor den Quelltext; damit Fehlermeldungen zur Datei passen, rechnen wir sie heraus.
 export const WRAPPER_LINE_OFFSET = 2;
@@ -42,7 +43,7 @@ export function createModuleLoader(bridge, { searchRoot }) {
         if (isFile(candidate)) return candidate;
       }
     }
-    throw new HostError('not_found', `Modul nicht gefunden: ${name}`, 'importModule');
+    throw new HostError('not_found', msg('Modul nicht gefunden: {0}', name), 'importModule');
   }
 
   function load(path) {

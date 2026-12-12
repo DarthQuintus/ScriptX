@@ -1,5 +1,6 @@
 // Keychain wie in Scriptable (synchron). Achtung: Der Schlüsselbund wird zwischen Geräten nicht abgeglichen.
 import { HostError } from './errors.js';
+import { msg } from './messages.js';
 
 export function createKeychain(bridge) {
   return {
@@ -9,7 +10,7 @@ export function createKeychain(bridge) {
       try {
         return bridge.callSync('secret.get', { key: String(key) }).value;
       } catch (e) {
-        if (e && e.code === 'not_found') throw new HostError('not_found', `Kein Eintrag im Schlüsselbund für „${key}“.`, 'Keychain.get');
+        if (e && e.code === 'not_found') throw new HostError('not_found', msg('Kein Eintrag im Schlüsselbund für „{0}“.', key), 'Keychain.get');
         throw e;
       }
     },

@@ -4,6 +4,7 @@ import { Image, imageBytes } from './image.js';
 import { utf8Encode, utf8Decode, base64Encode, base64Decode } from './encoding.js';
 import { HostError } from './errors.js';
 import { basename } from './paths.js';
+import { msg } from './messages.js';
 
 function reqHeader(headers, name) {
   const low = name.toLowerCase();
@@ -97,12 +98,12 @@ export function createRequestClass(bridge) {
       try {
         return JSON.parse(text);
       } catch (e) {
-        throw new HostError('invalid_json', `Antwort ist kein gültiges JSON: ${e.message}`, 'Request.loadJSON');
+        throw new HostError('invalid_json', msg('Antwort ist kein gültiges JSON: {0}', e.message), 'Request.loadJSON');
       }
     }
     async loadImage() {
       const img = Image._fromBytes(await this._load());
-      if (!img) throw new HostError('invalid_image', 'Antwort ist kein lesbares Bild.', 'Request.loadImage');
+      if (!img) throw new HostError('invalid_image', msg('Antwort ist kein lesbares Bild.'), 'Request.loadImage');
       return img;
     }
 
@@ -119,7 +120,7 @@ export function createRequestClass(bridge) {
     }
     addFileToMultipart(filePath, name, filename) {
       const data = Data.fromFile(filePath);
-      if (!data) throw new HostError('not_found', `Datei nicht gefunden: ${filePath}`, 'Request.addFileToMultipart');
+      if (!data) throw new HostError('not_found', msg('Datei nicht gefunden: {0}', filePath), 'Request.addFileToMultipart');
       this.addFileDataToMultipart(data, 'application/octet-stream', name, filename || basename(String(filePath)));
     }
     addImageToMultipart(image, name, filename) {

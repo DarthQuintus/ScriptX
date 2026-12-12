@@ -114,7 +114,7 @@ enum ImageHost {
             PHPhotoLibrary.shared().performChanges({
                 PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
             }, completionHandler: { ok, error in
-                done(ok ? .success(nil) : .failure(WireError("host_error", error?.localizedDescription ?? "Speichern fehlgeschlagen")))
+                done(ok ? .success(nil) : .failure(WireError("host_error", raw: error?.localizedDescription ?? String(localized: "Speichern fehlgeschlagen", bundle: .module))))
             })
         }
         #else

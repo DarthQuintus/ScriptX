@@ -1,9 +1,10 @@
 // Platzhalter für Scriptable-Klassen, die ScriptX noch nicht kann.
 // Statt "Color is not defined" bekommt das Script eine klare Meldung mit der geplanten Phase.
+import { msg } from './messages.js';
 
 export class NotImplementedError extends Error {
   constructor(api, phase) {
-    super(`${api} ist in ScriptX noch nicht umgesetzt (${typeof phase === 'number' ? `geplant: Phase ${phase}` : 'noch nicht eingeplant'}).`);
+    super(typeof phase === 'number' ? msg('{0} ist in ScriptX noch nicht umgesetzt (geplant: Phase {1}).', api, phase) : msg('{0} ist in ScriptX noch nicht umgesetzt (noch nicht eingeplant).', api));
     this.name = 'NotImplementedError';
     this.api = api;
     this.phase = phase;

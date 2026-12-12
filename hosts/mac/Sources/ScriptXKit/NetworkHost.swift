@@ -33,7 +33,7 @@ final class NetworkHost: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
             if let error {
                 let ns = error as NSError
                 let text = ns.code == NSURLErrorTimedOut ? "Zeitüberschreitung: \(raw)" : "\(error.localizedDescription) (\(raw))"
-                completion(.failure(WireError("network", text)))
+                completion(.failure(WireError("network", raw: text)))
                 return
             }
             var headers: [String: String] = [:]

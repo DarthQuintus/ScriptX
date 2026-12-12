@@ -91,7 +91,11 @@ struct KeychainSecretStore: SecretStore {
         if status == errSecUserCanceled || status == errSecAuthFailed {
             return WireError("cancelled", "Zugriff auf den Schlüsselbund verweigert: \(text)")
         }
-        return WireError("host_error", "Schlüsselbund-Eintrag konnte nicht \(action) werden: \(text)")
+        switch action {
+        case "lesen": return WireError("host_error", "Schlüsselbund-Eintrag konnte nicht gelesen werden: \(text)")
+        case "speichern": return WireError("host_error", "Schlüsselbund-Eintrag konnte nicht gespeichert werden: \(text)")
+        default: return WireError("host_error", "Schlüsselbund-Eintrag konnte nicht gelöscht werden: \(text)")
+        }
     }
 }
 

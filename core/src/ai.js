@@ -1,14 +1,16 @@
 // AI – KI-Anfragen über das Abo des Nutzers (nur in ScriptX, in Scriptable gibt es die Klasse nicht).
-// Der Host startet das Programm des Anbieters (Mac: Claude Code) und meldet laufenden Text als Ereignis ai.delta.
+// Der Host startet das Programm des Anbieters (Mac: Claude Code, Codex; Ollama über den lokalen Dienst) und meldet laufenden Text als Ereignis ai.delta.
 import { Data } from './data.js';
 import { Image, imageBytes } from './image.js';
 import { base64Encode } from './encoding.js';
 import { logCallbackError } from './errors.js';
+import { msg } from './messages.js';
+import { normalizeMenuBar } from './menubar.js';
 
 /** Bild für den Host: JPEG oder PNG als Base64. Data muss schon ein Bild enthalten. */
 function aiImage(value) {
   const image = value instanceof Data ? Image.fromData(value) : value;
-  if (!(image instanceof Image)) throw new TypeError('AI: Bilder müssen Image oder Data (PNG/JPEG) sein.');
+  if (!(image instanceof Image)) throw new TypeError(msg('AI: Bilder müssen Image oder Data (PNG/JPEG) sein.'));
   const format = image._format === 'jpeg' ? 'jpeg' : 'png';
   const bytes = image._format === format ? image._bytes : imageBytes(image, format);
   return { mediaType: `image/${format}`, data: base64Encode(bytes) };
@@ -52,9 +54,9 @@ export function createAIClass(bridge, nextId) {
     get isBusy() { return this._request !== null; }
 
     async ask(prompt, images = []) {
-      if (this._request) throw new Error('AI: Es läuft schon eine Anfrage.');
+      if (this._request) throw new Error(msg('AI: Es läuft schon eine Anfrage.'));
       const text = String(prompt ?? '');
-      if (!text.trim()) throw new TypeError('AI: Die Anfrage ist leer.');
+      if (!text.trim()) throw new TypeError(msg('AI: Die Anfrage ist leer.'));
       const list = (Array.isArray(images) ? images : [images]).map(aiImage);
       const id = nextId('ai');
       listen();
@@ -98,11 +100,13 @@ export function createAIClass(bridge, nextId) {
 }
 
 /** Globales ScriptX-Objekt: Daran erkennt ein Script, dass es in ScriptX läuft (typeof ScriptX !== "undefined"). */
-export function createScriptXInfo(bridge) {
+export function createScriptXInfo(bridge, run = null) {
   const info = bridge.info();
   return Object.freeze({
     version: info.hostVersion ?? null,
     platform: info.platform,
     supports: (feature) => bridge.supports(String(feature)),
+    /** Text und Menü für die Menüleiste (wirkt, wenn das Script dort läuft: config.runsInMenuBar). */
+    setMenuBar: (menu) => { if (run) run.output.menuBar = normalizeMenuBar(menu); },
   });
 }

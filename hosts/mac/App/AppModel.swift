@@ -47,6 +47,10 @@ final class AppModel: ObservableObject {
     private var previewWindows: [NSWindow] = []
     /// Widgets auf dem Schreibtisch.
     let widgets: WidgetScheduler
+    /// Scripts in der Menüleiste und nach Zeitplan (Fenster „Automatisch ausführen“).
+    let menuBar = MenuBarScripts()
+    let scheduler = ScriptScheduler()
+    @Published var automationScript: ScriptInfo?
 
     private var started = false
     /// Ein Script wurde von außen angefordert (Adresse, Kurzbefehl, Mitteilung) – beim Start dann kein Fenster zeigen.
@@ -67,6 +71,8 @@ final class AppModel: ObservableObject {
         started = true
         reload()
         widgets.start()
+        menuBar.start()
+        scheduler.start()
         watchFolder()
         HotKeyCenter.shared.start()
     }
@@ -172,6 +178,19 @@ final class AppModel: ObservableObject {
         guard !running.contains(path) else { return RunResult(failure: String(localized: "„\(name)“ läuft bereits")) }
         guard ScriptTrust.shared.mayRun(path: path, origin: origin) else {
             return RunResult(failure: String(localized: "„\(name)“ wurde nicht gestartet."))
+        }
+        return await withCheckedContinuation { done in
+            run(path: path, options: options) { done.resume(returning: $0) }
+        }
+    }
+
+    /// Lauf für Menüleiste oder Zeitplan: wie runScript(named:), zählt aber nicht als Start von außen und fragt nie nach –
+    /// beim Einschalten im Fenster „Automatisch ausführen“ hat der Nutzer dem Script schon vertraut.
+    func runAutomatically(named name: String, options: RunOptions) async -> RunResult {
+        guard let path = roots.scriptPath(named: name) else { return RunResult(failure: String(localized: "Script „\(name)“ nicht gefunden")) }
+        guard !running.contains(path) else { return RunResult(failure: String(localized: "„\(name)“ läuft bereits")) }
+        guard ScriptTrust.shared.trusted.contains(name) else {
+            return RunResult(failure: String(localized: "„\(name)“ wurde nicht gestartet: Das Script ist noch nicht vertrauenswürdig – einmal von Hand ausführen."))
         }
         return await withCheckedContinuation { done in
             run(path: path, options: options) { done.resume(returning: $0) }
@@ -319,6 +338,8 @@ final class AppModel: ObservableObject {
         }
         ScriptEditor.shared.discard(path)
         ScriptTrust.shared.forget(script.name)
+        menuBar.forget(script.name)
+        scheduler.forget(script.name)
         logs[path] = nil
         lastResult[path] = nil
         if selection == path {
@@ -342,6 +363,14 @@ final class AppModel: ObservableObject {
         page = .editor
         UserDefaults.standard.set(true, forKey: AppSettings.editorKey)
         showMainWindow()
+    }
+
+    /// Nach dem Import: Script auswählen und im Editor öffnen, sobald es in der Liste steht.
+    func openImported(path: String) {
+        selectWhenLoaded = path
+        UserDefaults.standard.set(true, forKey: AppSettings.editorKey)
+        showMainWindow()
+        reload()
     }
 
     func openScriptsFolder() {

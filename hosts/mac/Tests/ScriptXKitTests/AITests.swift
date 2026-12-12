@@ -93,12 +93,12 @@ final class AITests: XCTestCase {
         let p = try provider(body: "echo lief > lief.txt\n\(start)\nprintf '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"Ja\",\"session_id\":\"S1\"}'")
         let asked = LogCollector()
         defer { AIPermission.ask = nil }
-        AIPermission.ask = { script, provider, done in asked.add(LogEntry(level: .log, text: script + "/" + provider)); done(false) }
+        AIPermission.ask = { script, provider, _, done in asked.add(LogEntry(level: .log, text: script + "/" + provider)); done(false) }
         let denied = try run(catching, p).1
         XCTAssertEqual(asked.texts, ["T/Claude"])
         XCTAssertTrue(denied.first?.hasPrefix("cancelled") == true, "\(denied)")
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir + "/leer/lief.txt"), "ohne Erlaubnis startet claude nicht")
-        AIPermission.ask = { _, _, done in DispatchQueue.global().async { done(true) } }
+        AIPermission.ask = { _, _, _, done in DispatchQueue.global().async { done(true) } }
         XCTAssertEqual(try run(catching, p).1, ["Ja"])
     }
 
@@ -135,7 +135,7 @@ final class AITests: XCTestCase {
         } catch let error as AIProviderError {
             XCTAssertEqual(error.code, "login_required")
         }
-        XCTAssertEqual(AIProviders.list.map(\.id), ["claude"])
+        XCTAssertEqual(AIProviders.list.map(\.id), ["claude", "chatgpt", "ollama"])
         XCTAssertFalse(missing.setup.installCommand.isEmpty)
     }
 

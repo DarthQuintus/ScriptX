@@ -66,20 +66,11 @@ final class ClaudeCodeProvider: AIProvider {
             return status
         }
         status.location = path
-        let p = process(path, ["auth", "status"])
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = FileHandle.nullDevice
-        p.standardInput = FileHandle.nullDevice
-        guard (try? p.run()) != nil else {
+        guard let run = runBriefly(process(path, ["auth", "status"])) else {
             status.fail(.broken, "Claude Code lässt sich nicht starten.")
             return status
         }
-        // Hängt Claude Code, nicht ewig warten
-        let box = UncheckedBox(value: p)
-        DispatchQueue.global().asyncAfter(deadline: .now() + 20) { if box.value.isRunning { box.value.terminate() } }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
+        let data = run.output
         let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         if (info["loggedIn"] as? Bool) != true {
             status.fail(.notLoggedIn, "Claude Code ist nicht angemeldet. Im Terminal „claude“ starten und mit dem Claude-Abo anmelden.")
@@ -116,13 +107,13 @@ final class ClaudeCodeProvider: AIProvider {
 
     func ask(_ request: AIRequest, onText: @escaping @Sendable (String) -> Void,
              done: @escaping @Sendable (AIResult) -> Void) -> AITask {
-        let task = ClaudeTask(done: done)
+        let task = AIProcessTask(done: done)
         let status = status()
         guard status.reason == nil, let path = executable else {
-            task.finish(.failure(WireError("login_required", status.reason ?? "Claude Code fehlt.")))
+            task.finish(.failure(WireError("login_required", raw: status.reason ?? String(localized: "Claude Code fehlt.", bundle: .module))))
             return task
         }
-        task.start(process(path, Self.arguments(request)), input: Self.input(request), onText: onText)
+        task.start(process(path, Self.arguments(request)), input: Self.input(request), parser: ClaudeStreamParser(), onText: onText)
         DispatchQueue.global().asyncAfter(deadline: .now() + Self.timeout) { [weak task] in
             task?.abort(WireError("host_error", "Claude hat nach \(Int(Self.timeout / 60)) Minuten nicht geantwortet."))
         }
@@ -131,19 +122,14 @@ final class ClaudeCodeProvider: AIProvider {
 }
 
 /// Wertet die Ausgabezeilen (stream-json) von Claude Code aus.
-struct ClaudeStreamParser {
-    enum Event {
-        case text(String)
-        case finished(AIResult)
-    }
-
+struct ClaudeStreamParser: AIStreamParser {
     private var limits: [String: Any]?
     private var model: String?
     private var session: String?
     private var limitReached = false
     private var authFailed = false
 
-    mutating func line(_ data: Data) -> Event? {
+    mutating func line(_ data: Data) -> AIStreamEvent? {
         guard let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let type = o["type"] as? String else { return nil }
         switch type {
         case "system" where o["subtype"] as? String == "init":
@@ -176,6 +162,10 @@ struct ClaudeStreamParser {
         return nil
     }
 
+    func ended(status: Int32, errorOutput: String) -> AIResult {
+        .failure(WireError("host_error", "Claude Code wurde unerwartet beendet (Code \(status)). \(errorOutput)"))
+    }
+
     private func result(_ o: [String: Any]) -> AIResult {
         let text = o["result"] as? String ?? ""
         if o["stop_reason"] as? String == "refusal" {
@@ -201,102 +191,4 @@ struct ClaudeStreamParser {
         let reset = (w["resetsAt"] as? NSNumber).map { $0.doubleValue * 1000 as Any } ?? NSNull()
         return ["used": used, "resetsAt": reset] as [String: Any]
     }
-}
-
-/// Ein laufendes `claude -p`.
-private final class ClaudeTask: AITask, @unchecked Sendable {
-    private let lock = NSLock()
-    private var done: (@Sendable (AIResult) -> Void)?
-    private var process: Process?
-
-    init(done: @escaping @Sendable (AIResult) -> Void) {
-        self.done = done
-    }
-
-    func start(_ p: Process, input: Data, onText: @escaping @Sendable (String) -> Void) {
-        let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
-        p.standardInput = stdin
-        p.standardOutput = stdout
-        p.standardError = stderr
-        // Beendet sich Claude früh, soll das Schreiben fehlschlagen statt ScriptX mit SIGPIPE zu beenden.
-        _ = fcntl(stdin.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
-        let started = lock.withLock { () -> Error? in
-            guard done != nil else { return WireError("cancelled", "Abgebrochen") }
-            do { try p.run() } catch { return error }
-            process = p
-            return nil
-        }
-        if let started {
-            finish(.failure(started))
-            return
-        }
-        let errorText = LockedText()
-        let queue = DispatchQueue.global(qos: .userInitiated)
-        queue.async {
-            try? stdin.fileHandleForWriting.write(contentsOf: input)
-            try? stdin.fileHandleForWriting.close()
-        }
-        queue.async { errorText.set(String(decoding: stderr.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)) }
-        let box = UncheckedBox(value: p)
-        queue.async { [self] in
-            var parser = ClaudeStreamParser()
-            var buffer = Data()
-            func handle(_ line: Data) {
-                switch parser.line(line) {
-                case .text(let t): if isOpen { onText(t) }
-                case .finished(let result):
-                    finish(result)
-                    // Nach dem Ergebnis kommt nichts mehr; bei einem Abbruch (API-Schlüssel) sofort stoppen.
-                    if case .failure = result { kill() }
-                case nil: break
-                }
-            }
-            while true {
-                let chunk = stdout.fileHandleForReading.availableData
-                if chunk.isEmpty { break }
-                buffer.append(chunk)
-                while let nl = buffer.firstIndex(of: 0x0A) {
-                    handle(buffer.subdata(in: buffer.startIndex..<nl))
-                    buffer.removeSubrange(buffer.startIndex...nl)
-                }
-            }
-            if !buffer.isEmpty { handle(buffer) }
-            box.value.waitUntilExit()
-            let detail = errorText.value.trimmingCharacters(in: .whitespacesAndNewlines).suffix(300)
-            finish(.failure(WireError("host_error", "Claude Code wurde unerwartet beendet (Code \(box.value.terminationStatus)). \(detail)")))
-        }
-    }
-
-    private var isOpen: Bool { lock.withLock { done != nil } }
-
-    /// Meldet das Ergebnis; nur das erste zählt.
-    func finish(_ result: AIResult) {
-        let d = lock.withLock { () -> (@Sendable (AIResult) -> Void)? in
-            defer { done = nil }
-            return done
-        }
-        d?(result)
-    }
-
-    func abort(_ error: Error) {
-        guard isOpen else { return }
-        finish(.failure(error))
-        kill()
-    }
-
-    func cancel() { abort(WireError("cancelled", "Abgebrochen")) }
-
-    private func kill() {
-        guard let p = lock.withLock({ process }), p.isRunning else { return }
-        p.interrupt()
-        let box = UncheckedBox(value: p)
-        DispatchQueue.global().asyncAfter(deadline: .now() + 1) { if box.value.isRunning { box.value.terminate() } }
-    }
-}
-
-private final class LockedText: @unchecked Sendable {
-    private let lock = NSLock()
-    private var text = ""
-    var value: String { lock.withLock { text } }
-    func set(_ t: String) { lock.withLock { text = t } }
 }

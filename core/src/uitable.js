@@ -2,6 +2,7 @@
 // der Host zeigt es an und meldet Klicks als Ereignis ui.tableSelect zurück.
 import { Image } from './image.js';
 import { logCallbackError } from './errors.js';
+import { msg } from './messages.js';
 
 export class UITableCell {
   constructor(type) {
@@ -124,7 +125,7 @@ export function createUITableClass(bridge, nextId) {
     }
 
     async present(fullscreen = false) {
-      if (this._id) throw new Error('Die Tabelle wird schon angezeigt.');
+      if (this._id) throw new Error(msg('Die Tabelle wird schon angezeigt.'));
       const id = nextId('t');
       this._id = id;
       // Zeilen zum Zeitpunkt des Klicks: reload() kann sie zwischendurch ändern.

@@ -5,6 +5,7 @@ import { Color } from './color.js';
 import { Font } from './font.js';
 import { Point, Size } from './geometry.js';
 import { Image } from './image.js';
+import { msg } from './messages.js';
 
 export const WIDGET_TREE_VERSION = 1;
 
@@ -180,7 +181,7 @@ export class WidgetSpacer {
 /** Kennung einer Widget-Aktion (addButton, addToggle, setAction). */
 function actionId(options, where) {
   const id = options && options.id;
-  if (typeof id !== 'string' || !id) throw new TypeError(`${where} braucht options.id (nicht leerer Text).`);
+  if (typeof id !== 'string' || !id) throw new TypeError(msg('{0} braucht options.id (nicht leerer Text).', where));
   return id;
 }
 

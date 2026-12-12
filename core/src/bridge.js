@@ -1,6 +1,7 @@
 // Bridge: einzige Stelle, an der der Kern mit dem Host spricht (Format siehe docs/host-api.md).
 import { HOST_API_VERSION, HOST_CALLS } from './host-api.js';
 import { HostError, UnsupportedError, fromWire } from './errors.js';
+import { msg } from './messages.js';
 
 /**
  * @param {{callSync(req: string): string, post(req: string): void, onMessage(fn: (msg: string) => void): void}} transport
@@ -26,9 +27,9 @@ export function createBridge(transport) {
 
   function spec(name, mode) {
     const s = HOST_CALLS[name];
-    if (!s) throw new HostError('unknown_call', `Unbekannter Host-Aufruf: ${name}`, name);
+    if (!s) throw new HostError('unknown_call', msg('Unbekannter Host-Aufruf: {0}', name), name);
     if (s.mode !== mode) {
-      throw new HostError('wrong_mode', `${name} ist ${s.mode === 'sync' ? 'synchron (callSync)' : 'asynchron (call)'}.`, name);
+      throw new HostError('wrong_mode', s.mode === 'sync' ? msg('{0} ist synchron (callSync).', name) : msg('{0} ist asynchron (call).', name), name);
     }
     if (s.cap) {
       const i = getInfo();
@@ -47,7 +48,7 @@ export function createBridge(transport) {
     if (info) return info;
     const i = send('host.info', {});
     if (i.apiVersion !== HOST_API_VERSION) {
-      throw new HostError('version_mismatch', `Host spricht Schnittstelle v${i.apiVersion}, Kern erwartet v${HOST_API_VERSION}.`, 'host.info');
+      throw new HostError('version_mismatch', msg('Host spricht Schnittstelle v{0}, Kern erwartet v{1}.', i.apiVersion, HOST_API_VERSION), 'host.info');
     }
     info = i;
     return info;

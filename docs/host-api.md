@@ -48,7 +48,10 @@ Folge für Linux: Scripts laufen direkt in libjavascriptcoregtk, nicht hinter ei
 | `refused` | Die KI hat die Anfrage abgelehnt |
 | `host_error` | sonstiger Fehler |
 
-Der Kern macht daraus `HostError` bzw. `UnsupportedError` (siehe `core/src/errors.js`).
+`error.message` schreibt der Host in der Sprache der Oberfläche (Mac: String Catalog von ScriptXKit, Deutsch/Englisch).
+Der Kern macht daraus `HostError` bzw. `UnsupportedError` (siehe `core/src/errors.js`); seine eigenen Meldungen wählt er nach
+`host.info().languages` (erste Sprache, die er kann: `de` oder `en`, sonst Deutsch – `core/src/messages.js`).
+Hosts werten nie den Text einer Meldung aus: Abbrechen erkennt der Host am Feld `cancelled` im Lauf-Ergebnis.
 Ruft ein Script eine Fähigkeit auf, die der Host in `host.info` nicht meldet, wirft der Kern
 `UnsupportedError`, ohne den Host zu fragen.
 
@@ -241,19 +244,23 @@ Listeneinträge `{identifier, label, localizedLabel, value, …}`, Adressen mit 
 
 ### ai – KI über das Abo (Fähigkeit `ai`)
 
-Der Host startet das Programm des Anbieters (Mac: Claude Code) als Unterprozess. Angemeldet wird nur dort; ScriptX sieht keine
+Der Host startet das Programm des Anbieters als Unterprozess (Mac: `claude` = Claude Code, `chatgpt` = Codex) bzw. fragt den lokalen
+Dienst (`ollama` = Ollama auf `127.0.0.1:11434`, nichts verlässt den Mac). Angemeldet wird nur dort; ScriptX sieht keine
 Zugangsdaten und weicht nie auf bezahlte API-Schlüssel aus. Die KI bekommt keine Werkzeuge (keine Dateien, keine Befehle).
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `ai.providers` | async | – | `{providers: [{id, name, available, plan, reason, preferred}]}`; `reason` sagt, was fehlt; `preferred` = vom Nutzer gewählt |
+| `ai.providers` | async | – | `{providers: [{id, name, available, plan, reason, preferred, models}]}`; `reason` sagt, was fehlt; `preferred` = vom Nutzer gewählt; `models` = lokal vorhandene Modelle (Ollama), sonst `[]` |
 | `ai.ask` | async | `{id, provider, prompt, instructions, model, images: [{mediaType, data (base64)}], session}` (`null` = Voreinstellung bzw. neues Gespräch; `provider: null` = gewählter Anbieter) | `{text, session, model, limits, provider}`; Fehler `login_required`, `limit_reached`, `refused`, `cancelled` |
 | `ai.cancel` | sync | `{id}` | `null`; das offene `ai.ask` endet mit `cancelled` |
 
 Welchen Anbieter `provider: null` meint, wählt der Nutzer im Host (Mac: Einstellungen › KI). Ist er nicht bereit, schlägt die Anfrage
 fehl; der Host weicht nie von selbst auf einen anderen Anbieter aus (die Daten gingen sonst an einen anderen Hersteller).
 Während der Antwort sendet der Host `ai.delta`. `session` im nächsten `ai.ask` setzt das Gespräch fort.
-`limits` ist `{fiveHour, sevenDay}` mit je `{used (0–1), resetsAt (ms)}` oder `null`, wenn unbekannt.
+`limits` ist `{fiveHour, sevenDay}` mit je `{used (0–1), resetsAt (ms)}` oder `null`, wenn unbekannt (Codex meldet nie Kontingente).
+Codex liefert jeden Antworttext erst fertig; `ai.delta` kommt dann einmal je Textabschnitt.
+Ollama: `model: null` = in den Einstellungen gewähltes Modell, sonst das erste; ein nicht geladenes Modell ergibt `invalid_params`.
+Den Verlauf hält der Host im Speicher (höchstens 20 Gespräche); nach einem Neustart beginnt ein unbekanntes `session` neu.
 
 ### widget
 
@@ -267,6 +274,20 @@ Während der Antwort sendet der Host `ai.delta`. `session` im nächsten `ai.ask`
 Für den Schreibtisch gibt es keinen eigenen Aufruf: Der Host startet das Script mit `config.runsInWidget`
 und `config.widgetFamily`; `Script.setWidget(w)` legt den Baum ins Lauf-Ergebnis (`boot().runFileJSON` → `{ok, widget}`).
 Fähigkeit `widgets` heißt: Der Host kann solche Bäume als echte Widgets anzeigen (Mac: WidgetKit-Erweiterung).
+
+### Menüleiste und Zeitpläne (nur ScriptX)
+
+Auch hier kein eigener Aufruf, sondern Lauf-Optionen und Lauf-Ergebnis:
+
+- **Menüleiste:** Der Host startet das Script mit `config.runsInMenuBar = true` (und `config.runsInApp = false`); hat der Nutzer
+  einen Menüeintrag mit `action` gewählt, steht dessen Kennung in `args.menuBarAction`. Das Script ruft `ScriptX.setMenuBar(m)` auf.
+  `m` ist ein Text oder `{title, symbol, items, refreshAfter}`; ein Eintrag in `items` ist ein Text, `"-"` (Trenner) oder
+  `{title, symbol, action, url, checked, disabled, items}` (Untermenüs bis 4 Ebenen, höchstens 200 Einträge).
+  Ohne `setMenuBar`, aber mit `Script.setWidget`, baut der Kern den Eintrag aus dem Widget (erster Text oben, weitere Texte und Daten im Menü;
+  Daten als `{date (ms), style}`). Ergebnis: `{ok, menuBar: {title, symbol, items, refreshAfter (ms)|null}}`.
+  Mac: ohne `refreshAfter` alle 5 Minuten, frühestens nach 30 Sekunden (`MenuBarContent`).
+- **Zeitplan/Auslöser:** `config.runsOnSchedule = true`, `config.runsInApp = false`, `args.trigger` = `"interval"`, `"daily"`,
+  `"launch"` (Start von ScriptX) oder `"wake"` (Mac aufgewacht).
 
 ## Ereignisse
 

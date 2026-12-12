@@ -7,6 +7,7 @@ if [ -x "$JSC" ]; then
   "$JSC" -m core/tests/all.mjs
   python3 tools/bundle.py >/dev/null
   python3 tools/check-notices.py
+  [ "$(python3 tools/l10n.py missing)" = "{}" ] || { echo "Übersetzungen fehlen: tools/l10n.py missing" >&2; exit 1; }
   "$JSC" build/core.bundle.js core/tests/bundle-smoke.js
   if [ -z "$SCRIPTX_SKIP_SWIFT" ] && command -v swift >/dev/null 2>&1; then
     echo "\nSwift-Tests (hosts/mac) …"

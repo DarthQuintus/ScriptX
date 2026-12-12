@@ -32,7 +32,7 @@ Einmal schreiben, überall benutzen: Was du auf dem iPad änderst, läuft kurz d
 - ✏️ **Am großen Bildschirm schreiben.** Der eingebaute Editor kennt die Scriptable-Befehle und schlägt sie beim Tippen vor.
 - ⚡️ **Immer griffbereit.** Scripts starten per Klick auf die Kachel, Menüleiste, Tastenkürzel oder Kurzbefehle-App.
 - 🎨 **Galerie zum Stöbern.** Widgets und Scripts aus [awesome-scriptable](https://github.com/dersvenhesse/awesome-scriptable) und [scriptables.net](https://www.scriptables.net), mit Vorschaubildern und Suche.
-- 🤖 **KI im Script.** Mit einem Claude-Abo und Claude Code können deine Scripts Claude fragen, ohne API-Schlüssel.
+- 🤖 **KI im Script.** Mit einem Claude-Abo und Claude Code oder einem ChatGPT-Konto und Codex können deine Scripts eine KI fragen, ohne API-Schlüssel – oder ganz lokal über Ollama.
 
 ![Drei Widgets: das Jahr in Punkten, die Mondphase und eine Wochenübersicht](docs/bilder/widgets.png)
 

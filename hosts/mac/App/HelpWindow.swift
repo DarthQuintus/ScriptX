@@ -67,7 +67,7 @@ struct MacDifferencesView: View {
                     }
 
                     group("Nur in ScriptX", symbol: "sparkles", color: .purple) {
-                        item("KI im Script", "Mit der Klasse AI fragt ein Script Claude über dein eigenes Abo. Vor der ersten Nutzung fragt ScriptX nach.")
+                        item("KI im Script", "Mit der Klasse AI fragt ein Script eine KI: Claude oder ChatGPT über dein eigenes Abo oder Ollama lokal auf dem Mac. Vor der ersten Nutzung fragt ScriptX nach.")
                         item("Tastenkürzel und Menüleiste", "Starte Scripts mit eigenen Tastenkürzeln oder aus dem Menüleisten-Symbol.")
                         item("Editor und Galerie", "Der Editor kennt die Scriptable-Befehle. Die Galerie zeigt Widgets und Scripts aus dem Netz.")
                         item("Erkennen", "typeof ScriptX !== 'undefined' verrät einem Script, dass es in ScriptX läuft.")

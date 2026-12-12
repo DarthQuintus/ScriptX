@@ -83,8 +83,9 @@ public final class MacSystemServices: SystemServices, @unchecked Sendable {
 
     public func endRun() { speech.cancel() }
 
-    static func denied(_ what: String, _ pane: String) -> WireError {
-        WireError("cancelled", "ScriptX hat keinen Zugriff auf \(what) (Systemeinstellungen › Datenschutz & Sicherheit › \(pane)).")
+    static func denied(_ what: String.LocalizationValue, _ pane: String.LocalizationValue) -> WireError {
+        let what = String(localized: what, bundle: .module), pane = String(localized: pane, bundle: .module)
+        return WireError("cancelled", "ScriptX hat keinen Zugriff auf \(what) (Systemeinstellungen › Datenschutz & Sicherheit › \(pane)).")
     }
 
     /// Wartet auf eine asynchrone Antwort des Systems. Nie auf dem Haupt-Thread aufrufen.

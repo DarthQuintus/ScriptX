@@ -109,18 +109,20 @@ final class ScriptTrust: ObservableObject {
 
     /// Hängt die Rückfrage in ScriptXKit ein (einmal beim Start).
     static func installAIPermission() {
-        AIPermission.ask = { script, provider, done in
-            Task { @MainActor in ScriptTrust.shared.askAI(script, provider: provider, done) }
+        AIPermission.ask = { script, provider, local, done in
+            Task { @MainActor in ScriptTrust.shared.askAI(script, provider: provider, local: local, done) }
         }
     }
 
-    private func askAI(_ script: String, provider: String, _ done: @escaping @Sendable (Bool) -> Void) {
+    private func askAI(_ script: String, provider: String, local: Bool, _ done: @escaping @Sendable (Bool) -> Void) {
         if aiAllowed.contains(script) { done(true); return }
         if pendingAI[script] != nil { pendingAI[script]?.append(done); return }
         pendingAI[script] = [done]
         let alert = NSAlert()
         alert.messageText = String(localized: "„\(script)“ möchte die KI fragen.")
-        alert.informativeText = String(localized: "Die Anfragen gehen an \(provider) (gewählt in den Einstellungen unter KI), laufen über dein Abo und zählen zu deinem Kontingent. Was das Script mitschickt, geht an den Anbieter.")
+        alert.informativeText = local
+            ? String(localized: "Die Anfragen gehen an \(provider) auf deinem Mac (gewählt in den Einstellungen unter KI) und verlassen den Rechner nicht.")
+            : String(localized: "Die Anfragen gehen an \(provider) (gewählt in den Einstellungen unter KI), laufen über dein Abo und zählen zu deinem Kontingent. Was das Script mitschickt, geht an den Anbieter.")
         alert.addButton(withTitle: String(localized: "Erlauben"))
         alert.addButton(withTitle: String(localized: "Nicht erlauben"))
         NSApp.activate(ignoringOtherApps: true)

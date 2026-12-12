@@ -1,6 +1,6 @@
 # Plan: Scriptable-kompatible Laufzeit für Mac (später Linux)
 
-Arbeitstitel: **ScriptX** · Ort: `~/Projekte/ScriptX` · Stand: 2026-12-10 · Bauweise **B** (gemeinsamer JS-Kern + dünne Hüllen je System)
+Arbeitstitel: **ScriptX** · Ort: `~/Projekte/ScriptX` · Stand: 2026-12-12 (Phasen; Abrundung siehe [docs/abrundung.md](docs/abrundung.md)) · Bauweise **B** (gemeinsamer JS-Kern + dünne Hüllen je System)
 
 ## Ziel
 

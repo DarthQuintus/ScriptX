@@ -52,6 +52,11 @@ public struct RunOptions: Sendable {
     public var notificationJSON: String?
     /// Bedienelement eines Widgets wurde benutzt (→ args.widgetAction).
     public var widgetAction: WidgetAction?
+    /// Lauf für die Menüleiste (config.runsInMenuBar); `menuBarAction` = gewählter Eintrag (→ args.menuBarAction).
+    public var menuBar = false
+    public var menuBarAction: String?
+    /// Lauf nach Zeitplan oder Auslöser (config.runsOnSchedule, args.trigger).
+    public var trigger: ScheduleTrigger?
 
     public init(queryParameters: [String: String] = [:], widgetParameter: String? = nil,
                 shortcutParameter: String? = nil, widgetFamily: String? = nil) {
@@ -74,8 +79,12 @@ public struct RunOptions: Sendable {
             if let on = widgetAction.isOn { a["isOn"] = on }
             args["widgetAction"] = a
         }
+        if let menuBarAction { args["menuBarAction"] = menuBarAction }
+        if let trigger { args["trigger"] = trigger.rawValue }
         var config: [String: Any] = [:]
         if inBackground { config = ["runsInApp": false, "runsWithSiri": true] }
+        if menuBar { config = ["runsInApp": false, "runsInMenuBar": true] }
+        if trigger != nil { config = ["runsInApp": false, "runsOnSchedule": true] }
         if let widgetFamily { config = ["runsInApp": false, "runsInWidget": true, "widgetFamily": widgetFamily] }
         let data = (try? JSONSerialization.data(withJSONObject: ["args": args, "config": config])) ?? Data("{}".utf8)
         return String(decoding: data, as: UTF8.self)
@@ -98,14 +107,17 @@ public struct RunResult: Sendable, Equatable {
     public let shortcutOutput: String?
     /// Widget-Baum aus Script.setWidget(…) als JSON (docs/widget-tree.md), sonst nil.
     public let widgetJSON: String?
+    /// Menüleisten-Eintrag aus ScriptX.setMenuBar (oder aus dem Widget), nur bei Läufen für die Menüleiste.
+    public let menuBar: MenuBarContent?
 
     /// Der Lauf wurde mit stop() abgebrochen.
-    public var wasCancelled: Bool { !ok && errorName == "HostError" && errorMessage == "Script wurde abgebrochen." }
+    public let wasCancelled: Bool
 
     init(json: String) {
         let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
         let err = obj["error"] as? [String: Any]
         ok = (obj["ok"] as? Bool) ?? false
+        wasCancelled = !ok && (obj["cancelled"] as? Bool) == true
         errorName = err?["name"] as? String
         errorMessage = err?["message"] as? String ?? (ok ? nil : "Unbekanntes Ergebnis: \(json)")
         errorLine = err?["line"] as? Int
@@ -115,15 +127,22 @@ public struct RunResult: Sendable, Equatable {
         } else {
             widgetJSON = nil
         }
+        if let m = obj["menuBar"] as? [String: Any], let data = try? JSONSerialization.data(withJSONObject: m) {
+            menuBar = try? JSONDecoder().decode(MenuBarContent.self, from: data)
+        } else {
+            menuBar = nil
+        }
     }
 
     public init(failure message: String) {
         ok = false
+        wasCancelled = false
         errorName = "Error"
         errorMessage = message
         errorLine = nil
         shortcutOutput = nil
         widgetJSON = nil
+        menuBar = nil
     }
 }
 

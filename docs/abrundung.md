@@ -1,6 +1,6 @@
 # Plan: ScriptX für breite Nutzung abrunden
 
-Stand: 2026-12-12 · Abschnitte 1–7 fertig, **als Nächstes Abschnitt 8**. Jeder Abschnitt endet mit Tests, Bau und Rückmeldung an den Nutzer.
+Stand: 2026-12-12 · Abschnitte 1–8 und 2b fertig; offen nur noch „später“ (Homebrew-Cask, Barrierefreiheit). Jeder Abschnitt endet mit Tests, Bau und Rückmeldung an den Nutzer.
 
 ## Entscheidungen des Nutzers
 
@@ -16,14 +16,14 @@ Stand: 2026-12-12 · Abschnitte 1–7 fertig, **als Nächstes Abschnitt 8**. Jed
 | # | Inhalt | Stand |
 |---|---|---|
 | 1 ✅ | Lizenz und Rechtliches: `LICENSE` (Apache-2.0), `NOTICE`, `THIRD-PARTY-NOTICES.md` (17 Editor-Pakete, MIT; `tools/check-notices.py` in `tools/test.sh`), [datenschutz.md](datenschutz.md), Über-Fenster (`App/Credits.html`, `NSHumanReadableCopyright`), README-Abschnitt | fertig |
-| 2 ✅ | Sprachen: Oberfläche Deutsch (Ausgangssprache) + Englisch, String Catalogs (siehe unten) | fertig; **offen 2b:** Fehlermeldungen für Script-Autoren (JS-Kern, `WireError` in ScriptXKit, ca. 500 Stellen) sind nur deutsch |
+| 2 ✅ | Sprachen: Oberfläche Deutsch (Ausgangssprache) + Englisch, String Catalogs (siehe unten) | fertig, mit 2b |
 | 3 ✅ | Sicherheit: `ScriptTrust` (App) – Rückfrage bei Start von außen (`runScript(named:origin:)`, Vorgabe `.external`) und bei aus dem Internet geladenen Dateien (`com.apple.quarantine`); KI-Rückfrage über `AIPermission.ask`; Einstellungen › Sicherheit | fertig, Dialoge vom Nutzer noch nicht bestätigt |
 | 4 ✅ | Updates: `UpdateChecker` (ScriptXKit), `Updates` (App), Einstellungen › Allgemein und App-Menü | fertig; liefert 404 („noch keine Version“), solange das Repository privat ist |
 | 5 ✅ | Hilfe: `HelpWindow` „Was ist auf dem Mac anders?“, einmal beim ersten Start (`seenMacDifferences`), Menü Hilfe | fertig, auf dem Bildschirm geprüft |
 | 6 ✅ | Schlüsselbund: `SecretPrompt.ask` → `Secrets` (App) fragt bei fehlendem Schlüssel; Einstellungen › Schlüsselbund (Liste, ändern, löschen, hinzufügen); Übertragung vom iPad mit `KeyTransfer.js` (Helfer für Scriptable) ↔ `KeyTransfer.swift` | fertig; Helfer noch nicht auf einem echten iPad ausprobiert |
 | 7 ✅ | Fehlersuche: Konsole mit Filterleiste (nur Warnungen/Fehler, Netzanfragen, Uhrzeit), Laufzeit je Lauf („■ Fertig nach …“), Netzanfragen (`LogLevel.network`, `HostDispatcher.describeRequest`), Fehlerzeile als Link (`log.write` mit `line`, `LogEntry.line`); Versionsverlauf `ScriptHistory` (ScriptXKit, `~/Library/Application Support/ScriptX/Versions`, 100 je Script) – `HistorySheet`; Fehlerbericht `DebugReport` (entschärft Benutzerordner und Abfrageteile) – `ReportSheet`; dazu **Scripts löschen** (Papierkorb, vorher Fassung im Verlauf, `ScriptTrust.forget`) und gelöschte aus dem Verlauf wiederherstellen | fertig, auf dem Bildschirm geprüft (Menü „Gelöschte Scripts“ nur im Test) |
-| 8 | Mac-Mehrwert: Scripts in der Menüleiste (Text/Menü wie SwiftBar), Zeitpläne und Auslöser ohne Widget, TypeScript-Typen (`scriptable.d.ts`) für VS Code, Script teilen/importieren (mit Symbol und Farbe) | als Nächstes |
-| 2b | Fehlermeldungen übersetzen (siehe Abschnitt 2) | offen, nach 7 oder 8 |
+| 8 ✅ | Mac-Mehrwert: **Menüleiste** (`ScriptX.setMenuBar`, sonst aus dem Widget; `core/src/menubar.js`, `MenuBarContent`, App `MenuBarScripts`), **Zeitpläne und Auslöser** (alle n Minuten, täglich mit Wochentagen, Start von ScriptX, Aufwachen; `ScriptSchedule`, App `ScriptScheduler`; `config.runsOnSchedule`, `args.trigger`) – beides im Fenster „Automatisch ausführen …“ (`AutomationSheet`); **TypeScript-Typen** aus der API-Liste (`editor/src/dts.js` → `types/scriptable.d.ts` + `jsconfig.json`, `tools/build-types.sh`; Einstellungen › Ordner legt sie in den Scripts-Ordner); **Teilen/Import** (`ScriptPackage`: die .js-Datei mit Zeile `// scriptx-share: {…}` für Kachelfarbe und eigenes Symbol, Import auch von `.scriptable`-JSON; App `ScriptSharing`: Teilen-Menü, Exportieren, Ablage › Script importieren, Dateien aufs Dock-Symbol) | fertig, Tests grün; auf dem Bildschirm noch nicht geprüft |
+| 2b ✅ | Fehlermeldungen für Script-Autoren übersetzt: Kern über `msg()` (`core/src/messages.js`, Sprache aus `host.info().languages`, `messages.test.js` prüft Vollständigkeit), `WireError` nimmt `String.LocalizationValue` (String Catalog von ScriptXKit; fertige Texte mit `raw:`). Abbrechen erkennt der Host am Feld `cancelled`, nicht mehr am Text. `tools/test.sh` schlägt fehl, wenn Englisch fehlt | fertig |
 | – | Homebrew-Cask, Barrierefreiheit | später (Nutzerwunsch) |
 
 ## Übersetzungen (Abschnitt 2)
@@ -56,11 +56,59 @@ Stand: 2026-12-12 · Abschnitte 1–7 fertig, **als Nächstes Abschnitt 8**. Jed
 
 ## Noch vom Nutzer auszuprobieren
 
+- Abschnitt 8: `Menüleiste.js` (in `examples/`, sonst über Ablage › „Script importieren …“) über Rechtsklick › „Automatisch ausführen …“ in die Menüleiste;
+  Zeitplan mit „Nächster Lauf“; Typen in VS Code (Einstellungen › Ordner); Teilen-Menü und Export, die Datei auf dem iPad in Scriptable öffnen.
+- 2b: App mit `-AppleLanguages "(en)"` starten – Fehlermeldungen im Script englisch.
 - Abschnitt 7: Menü „Gelöschte Scripts“ (Werkzeugleiste in „Alle Scripts“) → Wiederherstellen.
 - Rückfragen aus Abschnitt 3 (geladenes Script anklicken, `KI-Test` starten) und Abschnitt 6 (fehlender Schlüssel, Übertragung vom iPad).
 - Update-Prüfung, sobald das Repository öffentlich ist und ein Release eine `ScriptX-<Version>.zip` als Anhang hat.
 - README behauptet „nicht bei Apple beglaubigt“, `build-mac.sh --release` notarisiert aber – je nach tatsächlichem Release anpassen.
 
-## Git
+## Fortschritt (für eine neue Sitzung)
 
-Abschnitte 1–6 sind committet (e34120a), Abschnitt 7 noch nicht. Committen und pushen nur auf Wunsch.
+**Stand 2026-12-12, nachmittags.** 2b und Abschnitt 8 sind fertig, getestet (133 Kern-Tests, 96 Swift-Tests, 1 übersprungen) und installiert
+(`/Applications/ScriptX.app`, `build/scriptx`, signiert mit „Apple Development“). Auf dem Bildschirm hat sie noch niemand geprüft.
+
+### Wo was liegt (2b)
+
+- Kern: `core/src/messages.js` – `msg('deutscher Text {0}', x)`, englische Fassungen in `MESSAGES_EN` (Schlüssel = deutscher Text).
+  `runScript` setzt die Sprache aus `host.info().languages` (`setMessageLanguage`). Neue Kern-Datei mit `msg()` → in `FILES` von
+  `core/tests/messages.test.js` eintragen, sonst prüft der Test sie nicht.
+- Swift: `WireError(code, "Literal \(x)")` nimmt `String.LocalizationValue` (Catalog `Sources/ScriptXKit/Localizable.xcstrings`);
+  fertige Texte (`localizedDescription`, Text von außen) mit `WireError(code, raw: …)`. Danach `tools/l10n.py sync`, `missing`, `add`.
+- `RunResult.wasCancelled` kommt aus dem Feld `cancelled` des Lauf-Ergebnisses (`core/src/index.js`), nicht mehr aus dem Meldungstext.
+- Noch nur deutsch: Meldungen, die keine Fehler für Script-Autoren sind, z. B. Konsolenzeilen von `WidgetUpdater` („Widget gesetzt, Lauf endete
+  aber mit Fehler …“) und `feature`/`platform` in `UnsupportedError` („mac (Kommandozeile)“).
+
+### Wo was liegt (8)
+
+| Teil | Kern / ScriptXKit | App | Tests |
+|---|---|---|---|
+| Menüleiste | `core/src/menubar.js` (`normalizeMenuBar`, `menuBarFromWidget`), `ScriptX.setMenuBar` in `ai.js`; `MenuBarContent`/`MenuBarItem` in `Automation.swift`; `RunOptions.menuBar`, `.menuBarAction`; `RunResult.menuBar` | `MenuBarScripts` (je Script ein `NSStatusItem`, UserDefaults `menuBarScripts`, Zeitgeber 10 s), `ClosureMenuItem` | `core/tests/menubar.test.js`, `AutomationTests` |
+| Zeitpläne | `ScriptSchedule` (`nextRun`), `ScheduleTrigger`, `RunOptions.trigger` | `ScriptScheduler` (UserDefaults `scriptSchedules`, Zeitgeber 15 s, `didWakeNotification` + 10 s) | `AutomationTests` |
+| Fenster | – | `AutomationSheet` (Script-Menü und Kachel-Kontextmenü), `AppModel.automationScript`, `AppModel.runAutomatically` | – |
+| Typen | `editor/src/dts.js` → `types/scriptable.d.ts`, `types/jsconfig.json` (`tools/build-types.sh`, `tools/gen-types.mjs`) | `VSCodeTypes` (Einstellungen › Ordner); `build-mac.sh` kopiert als `App/scriptable.dts` und `App/scriptx-jsconfig.json` (nicht im Git) | `editor/tests/complete.test.js` (Datei aktuell?) |
+| Teilen/Import | `ScriptPackage` (`export`, `read`, `freeName`) | `ScriptSharing` (`ShareLink` mit `SharedScript`, Exportieren, Ablage › „Script importieren …“ ⇧⌘I, Dateien aufs Dock-Symbol über `AppDelegate`), `IconStore.pngData`/`setPNG`; `CFBundleDocumentTypes` für JavaScript (Rang „Alternate“) | `ScriptPackageTests` |
+
+Beispiel: `examples/Menüleiste.js` (Zähler mit Aktionen; ohne Menüleiste als Widget). Formate: `docs/host-api.md` › „Menüleiste und Zeitpläne“.
+
+### Entscheidungen und Grenzen
+
+- `runAutomatically` startet nur vertraute Scripts und fragt nie aus dem Zeitgeber; vertraut wird beim Sichern in `AutomationSheet`
+  (`ScriptTrust.mayRun(origin: .user)`, fragt bei Dateien aus dem Internet). Läufe erscheinen wie andere in der Konsole des Scripts (▶︎/■-Zeilen).
+- Läuft das Script gerade (von Hand), überspringen Menüleiste und Zeitplan den Lauf; die Menüleiste versucht es beim nächsten fälligen Termin.
+- Zeitpläne laufen nur, solange ScriptX läuft; verpasste Abstände werden einmal nachgeholt, verpasste tägliche Läufe nicht.
+- Ein `.scriptable`-Exportformat von Scriptable ließ sich nicht belegen: geteilt wird die `.js`-Datei; JSON mit `name`/`script`/`icon` wird beim Import nur angenommen.
+- Import kopiert das Quarantäne-Merkmal mit; nie über ein vorhandenes Script (sonst „Name 2“).
+- `types/scriptable.d.ts` ist nicht mit `tsc` geprüft (kein Node/TypeScript installiert); Parameter sind optional und meist `any`.
+- Das Fenster zeigt „Nächster Lauf“ erst beim erneuten Öffnen aktuell (`scheduler` ist ein verschachteltes `ObservableObject`).
+- Bekannte Warnungen beim Bau (alt, nicht aus 2b/8): `AppModel.swift:320/323`, `ClaudeCodeProvider.swift:193`, `NetworkHost.swift:16`,
+  `ScriptEditor.swift:74/78`, `SettingsView.swift:112`.
+
+### Git
+
+Abschnitte 1–7 sind committet (e34120a, 707240d), **2b und 8 noch nicht** (57 geänderte und 18 neue Dateien im Arbeitsbaum, alle aus dieser Arbeit).
+Committen und pushen nur auf Wunsch. `tools/build-mac.sh` beendet ein laufendes ScriptX ohne Nachfrage – vorher fragen.
+
+**Startsatz für die neue Sitzung:** „Lies docs/abrundung.md (Fortschritt) – 2b und 8 sind fertig, aber noch nicht committet.“
+Danach offen: Rückmeldung des Nutzers zu „Noch vom Nutzer auszuprobieren“, dann „später“ (Homebrew-Cask, Barrierefreiheit) oder KI weiter (docs/ki-plan.md, K3).
