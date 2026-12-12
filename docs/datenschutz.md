@@ -31,6 +31,12 @@ fragt ScriptX nach, denn die Anfragen zählen zu deinem Abo-Kontingent. Erlaubte
 Dort prüft ScriptX beim Öffnen nur auf dem Mac, ob die Programme installiert und angemeldet sind (`claude auth status`, `codex login status`, bei Ollama die Modell-Liste vom lokalen Dienst);
 nur der Knopf „Probeanfrage“ schickt eine kurze feste Frage („Antworte nur mit dem Wort: OK“) an den jeweiligen Hersteller.
 
+**Werkzeuge für KI-Apps (MCP):** Bietet ein Script mit `AITools` Werkzeuge an, erreicht ScriptX sie nur über einen Socket auf deinem Mac
+(`~/Library/Application Support/ScriptX/MCP`, nur für deinen Benutzer). ScriptX selbst schickt dabei nichts ins Internet. Hast du ScriptX
+in einer KI-App eingetragen (Einstellungen › KI, z. B. die Claude-App), gehen die Ergebnisse der Werkzeuge an diese App und damit an
+deren Hersteller – nur das, was das Script als Werkzeug anbietet. „In Claude eintragen“ ändert die Datei
+`~/Library/Application Support/Claude/claude_desktop_config.json` (vorher als `….scriptx-backup` gesichert) und sonst nichts.
+
 ## Wo ScriptX Daten ablegt
 
 - Deine Scripts: im gewählten Ordner, meist dem Scriptable-Ordner in iCloud Drive.

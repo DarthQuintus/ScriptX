@@ -5,6 +5,7 @@
 //   scriptx widget <Name|Pfad> [Optionen]  als Widget laufen lassen und den Stand für die
 //                                     Widget-Erweiterung ablegen (wie ScriptX.app es regelmäßig tut)
 //   scriptx info                      Host-Informationen
+//   scriptx mcp                       MCP-Server (stdio) für KI-Apps: Werkzeuge laufender Scripts (AITools)
 //
 // Optionen:
 //   --root <Ordner>         anderer Scripts-Ordner (Standard: Scriptable in iCloud Drive)
@@ -32,6 +33,7 @@ func usage() -> Never {
                               [--preview] [--png <Datei> [--dark]]
       scriptx widget <Name> [--root <Ordner>] [--widget <Familie>] [--param <Text>]
       scriptx info   [--root <Ordner>]
+      scriptx mcp
 
     """.utf8))
     exit(2)
@@ -45,6 +47,7 @@ func fail(_ message: String) -> Never {
 var arguments = Array(CommandLine.arguments.dropFirst())
 guard let command = arguments.first else { usage() }
 arguments.removeFirst()
+if command == "mcp" { MCPServer.runStdio() }
 
 var root: String?
 var target: String?

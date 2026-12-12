@@ -3,7 +3,6 @@ import ScriptXKit
 import ScriptXWidgetKit
 import SwiftUI
 
-@main
 struct ScriptXApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var model = AppModel.shared

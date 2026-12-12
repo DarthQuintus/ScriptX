@@ -365,6 +365,16 @@
         }
       }
     },
+    "Das Script hat nicht rechtzeitig geantwortet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script did not answer in time."
+          }
+        }
+      }
+    },
     "Datei": {
       "localizations": {
         "en": {
@@ -565,6 +575,16 @@
         }
       }
     },
+    "Die Werkzeuge sind nicht mehr bereit (Script beendet).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tools are no longer available (script ended)."
+          }
+        }
+      }
+    },
     "Diese Erinnerung gibt es nicht mehr.": {
       "localizations": {
         "en": {
@@ -581,6 +601,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This group does not exist (anymore)."
+          }
+        }
+      }
+    },
+    "Diese Werkzeuge sind nicht bereit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These tools are not available."
           }
         }
       }
@@ -821,6 +851,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI request cancelled"
+          }
+        }
+      }
+    },
+    "KI-App ruft Werkzeug „%@“ auf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI app calls tool “%@”"
           }
         }
       }
@@ -1201,6 +1241,16 @@
         }
       }
     },
+    "ScriptX ist nicht erreichbar: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX cannot be reached: %@"
+          }
+        }
+      }
+    },
     "ScriptX-Fehlerbericht": {
       "localizations": {
         "en": {
@@ -1361,6 +1411,16 @@
         }
       }
     },
+    "Ungültiger Werkzeugname": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid tool name"
+          }
+        }
+      }
+    },
     "Ungültiges Base64": {
       "localizations": {
         "en": {
@@ -1421,6 +1481,26 @@
         }
       }
     },
+    "Werkzeug „%@“ gibt es nicht (mehr). Läuft das Script noch?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool “%@” does not exist (anymore). Is the script still running?"
+          }
+        }
+      }
+    },
+    "Werkzeuge von Scripts, die gerade in ScriptX laufen. Die Liste ändert sich, wenn Scripts starten oder enden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools of scripts currently running in ScriptX. The list changes as scripts start or end."
+          }
+        }
+      }
+    },
     "Widget": {
       "localizations": {
         "en": {
@@ -1477,6 +1557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keychain access denied: %@"
+          }
+        }
+      }
+    },
+    "aus dem ScriptX-Script „%@“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from the ScriptX script “%@”"
           }
         }
       }
@@ -1581,6 +1671,16 @@
         }
       }
     },
+    "id fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "id missing"
+          }
+        }
+      }
+    },
     "id und prompt nötig": {
       "localizations": {
         "en": {
@@ -1617,6 +1717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "no microphone found"
+          }
+        }
+      }
+    },
+    "tools fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tools missing"
           }
         }
       }

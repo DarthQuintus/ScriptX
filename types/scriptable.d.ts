@@ -212,6 +212,17 @@ declare class AI {
   static providers(): Promise<any[]>;
 }
 
+declare class AITools {
+  constructor(name?: string);
+  name: string;
+  tools: string[];
+  isOpen: boolean;
+  add(tool?: any): AITools;
+  remove(name?: string): void;
+  open(): void;
+  close(): void;
+}
+
 declare class Alert {
   constructor();
   title: string;

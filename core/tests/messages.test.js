@@ -5,7 +5,7 @@ import { createBridge } from '../src/bridge.js';
 import { runScript } from '../src/runtime.js';
 
 // Alle Kern-Dateien, die msg('…') verwenden (messages.js selbst nicht).
-const FILES = ['ai', 'bridge', 'calendar', 'contacts', 'data', 'dialogs', 'drawing', 'encoding', 'errors', 'filemanager', 'image',
+const FILES = ['ai', 'aitools', 'bridge', 'calendar', 'contacts', 'data', 'dialogs', 'drawing', 'encoding', 'errors', 'filemanager', 'image',
   'keychain', 'menubar', 'modules', 'notification', 'request', 'run', 'runtime', 'speech', 'stubs', 'uitable', 'widget', 'xmlparser'];
 const placeholders = (s) => (s.match(/\{\d+\}/g) || []).sort().join();
 

@@ -658,6 +658,46 @@
         }
       }
     },
+    "Claude Code (Terminal)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code (Terminal)"
+          }
+        }
+      }
+    },
+    "Claude-App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude app"
+          }
+        }
+      }
+    },
+    "Claude-App nicht gefunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude app not found"
+          }
+        }
+      }
+    },
+    "Codex (~/.codex/config.toml)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex (~/.codex/config.toml)"
+          }
+        }
+      }
+    },
     "Danach hierher zurückkehren; ScriptX prüft dann von selbst neu.": {
       "localizations": {
         "en": {
@@ -1100,6 +1140,26 @@
         }
       }
     },
+    "Eingetragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added"
+          }
+        }
+      }
+    },
+    "Eingetragen, aber mit einem anderen Programmpfad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added, but with a different program path"
+          }
+        }
+      }
+    },
     "Einkaufen": {
       "extractionState": "manual",
       "localizations": {
@@ -1137,6 +1197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recommended"
+          }
+        }
+      }
+    },
+    "Entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
           }
         }
       }
@@ -1491,6 +1561,16 @@
         }
       }
     },
+    "Gespeichert. Die Claude-App übernimmt das nach einem Neustart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. The Claude app picks this up after a restart."
+          }
+        }
+      }
+    },
     "Gesundheit": {
       "extractionState": "manual",
       "localizations": {
@@ -1692,6 +1772,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open in %@"
+          }
+        }
+      }
+    },
+    "In Claude eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Claude"
           }
         }
       }
@@ -1904,6 +1994,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Click and press keys – Esc cancels, ⌫ removes the shortcut"
+          }
+        }
+      }
+    },
+    "Konnte die Einstellungen der Claude-App nicht ändern: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not change the Claude app's settings: %@"
           }
         }
       }
@@ -2330,6 +2430,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "New Script…"
+          }
+        }
+      }
+    },
+    "Nicht eingetragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not added"
           }
         }
       }
@@ -2997,6 +3107,16 @@
         }
       }
     },
+    "Scripts mit AITools bieten Werkzeuge an, solange sie laufen – etwa „Inhalt lesen“ oder „Änderung vorschlagen“. Eine KI-App, in der ScriptX eingetragen ist, kann sie dann aufrufen. Sie sieht nur, was ein Script ausdrücklich anbietet; jeder Aufruf steht in der Konsole (Netzanfragen einblenden).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts using AITools offer tools while they run – such as “read content” or “suggest a change”. An AI app that has ScriptX added can then call them. It only sees what a script explicitly offers; every call is listed in the console (show network requests)."
+          }
+        }
+      }
+    },
     "Scripts mit new AI() nutzen diesen Anbieter; mit new AI(\"id\") wählt ein Script selbst. Ist der gewählte nicht bereit, weicht ScriptX nicht auf einen anderen aus – die Anfragen gingen sonst an einen anderen Hersteller.": {
       "localizations": {
         "en": {
@@ -3650,6 +3770,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "If you also use your scripts on iPhone or iPad, we recommend the Scriptable folder in iCloud Drive: all devices then work with the same scripts."
+          }
+        }
+      }
+    },
+    "Werkzeuge für KI-Apps (MCP)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools for AI apps (MCP)"
           }
         }
       }

@@ -302,8 +302,84 @@ private struct AISettings: View {
                 Text("Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            MCPSection()
         }
         .formStyle(.grouped)
+    }
+}
+
+/// ScriptX als MCP-Server in KI-Apps eintragen: Werkzeuge laufender Scripts (AITools) für die Claude-App, Claude Code und Codex.
+private struct MCPSection: View {
+    @State private var entry = MCPSetup.claudeEntry()
+    @State private var message: String?
+    @State private var copied: String?
+
+    var body: some View {
+        Section {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Claude-App")
+                    Group {
+                        if !MCPSetup.claudeAppFound() {
+                            Text("Claude-App nicht gefunden")
+                        } else if entry.current {
+                            Label("Eingetragen", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        } else if entry.present {
+                            Text("Eingetragen, aber mit einem anderen Programmpfad")
+                        } else {
+                            Text("Nicht eingetragen")
+                        }
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if entry.present {
+                    Button("Entfernen") { change { try MCPSetup.removeFromClaude() } }
+                }
+                if !entry.current {
+                    Button(entry.present ? "Aktualisieren" : "In Claude eintragen") { change { try MCPSetup.addToClaude() } }
+                }
+            }
+            if let message {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+            }
+            snippet(title: "Claude Code (Terminal)", text: MCPSetup.claudeCodeCommand, id: "claude")
+            snippet(title: "Codex (~/.codex/config.toml)", text: MCPSetup.codexSnippet, id: "codex")
+        } header: {
+            Text("Werkzeuge für KI-Apps (MCP)")
+        } footer: {
+            Text("Scripts mit AITools bieten Werkzeuge an, solange sie laufen – etwa „Inhalt lesen“ oder „Änderung vorschlagen“. Eine KI-App, in der ScriptX eingetragen ist, kann sie dann aufrufen. Sie sieht nur, was ein Script ausdrücklich anbietet; jeder Aufruf steht in der Konsole (Netzanfragen einblenden).")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .onAppear { entry = MCPSetup.claudeEntry() }
+    }
+
+    private func snippet(title: LocalizedStringKey, text: String, id: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Button(copied == id ? "Kopiert" : "Kopieren") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                    copied = id
+                }
+            }
+            Text(text)
+                .font(.system(.caption, design: .monospaced))
+                .textSelection(.enabled)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func change(_ action: () throws -> Void) {
+        do {
+            try action()
+            message = String(localized: "Gespeichert. Die Claude-App übernimmt das nach einem Neustart.")
+        } catch {
+            message = String(localized: "Konnte die Einstellungen der Claude-App nicht ändern: \(error.localizedDescription)")
+        }
+        entry = MCPSetup.claudeEntry()
     }
 }
 

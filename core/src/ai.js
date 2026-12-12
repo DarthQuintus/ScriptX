@@ -8,7 +8,7 @@ import { msg } from './messages.js';
 import { normalizeMenuBar } from './menubar.js';
 
 /** Bild für den Host: JPEG oder PNG als Base64. Data muss schon ein Bild enthalten. */
-function aiImage(value) {
+export function aiImage(value) {
   const image = value instanceof Data ? Image.fromData(value) : value;
   if (!(image instanceof Image)) throw new TypeError(msg('AI: Bilder müssen Image oder Data (PNG/JPEG) sein.'));
   const format = image._format === 'jpeg' ? 'jpeg' : 'png';

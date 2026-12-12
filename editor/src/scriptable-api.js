@@ -167,6 +167,15 @@ class AI(provider)
   reset()
   static providers(): Promise<object[]>
 
+class AITools(name)
+  name: string
+  tools: string[]
+  isOpen: boolean
+  add(tool): AITools
+  remove(name)
+  open()
+  close()
+
 class Alert()
   title: string
   message: string

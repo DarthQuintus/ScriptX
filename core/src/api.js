@@ -21,6 +21,7 @@ import { DrawContext, Path, SFSymbol, attachDrawing } from './drawing.js';
 import { createNotificationClass } from './notification.js';
 import { createCallbackURLClass } from './callbackurl.js';
 import { createAIClass, createScriptXInfo } from './ai.js';
+import { createAIToolsClass } from './aitools.js';
 import { createLocation } from './location.js';
 import { createCalendarClasses } from './calendar.js';
 import { createContactsClasses } from './contacts.js';
@@ -79,6 +80,7 @@ export function createApi({ bridge, run, name, args }) {
     Dictation: createDictation(bridge),
     // nur in ScriptX
     AI: createAIClass(bridge, nextId),
+    AITools: createAIToolsClass(bridge, nextId, name),
     ScriptX: createScriptXInfo(bridge, run),
   };
 }

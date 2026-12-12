@@ -1,6 +1,6 @@
 # Plan: KI in ScriptX
 
-Stand: 2026-12-12 · Status: K1 ✅, K6 ✅ (Ollama); K3 gebaut, **echter Test mit Codex steht aus**; als Nächstes K4 (Stand: „Fortschritt“ am Ende)
+Stand: 2026-12-12 · Status: K1 ✅, K6 ✅ (Ollama); K3 gebaut, **echter Test mit Codex steht aus**; K4 ✅ (MCP) (Stand: „Fortschritt“ am Ende)
 
 ## Ziel
 
@@ -36,7 +36,7 @@ In Scriptable (iPad/iPhone) gibt es die Schnittstelle nicht; Scripts müssen das
 |---|---|---|
 | K1 ✅ | Erkennung (`ScriptX`), `AI`-Klasse, Host-Aufrufe, Mock, Tests; Anbieter Claude Code | Beispiel-Script zeigt eine laufende Antwort über das Claude-Abo; Tests grün |
 | K3 🔶 | Anbieter ChatGPT über Codex (vorher Bedingungen prüfen) | Anfrage über das ChatGPT-Abo |
-| K4 | MCP-Server, Eintrag für die Claude-App (auf Wunsch auch Codex) | Claude-App ruft ein Werkzeug eines laufenden Scripts auf |
+| K4 ✅ | MCP-Server, Eintrag für die Claude-App (auf Wunsch auch Codex) | Claude-App ruft ein Werkzeug eines laufenden Scripts auf |
 | K5 | Anbieter Apple KI lokal für kleine Aufgaben, mit Werkzeugaufrufen | Beispiel-Script erhält einen Werkzeugaufruf |
 | K6 ✅ | Anbieter Ollama (lokale Modelle, ohne Konto) | Antwort eines lokalen Modells über `new AI("ollama")` |
 
@@ -53,7 +53,8 @@ Jeder Schritt endet mit Test und Rückmeldung. K2 entfällt hier (gehörte zu ei
 ## Fortschritt (für eine neue Sitzung)
 
 **Stand 2026-12-12.** Drei Anbieter: `claude` (Claude Code) ✅, `ollama` (lokal) ✅, `chatgpt` (Codex) gebaut, echter Test offen.
-Als Nächstes: K4 (MCP-Server für die Claude-App), dann K5 (Apple KI). K3 abschließen, sobald die OpenAI-Anmeldung des Nutzers klappt.
+K4 (MCP-Server, `AITools`) ✅, vom Nutzer in Claude Code und der Claude-App bestätigt.
+Als Nächstes K5 (Apple KI). K3 abschließen, sobald die OpenAI-Anmeldung des Nutzers klappt.
 
 ### Überblick Code
 
@@ -117,6 +118,39 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
 4. Codex benutzt kein Werkzeug (sonst bricht ScriptX mit `refused` ab – dann `disabledFeatures` ergänzen).
 5. Wenn es sich ergibt: Fehlertext bei aufgebrauchtem Kontingent (`limit_reached`) und abgelaufener Anmeldung (`login_required`).
 
+### K4: Umsetzung (MCP)
+
+- Script: `new AITools(name?)` (Vorgabe: Script-Name), `add({name, description, parameters (JSON-Schema, type "object"), run})`, `remove`,
+  `open()`, `close()`, `isOpen`, `tools`. `run(args)` darf async sein; Rückgabe Text, `Image`/`Data` (Bild) oder sonst JSON. Ein Fehler wird
+  zur Antwort mit `isError` (und steht in der Konsole). `open()` hält den Lauf offen (`tools.wait`, zählt in `run.js` als „idle“: ein
+  geschlossenes Fenster beendet das Script trotzdem nach 3 s Ruhe).
+- Host: `tools.open/update/close/result` (sync), `tools.wait` (async), Ereignis `tools.call`. `AIToolsHost` je Lauf, `ToolRegistry.shared`
+  je Prozess: Unix-Socket `<pid>.sock` (Ordner 0700, Datei 0600, `getpeereid`), nur solange Werkzeuge offen sind. Je Verbindung eine
+  JSON-Zeile: `{"op":"list"}` bzw. `{"op":"call", server, tool, arguments}`; ein Aufruf wartet höchstens 5 Minuten aufs Script.
+- `MCPServer` (stdio, JSON-RPC 2.0, Protokoll 2025-06-18/2025-03-26/2024-11-05): `initialize`, `ping`, `tools/list`, `tools/call`;
+  sammelt die Werkzeuge aller Sockets (gleiche Namen → `_2`), Beschreibung mit Script-Namen, prüft alle 2 s auf Änderungen und sendet
+  `notifications/tools/list_changed`. Sockets beendeter Prozesse räumt er weg.
+- Start: CLI `scriptx mcp`; die App selbst mit `ScriptX mcp` (`AppEntry` vor `ScriptXApp.main()`, ohne Fenster und App-Zustand) – so braucht
+  die weitergegebene App keine eigene CLI.
+- Eintrag: Einstellungen › KI › „Werkzeuge für KI-Apps (MCP)“: Claude-App per Knopf (`claude_desktop_config.json`, `mcpServers.scriptx`,
+  Sicherung `.scriptx-backup`, danach Claude neu starten); für Claude Code und Codex ein Befehl bzw. TOML-Abschnitt zum Kopieren.
+- Jeder Aufruf steht in der Konsole (Stufe „Netz“). Was ein Werkzeug darf, entscheidet das Script; Übernehmen von Änderungen soll es
+  den Nutzer fragen (Beispiel `examples/KI-Werkzeuge.js` mit Alert).
+- Tests: Kern `api-aitools.test.js` (3), Swift `AIToolsTests` (5: Socket + MCP, Überbleibsel, Script Ende-zu-Ende, Abbruch, Claude-Eintrag).
+  Probe über echte Prozesse (`scriptx run` + `scriptx mcp`) klappte.
+
+**Geprüft am 2026-12-12 in Claude Code** (`claude mcp add`): `notizen_lesen` lieferte die Liste; `notiz_vorschlagen` zeigte den Alert,
+der Nutzer übernahm, die Notiz stand danach in der Liste. Werkzeuge, die erst während der Sitzung kamen, übernahm Claude Code (`list_changed`).
+
+**Geprüft am 2026-12-12 in der Claude-App** (vom Nutzer): Eintrag per Knopf, Connector sichtbar, alle Punkte unten wie erwartet. Die Testliste bleibt zum Nachprüfen:
+
+1. Einstellungen › KI › „In Claude eintragen“, Claude-App neu starten; ScriptX erscheint dort als Connector/MCP-Server.
+2. `examples/KI-Werkzeuge.js` in ScriptX starten, dann in der Claude-App fragen: „Was steht in meinen ScriptX-Notizen?“ → Aufruf von
+   `notizen_lesen`; „Schlag eine Notiz vor“ → Alert in ScriptX.
+3. Werkzeuge, die erst nach dem Start der Claude-App kommen: Übernimmt die Claude-App `list_changed`? Falls nicht: Ausweg überlegen
+   (z. B. festes Werkzeug `scriptx_werkzeuge` + `scriptx_aufrufen`).
+4. Script beenden → Werkzeuge verschwinden bzw. melden „nicht mehr bereit“.
+
 ### K6: Umsetzung (Ollama)
 
 - Ollama ist Open Source (MIT), ohne Konto und Schlüssel. HTTP an `http://127.0.0.1:11434`: `GET /api/tags` (Zustand, Modelle; Embedding-Modelle
@@ -134,7 +168,7 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
 
 - K3 und K6 sind committet (2026-12-12, Commit „KI-Anbieter ChatGPT (K3) und Ollama (K6) …“, nicht gepusht). Commit nur, wenn der Nutzer es möchte; pushen nur auf Wunsch.
 - `tools/build-mac.sh` beendet ein laufendes ScriptX ohne Nachfrage – vorher fragen. Es legt jetzt auch die Übersetzungs-Bündel neben `build/scriptx`.
-- Installiert: `/Applications/ScriptX.app` und `build/scriptx` mit allen drei Anbietern (2026-12-12 abends).
+- Installiert: `/Applications/ScriptX.app` und `build/scriptx` mit allen drei Anbietern und K4 (2026-12-12 abends).
 - Der Swift-Build warnt in `ClaudeCodeProvider.swift` (`Any?` zu `Any`); Build und Tests laufen trotzdem durch.
 
-**Startsatz für die neue Sitzung:** „Lies docs/ki-plan.md und mach mit K4 weiter“ – oder, sobald die OpenAI-Anmeldung klappt: „Lies docs/ki-plan.md und teste K3 mit echtem Codex.“
+**Startsatz für die neue Sitzung:** „Lies docs/ki-plan.md und mach mit K5 weiter“ – oder, sobald die OpenAI-Anmeldung klappt: „Lies docs/ki-plan.md und teste K3 mit echtem Codex.“

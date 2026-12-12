@@ -178,10 +178,11 @@ public final class ScriptEngine: @unchecked Sendable {
 
     init(roots: ScriptXRoots, secrets: SecretStore, ui: UIHostFactory? = nil,
          notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared, ai: AIHost = AIHost(),
+         tools: AIToolsHost = AIToolsHost(),
          system: SystemServices? = nil, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
         self.roots = roots
         self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, notifier: notifier, callbacks: callbacks, ai: ai,
-                                  system: system, onLog: onLog)
+                                  tools: tools, system: system, onLog: onLog)
         roots.createOwnDirectories()
         host.onEvent = { [weak self] message in
             self?.queue.async { _ = self?.messageHandler?.call(withArguments: [message]) }

@@ -7,7 +7,7 @@
 
 export const HOST_API_VERSION = 1;
 
-export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'photosRead', 'widgets', 'ai', 'calendar', 'contacts', 'location', 'speech'];
+export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'photosRead', 'widgets', 'ai', 'tools', 'calendar', 'contacts', 'location', 'speech'];
 
 export const HOST_CALLS = {
   // meta
@@ -89,8 +89,14 @@ export const HOST_CALLS = {
   'ai.providers':      { mode: 'async', cap: 'ai' },
   'ai.ask':            { mode: 'async', cap: 'ai' },
   'ai.cancel':         { mode: 'sync',  cap: 'ai' },
+  // Werkzeuge für KI-Apps (MCP)
+  'tools.open':        { mode: 'sync',  cap: 'tools' },
+  'tools.update':      { mode: 'sync',  cap: 'tools' },
+  'tools.close':       { mode: 'sync',  cap: 'tools' },
+  'tools.result':      { mode: 'sync',  cap: 'tools' },
+  'tools.wait':        { mode: 'async', cap: 'tools' },
   // Widgets (Vorschau im Fenster; den Baum für den Schreibtisch liefert das Lauf-Ergebnis)
   'widget.present':    { mode: 'async', cap: 'ui' },
 };
 
-export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta'];
+export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta', 'tools.call'];

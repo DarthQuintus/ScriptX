@@ -43,7 +43,8 @@ export function createRun(bridge) {
   let closeWatch = 0;  // gültige Beobachtung nach dem Schließen; jede neue ersetzt die alte
   const kindOf = (name) => {
     if (name === 'web.present' || name === 'widget.present' || name.startsWith('ui.')) return 'window';
-    if (name.startsWith('web.') || name === 'sys.sleep' || name === 'log.write') return 'idle';
+    // tools.wait hält den Lauf offen, solange Werkzeuge bereitstehen – ein geschlossenes Fenster beendet ihn trotzdem.
+    if (name.startsWith('web.') || name === 'sys.sleep' || name === 'log.write' || name === 'tools.wait') return 'idle';
     return 'work';
   };
 

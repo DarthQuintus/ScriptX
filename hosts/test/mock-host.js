@@ -100,6 +100,9 @@ export function createMockHost(opts = {}) {
     drawings: [], // img.draw
     aiRequests: [], // ai.ask
     aiCancel: new Map(), // id → Abbruch auslösen
+    toolServers: new Map(), // id → {name, tools, closed} (tools.open)
+    toolCalls: new Map(), // Kennung des Aufrufs → Antwort abwarten (mock.callTool)
+    toolWaiters: new Map(), // id → tools.wait beenden
     requests: [],
     notDownloaded: new Set(opts.notDownloaded ?? []),
     calendars: opts.calendars ?? [
@@ -549,6 +552,32 @@ export function createMockHost(opts = {}) {
       return null;
     },
 
+    'tools.open': ({ id, name, tools }) => {
+      state.toolServers.set(id, { name, tools, closed: false });
+      return null;
+    },
+    'tools.update': ({ id, tools }) => {
+      const server = state.toolServers.get(id);
+      if (!server || server.closed) throw new WireError('invalid_params', `Unbekannte Werkzeuge: ${id}`);
+      server.tools = tools;
+      return null;
+    },
+    'tools.close': ({ id }) => {
+      const server = state.toolServers.get(id);
+      if (server) server.closed = true;
+      state.toolWaiters.get(id)?.();
+      return null;
+    },
+    'tools.result': ({ call, content, isError }) => {
+      state.toolCalls.get(call)?.({ content, isError });
+      state.toolCalls.delete(call);
+      return null;
+    },
+    'tools.wait': async ({ id }) => new Promise((resolve) => {
+      if (state.toolServers.get(id)?.closed) resolve(null);
+      else state.toolWaiters.set(id, () => resolve(null));
+    }),
+
     'widget.present': async (params) => {
       state.presented.push({ kind: 'widget', ...params });
       state.widgets.push(params);
@@ -603,6 +632,13 @@ export function createMockHost(opts = {}) {
     advance,
     emit(event, data) {
       deliver(JSON.stringify({ event, data }));
+    },
+    /** Werkzeug aufrufen wie eine KI-App; liefert {content, isError}. */
+    callTool(id, tool, args = {}) {
+      const call = `call${seq++}`;
+      const answer = new Promise((resolve) => state.toolCalls.set(call, resolve));
+      deliver(JSON.stringify({ event: 'tools.call', data: { id, call, tool, arguments: args } }));
+      return answer;
     },
   };
   return mock;

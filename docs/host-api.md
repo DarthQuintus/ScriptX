@@ -69,7 +69,7 @@ Datei-Handles übergeben (Erweiterung v1.1, noch offen).
 | `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, firstWeekday (1 = Sonntag), device}` |
 | `log.write` | sync | `{level: "log"\|"warn"\|"error", text, line?}` – `line`: Zeile im Script bei einem Fehler, der dort entstand | `null` |
 
-Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `photosRead`, `widgets`, `ai`, `calendar`, `contacts`, `location`, `speech`.
+Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `photosRead`, `widgets`, `ai`, `tools`, `calendar`, `contacts`, `location`, `speech`.
 
 `device` (für `Device`, alle Felder optional):
 `{name, model, systemName, systemVersion, kind: "mac"|"pad"|"phone"|"pc", screen: {width, height, scale}, battery: {level, state: "full"|"charging"|"discharging"}}`.
@@ -262,6 +262,22 @@ Codex liefert jeden Antworttext erst fertig; `ai.delta` kommt dann einmal je Tex
 Ollama: `model: null` = in den Einstellungen gewähltes Modell, sonst das erste; ein nicht geladenes Modell ergibt `invalid_params`.
 Den Verlauf hält der Host im Speicher (höchstens 20 Gespräche); nach einem Neustart beginnt ein unbekanntes `session` neu.
 
+### tools – Werkzeuge für KI-Apps (Fähigkeit `tools`, nur ScriptX)
+
+Ein laufendes Script stellt Werkzeuge bereit (`AITools`), die KI-Apps über MCP aufrufen (Mac: `scriptx mcp` bzw. `ScriptX mcp` in der App,
+eingetragen in der Claude-App, in Claude Code oder Codex). Der Host meldet sie dort an und reicht Aufrufe als Ereignis `tools.call` weiter.
+
+| Aufruf | Modus | Parameter | Ergebnis |
+|---|---|---|---|
+| `tools.open` | sync | `{id, name, tools: [{name, description, parameters (JSON-Schema)}]}` | `null`; ab jetzt aufrufbar |
+| `tools.update` | sync | `{id, tools}` | `null`; ersetzt die Liste |
+| `tools.close` | sync | `{id}` | `null`; offene Aufrufe enden mit Fehler, `tools.wait` endet |
+| `tools.result` | sync | `{call, content: [{type: "text", text} \| {type: "image", mimeType, data (base64)}], isError}` | `null`; Antwort auf `tools.call` |
+| `tools.wait` | async | `{id}` | `null`, sobald die Werkzeuge geschlossen sind (hält den Lauf offen) |
+
+Werkzeugnamen: Buchstaben, Ziffern, `_` und `-`, höchstens 64 Zeichen. Am Ende des Laufs schließt der Host alle Werkzeuge.
+Aufrufe ohne Antwort beendet der Host nach 5 Minuten mit Fehler.
+
 ### widget
 
 | Aufruf | Modus | Fähigkeit | Parameter | Ergebnis |
@@ -296,3 +312,4 @@ Auch hier kein eigener Aufruf, sondern Lauf-Optionen und Lauf-Ergebnis:
 | `web.request` | `{id, requestId, url, method, navigationType}` |
 | `ui.tableSelect` | `{id, row, cell}` |
 | `ai.delta` | `{id, text}` – nächstes Stück der Antwort |
+| `tools.call` | `{id, call, tool, arguments}` – eine KI-App ruft ein Werkzeug auf; Antwort mit `tools.result` |
