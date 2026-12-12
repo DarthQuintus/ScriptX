@@ -8,11 +8,22 @@ struct ScriptXApp: App {
     @ObservedObject private var model = AppModel.shared
     @AppStorage(AppSettings.editorKey) private var showEditor = true
     @AppStorage(AppSettings.menuBarKey) private var showMenuBar = true
+    @AppStorage(AppSettings.menuBarStyleKey) private var menuBarStyle = MenuBarStyle.list
 
     var body: some Scene {
-        MenuBarExtra("ScriptX", image: "MenuBarIcon", isInserted: $showMenuBar) {
+        // Zwei Szenen, weil sich der Stil (Menü oder Fenster) nicht zur Laufzeit wechseln lässt; es steht immer nur eine da.
+        // Nur die sichtbare darf `showMenuBar` ändern (z. B. wenn das Symbol mit ⌘ aus der Leiste gezogen wird).
+        MenuBarExtra("ScriptX", image: "MenuBarIcon", isInserted: Binding(
+            get: { showMenuBar && menuBarStyle != .tiles },
+            set: { if menuBarStyle != .tiles { showMenuBar = $0 } })) {
             MenuBarMenu().environmentObject(model)
         }
+        MenuBarExtra("ScriptX", image: "MenuBarIcon", isInserted: Binding(
+            get: { showMenuBar && menuBarStyle == .tiles },
+            set: { if menuBarStyle == .tiles { showMenuBar = $0 } })) {
+            MenuBarTiles().environmentObject(model)
+        }
+        .menuBarExtraStyle(.window)
         Settings {
             SettingsView().environmentObject(model)
         }
@@ -36,6 +47,8 @@ struct ScriptXApp: App {
                     .keyboardShortcut("1", modifiers: .command)
                 Button("Galerie") { show(.gallery) }
                     .keyboardShortcut("2", modifiers: .command)
+                Button("Zuletzt gelöscht") { show(.deleted) }
+                    .keyboardShortcut("3", modifiers: .command)
                 Divider()
             }
             CommandGroup(replacing: .newItem) {

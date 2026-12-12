@@ -19,6 +19,7 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @AppStorage(AppSettings.menuBarKey) private var showMenuBar = true
+    @AppStorage(AppSettings.menuBarStyleKey) private var menuBarStyle = MenuBarStyle.list
     @State private var login = AppSettings.loginItem
     @State private var error: String?
 
@@ -40,6 +41,12 @@ private struct GeneralSettings: View {
             }
             Section {
                 Toggle("Symbol in der Menüleiste", isOn: $showMenuBar)
+                Picker("Scripts darin zeigen als", selection: $menuBarStyle) {
+                    Text("Symbol und Name").tag(MenuBarStyle.list)
+                    Text("Nur Name").tag(MenuBarStyle.names)
+                    Text("Kacheln").tag(MenuBarStyle.tiles)
+                }
+                .disabled(!showMenuBar)
             }
             UpdateSection()
         }
@@ -248,6 +255,23 @@ private struct SecuritySettings: View {
     var body: some View {
         Form {
             Section {
+                if trust.aiAllowed.isEmpty {
+                    Text("Noch kein Script darf die KI nutzen.").foregroundStyle(.secondary)
+                }
+                ForEach(trust.aiAllowed.sorted(), id: \.self) { name in
+                    HStack {
+                        Text(name)
+                        Spacer()
+                        Button("Entziehen") { trust.setAI(false, for: name) }
+                    }
+                }
+            } header: {
+                Text("KI erlaubt für")
+            } footer: {
+                Text("Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
                 LabeledContent("Bekannte Scripts") { Text("\(trust.trusted.count)") }
                 Button("Rückfragen zurücksetzen …") { confirmReset = true }
             } header: {
@@ -266,41 +290,23 @@ private struct SecuritySettings: View {
     }
 }
 
-/// KI-Anbieter einrichten: Zustand, Anleitung je Anbieter, Probeanfrage, erlaubte Scripts.
+/// KI-Anbieter einrichten: oben die Wahl, darunter je Anbieter eine Zeile mit Zustand; Anleitung und Probeanfrage zum Aufklappen.
 private struct AISettings: View {
-    @ObservedObject private var trust = ScriptTrust.shared
     @State private var preferred = AIProviders.preferredID
 
     var body: some View {
         Form {
             Section {
-                Picker("Verwendeter Anbieter", selection: $preferred) {
+                Picker("Scripts nutzen", selection: $preferred) {
                     ForEach(AIProviders.list) { Text($0.name).tag($0.id) }
                 }
                 .onChange(of: preferred) { _, id in AIProviders.preferredID = id }
-            } header: {
-                Text("Auswahl")
             } footer: {
-                Text("Scripts mit new AI() nutzen diesen Anbieter; mit new AI(\"id\") wählt ein Script selbst. Ist der gewählte nicht bereit, weicht ScriptX nicht auf einen anderen aus – die Anfragen gingen sonst an einen anderen Hersteller.")
+                Text("Gilt für new AI(); mit new AI(\"id\") wählt ein Script selbst. Ist der Anbieter nicht bereit, weicht ScriptX nicht auf einen anderen aus.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            ForEach(AIProviders.list) { AIProviderSection(provider: $0, isPreferred: $0.id == preferred) }
-            Section {
-                if trust.aiAllowed.isEmpty {
-                    Text("Noch kein Script darf die KI nutzen.").foregroundStyle(.secondary)
-                }
-                ForEach(trust.aiAllowed.sorted(), id: \.self) { name in
-                    HStack {
-                        Text(name)
-                        Spacer()
-                        Button("Entziehen") { trust.setAI(false, for: name) }
-                    }
-                }
-            } header: {
-                Text("KI erlaubt für")
-            } footer: {
-                Text("Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.")
-                    .font(.caption).foregroundStyle(.secondary)
+            Section("Anbieter") {
+                ForEach(AIProviders.list) { AIProviderRow(provider: $0, isPreferred: $0.id == preferred) }
             }
             MCPSection()
         }
@@ -313,6 +319,7 @@ private struct MCPSection: View {
     @State private var entry = MCPSetup.claudeEntry()
     @State private var message: String?
     @State private var copied: String?
+    @State private var showsOthers = false
 
     var body: some View {
         Section {
@@ -343,12 +350,19 @@ private struct MCPSection: View {
             if let message {
                 Text(message).font(.caption).foregroundStyle(.secondary)
             }
-            snippet(title: "Claude Code (Terminal)", text: MCPSetup.claudeCodeCommand, id: "claude")
-            snippet(title: "Codex (~/.codex/config.toml)", text: MCPSetup.codexSnippet, id: "codex")
+            ExpandableRow(isExpanded: $showsOthers) {
+                Text("Claude Code und Codex")
+            } content: {
+                VStack(alignment: .leading, spacing: 12) {
+                    snippet(title: "Claude Code (Terminal)", text: MCPSetup.claudeCodeCommand, id: "claude")
+                    snippet(title: "Codex (~/.codex/config.toml)", text: MCPSetup.codexSnippet, id: "codex")
+                }
+                .padding(.vertical, 6)
+            }
         } header: {
             Text("Werkzeuge für KI-Apps (MCP)")
         } footer: {
-            Text("Scripts mit AITools bieten Werkzeuge an, solange sie laufen – etwa „Inhalt lesen“ oder „Änderung vorschlagen“. Eine KI-App, in der ScriptX eingetragen ist, kann sie dann aufrufen. Sie sieht nur, was ein Script ausdrücklich anbietet; jeder Aufruf steht in der Konsole (Netzanfragen einblenden).")
+            Text("Eingetragene KI-Apps können nur die Werkzeuge aufrufen, die laufende Scripts mit AITools anbieten. Jeder Aufruf steht in der Konsole.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .onAppear { entry = MCPSetup.claudeEntry() }
@@ -383,11 +397,42 @@ private struct MCPSection: View {
     }
 }
 
-private struct AIProviderSection: View {
+/// Zeile zum Aufklappen. Bewusst ein Knopf statt DisclosureGroup: Den bedienen auch VoiceOver und andere Bedienhilfen
+/// (das Dreieck einer DisclosureGroup im Formular reagiert dort nicht).
+private struct ExpandableRow<Label: View, Content: View>: View {
+    @Binding var isExpanded: Bool
+    @ViewBuilder let label: Label
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(.easeOut(duration: 0.15)) { isExpanded.toggle() } } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .frame(width: 12)
+                    label
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? Text("aufgeklappt") : Text("zugeklappt"))
+            if isExpanded {
+                content.padding(.leading, 20).padding(.top, 6)
+            }
+        }
+    }
+}
+
+/// Ein Anbieter als Zeile: Name und Zustand auf einen Blick, Einzelheiten zum Aufklappen.
+private struct AIProviderRow: View {
     let provider: AIProviders.Entry
     let isPreferred: Bool
     @State private var status: AIProviderStatus?
     @State private var checking = false
+    @State private var expanded = false
     @State private var test: TestState = .idle
     @State private var testTask: Task<Void, Never>?
     @State private var chosenModel: String?
@@ -397,43 +442,78 @@ private struct AIProviderSection: View {
     }
 
     private var setup: AIProviderSetup { provider.setup }
+    /// Schon einmal von selbst aufgeklappt (je Anbieter und Programmlauf).
+    @MainActor private static var autoExpanded: Set<String> = []
 
     var body: some View {
-        Section {
-            HStack(alignment: .firstTextBaseline) {
-                stateLabel
-                Spacer()
-                Button("Erneut prüfen") { Task { await check() } }.disabled(checking)
-            }
-            if let status, status.state != .ready { steps(for: status.state) }
-            if let status, status.state == .ready, !status.models.isEmpty { modelPicker(status.models) }
-            if status?.state == .ready { testRow }
-        } header: {
-            HStack {
+        ExpandableRow(isExpanded: $expanded) {
+            HStack(spacing: 8) {
                 Text(provider.name)
                 if isPreferred {
                     Text("verwendet").font(.caption).padding(.horizontal, 6).padding(.vertical, 1)
                         .background(Capsule().fill(Color.accentColor.opacity(0.2)))
                 }
+                Spacer()
+                summary
             }
-        } footer: {
-            Group {
-                if setup.builtIn {
-                    Text("Teil von macOS: kein Konto, kein Abo, nichts verlässt den Rechner. Das Modell ist klein und taugt für kurze Aufgaben; als einziger Anbieter ruft es Werkzeuge des Scripts auf (ai.tools).")
-                } else if setup.local {
-                    Text("Läuft auf deinem Mac: kein Konto, kein Abo, nichts verlässt den Rechner. Kleine Modelle sind schnell, aber deutlich schwächer als Claude oder ChatGPT.")
-                } else {
-                    Text("ScriptX startet \(setup.program) mit deiner eigenen Anmeldung und nutzt nur dein Abo (\(setup.subscription)), nie API-Schlüssel. Was ein Script mitschickt, geht an \(setup.vendor).")
+        } content: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    stateLabel
+                    Spacer()
+                    Button("Erneut prüfen") { Task { await check() } }.disabled(checking)
                 }
+                if let status, status.state != .ready { steps(for: status.state) }
+                if let status, status.state == .ready, !status.models.isEmpty { modelPicker(status.models) }
+                if status?.state == .ready { testRow }
+                about.font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            .font(.caption).foregroundStyle(.secondary)
+            .padding(.vertical, 6)
         }
-        .task { if status == nil { await check() } }
+        .task {
+            if status == nil {
+                await check()
+                // Der verwendete Anbieter ist nicht bereit: gleich zeigen, was fehlt – nur einmal, damit Zuklappen hält.
+                if isPreferred, status?.state != .ready, Self.autoExpanded.insert(provider.id).inserted { expanded = true }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // Zurück aus dem Terminal: gleich neu prüfen
             if status?.state != .ready { Task { await check() } }
         }
         .onDisappear { testTask?.cancel() }
+    }
+
+    /// Zustand in einem Wort, rechts in der Zeile.
+    @ViewBuilder private var summary: some View {
+        if checking || status == nil {
+            ProgressView().controlSize(.small)
+        } else if let status {
+            let (text, color): (LocalizedStringKey, Color) = switch status.state {
+            case .ready: ("Bereit", .green)
+            case .notInstalled: ("Nicht installiert", .orange)
+            case .notLoggedIn: ("Nicht angemeldet", .orange)
+            case .wrongLogin: ("Ohne Abo angemeldet", .orange)
+            case .broken: ("Startet nicht", .red)
+            case .notRunning: ("Läuft nicht", .orange)
+            case .noModel: ("Kein Modell", .orange)
+            }
+            HStack(spacing: 5) {
+                Circle().fill(color).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text(text).foregroundStyle(.secondary)
+            }
+            .font(.callout)
+        }
+    }
+
+    @ViewBuilder private var about: some View {
+        if setup.builtIn {
+            Text("Teil von macOS: kein Konto, kein Abo, nichts verlässt den Rechner. Das Modell ist klein und taugt für kurze Aufgaben; als einziger Anbieter ruft es Werkzeuge des Scripts auf (ai.tools).")
+        } else if setup.local {
+            Text("Läuft auf deinem Mac: kein Konto, kein Abo, nichts verlässt den Rechner. Kleine Modelle sind schnell, aber deutlich schwächer als Claude oder ChatGPT.")
+        } else {
+            Text("ScriptX startet \(setup.program) mit deiner eigenen Anmeldung und nutzt nur dein Abo (\(setup.subscription)), nie API-Schlüssel. Was ein Script mitschickt, geht an \(setup.vendor).")
+        }
     }
 
     @ViewBuilder private var stateLabel: some View {
@@ -743,18 +823,41 @@ private struct HotKeyRecorder: View {
     }
 }
 
+/// Wie das ScriptX-Symbol in der Menüleiste seine Scripts zeigt (Einstellungen › Allgemein).
+enum MenuBarStyle: String, CaseIterable {
+    /// Menü: Kachel-Symbol und Name
+    case list
+    /// Menü: nur der Name
+    case names
+    /// Fenster mit kleinen Kacheln wie in der Übersicht
+    case tiles
+}
+
 /// Menü des Symbols in der Menüleiste.
 struct MenuBarMenu: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject private var hotKeys = HotKeyCenter.shared
+    @ObservedObject private var icons = IconStore.shared
+    @AppStorage(AppSettings.menuBarStyleKey) private var style = MenuBarStyle.list
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         ForEach(model.scripts) { script in
             if model.running.contains(script.path) {
-                Button("\(script.name) stoppen") { model.stop(script) }
+                Button { model.stop(script) } label: {
+                    Label("\(script.name) stoppen", systemImage: "stop.circle")
+                }
+                .labelStyle(.titleAndIcon)
             } else {
-                Button(script.name + (hotKeys.keys[script.name].map { "   \($0.label)" } ?? "")) { model.run(script) }
+                let title = script.name + (hotKeys.keys[script.name].map { "   \($0.label)" } ?? "")
+                if style == .names {
+                    Button(title) { model.run(script) }
+                } else {
+                    Button { model.run(script) } label: {
+                        Label { Text(title) } icon: { Image(nsImage: MenuIcon.image(for: script)) }
+                    }
+                    .labelStyle(.titleAndIcon) // sonst blendet das Menü das Bild aus
+                }
             }
         }
         Divider()
@@ -767,5 +870,112 @@ struct MenuBarMenu: View {
         }
         Divider()
         Button("ScriptX beenden") { NSApp.terminate(nil) }
+    }
+}
+
+/// Kachel-Symbol eines Scripts als kleines Bild für Menüs (16 pt, wie die Symbole anderer Apps im Menü).
+@MainActor
+enum MenuIcon {
+    static func image(for script: ScriptInfo, size: CGFloat = 16) -> NSImage {
+        let renderer = ImageRenderer(content: ScriptIcon(script: script, size: size))
+        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
+        let image = renderer.nsImage ?? NSImage(size: NSSize(width: size, height: size))
+        image.size = NSSize(width: size, height: size)
+        return image
+    }
+}
+
+/// Fenster am Symbol in der Menüleiste: kleine Kacheln, ein Klick startet das Script (Stil `.tiles`).
+struct MenuBarTiles: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.openSettings) private var openSettings
+    private static let columns = Array(repeating: GridItem(.fixed(92), spacing: 8), count: 3)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if model.scripts.isEmpty {
+                Text("Keine Scripts").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(24)
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: Self.columns, spacing: 8) {
+                        ForEach(model.scripts) { MiniTile(script: $0) }
+                    }
+                    .padding(12)
+                }
+                .frame(maxHeight: 380)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Divider()
+            HStack(spacing: 14) {
+                bar("Widgets aktualisieren", "arrow.clockwise") { model.widgets.refreshNow() }
+                bar("ScriptX öffnen", "macwindow") { model.showMainWindow() }
+                bar("Einstellungen …", "gearshape") {
+                    NSApp.setActivationPolicy(.regular)
+                    NSApp.activate(ignoringOtherApps: true)
+                    openSettings()
+                }
+                Spacer()
+                bar("ScriptX beenden", "power") { NSApp.terminate(nil) }
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+        }
+        .frame(width: 316)
+    }
+
+    private func bar(_ title: LocalizedStringKey, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(.secondary).frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+            .help(Text(title))
+            .accessibilityLabel(Text(title))
+    }
+}
+
+/// Kleine Kachel im Menüleisten-Fenster.
+private struct MiniTile: View {
+    @EnvironmentObject var model: AppModel
+    @ObservedObject private var icons = IconStore.shared
+    @ObservedObject private var hotKeys = HotKeyCenter.shared
+    let script: ScriptInfo
+
+    private var isRunning: Bool { model.running.contains(script.path) }
+
+    var body: some View {
+        let color = icons.textColor(for: script)
+        Button { isRunning ? model.stop(script) : model.run(script) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .top) {
+                    if let image = icons.image(for: script.name) {
+                        Image(nsImage: image).resizable().interpolation(.high).frame(width: 22, height: 22)
+                    } else {
+                        Image(systemName: Glyphs.filledSymbol(for: script.iconGlyph)).font(.system(size: 15, weight: .semibold))
+                    }
+                    Spacer(minLength: 0)
+                    if isRunning {
+                        Image(systemName: "stop.fill").font(.system(size: 10, weight: .bold))
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(script.name).font(.system(size: 11, weight: .semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
+            }
+            .foregroundStyle(color)
+            .padding(8)
+            .frame(width: 92, height: 68, alignment: .leading)
+            .background {
+                Color(hex: icons.tileColor(for: script))
+                    .overlay(LinearGradient(colors: [.white.opacity(0.16), .clear, .black.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .opacity(isRunning ? 0.75 : 1)
+        }
+        .buttonStyle(.plain)
+        .help(isRunning ? String(localized: "\(script.name) stoppen")
+              : script.name + (hotKeys.keys[script.name].map { " (\($0.label))" } ?? ""))
+        .accessibilityLabel(isRunning ? String(localized: "\(script.name) stoppen") : String(localized: "\(script.name) ausführen"))
     }
 }

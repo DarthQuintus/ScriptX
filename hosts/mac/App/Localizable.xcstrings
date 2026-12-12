@@ -163,22 +163,6 @@
         }
       }
     },
-    "%@ – %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ – %2$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ – %@"
-          }
-        }
-      }
-    },
     "%@ – Widget %@": {
       "localizations": {
         "de": {
@@ -354,6 +338,16 @@
         }
       }
     },
+    "Anbieter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Providers"
+          }
+        }
+      }
+    },
     "Anderen Ordner wählen …": {
       "localizations": {
         "en": {
@@ -410,6 +404,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Answer: %@"
+          }
+        }
+      }
+    },
+    "Anzeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
           }
         }
       }
@@ -491,16 +495,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Appearance…"
-          }
-        }
-      }
-    },
-    "Auswahl": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choice"
           }
         }
       }
@@ -664,6 +658,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code (Terminal)"
+          }
+        }
+      }
+    },
+    "Claude Code und Codex": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code and Codex"
           }
         }
       }
@@ -948,6 +952,16 @@
         }
       }
     },
+    "Die letzte Fassung kommt aus dem Versionsverlauf von ScriptX auf diesem Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last version comes from ScriptX's version history on this Mac."
+          }
+        }
+      }
+    },
     "Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.": {
       "localizations": {
         "en": {
@@ -1160,6 +1174,16 @@
         }
       }
     },
+    "Eingetragene KI-Apps können nur die Werkzeuge aufrufen, die laufende Scripts mit AITools anbieten. Jeder Aufruf steht in der Konsole.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI apps you add can only call the tools that running scripts offer with AITools. Every call is shown in the console."
+          }
+        }
+      }
+    },
     "Einkaufen": {
       "extractionState": "manual",
       "localizations": {
@@ -1177,6 +1201,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import"
+          }
+        }
+      }
+    },
+    "Einstellungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Einstellungen (⌘,)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings (⌘,)"
           }
         }
       }
@@ -1531,22 +1575,12 @@
         }
       }
     },
-    "Gelöschte Scripts": {
+    "Gelöscht am %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deleted Scripts"
-          }
-        }
-      }
-    },
-    "Gelöschte Scripts aus dem Versionsverlauf wiederherstellen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore deleted scripts from the version history"
+            "value": "Deleted on %@"
           }
         }
       }
@@ -1588,6 +1622,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Load Changed File"
+          }
+        }
+      }
+    },
+    "Gilt für new AI(); mit new AI(\"id\") wählt ein Script selbst. Ist der Anbieter nicht bereit, weicht ScriptX nicht auf einen anderen aus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used by new AI(); with new AI(\"id\") a script picks its own. If the provider isn't ready, ScriptX doesn't switch to another one."
           }
         }
       }
@@ -1917,6 +1961,16 @@
         }
       }
     },
+    "Kacheln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiles"
+          }
+        }
+      }
+    },
     "Kalender": {
       "extractionState": "manual",
       "localizations": {
@@ -1948,6 +2002,16 @@
         }
       }
     },
+    "Kein Modell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No model"
+          }
+        }
+      }
+    },
     "Kein Widget gesetzt – im Widget-Modus muss das Script Script.setWidget(…) aufrufen.": {
       "localizations": {
         "en": {
@@ -1968,12 +2032,12 @@
         }
       }
     },
-    "Keine gelöschten Scripts im Verlauf": {
+    "Keine gelöschten Scripts": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No deleted scripts in the history"
+            "value": "No Deleted Scripts"
           }
         }
       }
@@ -2166,6 +2230,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Runs on your Mac: no account, no subscription, nothing leaves your computer. Small models are fast but much weaker than Claude or ChatGPT."
+          }
+        }
+      }
+    },
+    "Läuft nicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not running"
           }
         }
       }
@@ -2434,6 +2508,16 @@
         }
       }
     },
+    "Nicht angemeldet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in"
+          }
+        }
+      }
+    },
     "Nicht eingetragen": {
       "localizations": {
         "en": {
@@ -2460,6 +2544,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not started: the changes in the editor could not be saved."
+          }
+        }
+      }
+    },
+    "Nicht installiert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not installed"
           }
         }
       }
@@ -2520,6 +2614,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not found yet."
+          }
+        }
+      }
+    },
+    "Nur Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name only"
           }
         }
       }
@@ -2600,6 +2704,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Ohne Abo angemeldet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in without subscription"
           }
         }
       }
@@ -3097,32 +3211,22 @@
         }
       }
     },
+    "Scripts darin zeigen als": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show scripts as"
+          }
+        }
+      }
+    },
     "Scripts können deine Dateien lesen und ändern, Daten ins Netz senden und – nach deiner Freigabe – Kalender, Kontakte und Standort nutzen. Führe nur Scripts aus, denen du vertraust.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Scripts can read and change your files, send data over the internet and – with your permission – use your calendar, contacts and location. Only run scripts you trust."
-          }
-        }
-      }
-    },
-    "Scripts mit AITools bieten Werkzeuge an, solange sie laufen – etwa „Inhalt lesen“ oder „Änderung vorschlagen“. Eine KI-App, in der ScriptX eingetragen ist, kann sie dann aufrufen. Sie sieht nur, was ein Script ausdrücklich anbietet; jeder Aufruf steht in der Konsole (Netzanfragen einblenden).": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scripts using AITools offer tools while they run – such as “read content” or “suggest a change”. An AI app that has ScriptX added can then call them. It only sees what a script explicitly offers; every call is listed in the console (show network requests)."
-          }
-        }
-      }
-    },
-    "Scripts mit new AI() nutzen diesen Anbieter; mit new AI(\"id\") wählt ein Script selbst. Ist der gewählte nicht bereit, weicht ScriptX nicht auf einen anderen aus – die Anfragen gingen sonst an einen anderen Hersteller.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scripts using new AI() use this provider; with new AI(\"id\") a script chooses for itself. If the chosen one is not ready, ScriptX does not switch to another – the requests would otherwise go to a different company."
           }
         }
       }
@@ -3147,6 +3251,16 @@
         }
       }
     },
+    "Scripts nutzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts use"
+          }
+        }
+      }
+    },
     "Scripts suchen": {
       "localizations": {
         "en": {
@@ -3163,6 +3277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose scripts (.js or .scriptable) – they are copied to the scripts folder."
+          }
+        }
+      }
+    },
+    "Scripts, die du in ScriptX in den Papierkorb legst, lassen sich hier wiederherstellen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts you move to the Trash in ScriptX can be restored here."
           }
         }
       }
@@ -3320,6 +3444,16 @@
         }
       }
     },
+    "Startet nicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Won't start"
+          }
+        }
+      }
+    },
     "Stoppen": {
       "localizations": {
         "en": {
@@ -3376,6 +3510,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show in Menu Bar"
+          }
+        }
+      }
+    },
+    "Symbol und Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon and name"
           }
         }
       }
@@ -3682,16 +3826,6 @@
         }
       }
     },
-    "Verwendeter Anbieter": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Provider in use"
-          }
-        }
-      }
-    },
     "Verwerfen": {
       "localizations": {
         "en": {
@@ -3739,6 +3873,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waiting for the answer …"
+          }
+        }
+      }
+    },
+    "Was die Konsole zeigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the console shows"
           }
         }
       }
@@ -4035,6 +4179,16 @@
         }
       }
     },
+    "Zuletzt gelöscht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Deleted"
+          }
+        }
+      }
+    },
     "Zurück zu allen Scripts": {
       "localizations": {
         "en": {
@@ -4055,6 +4209,16 @@
         }
       }
     },
+    "aufgeklappt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expanded"
+          }
+        }
+      }
+    },
     "läuft …": {
       "localizations": {
         "en": {
@@ -4071,6 +4235,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS is still waiting for your permission."
+          }
+        }
+      }
+    },
+    "nur Warnungen und Fehler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "warnings and errors only"
           }
         }
       }
@@ -4101,6 +4275,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "in use"
+          }
+        }
+      }
+    },
+    "zugeklappt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collapsed"
           }
         }
       }

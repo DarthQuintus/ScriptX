@@ -29,17 +29,23 @@ struct ScriptGrid: View {
             }
         }
         .navigationTitle("Alle Scripts")
+        .modifier(HidesToolbarTitle())
         .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button { AppSettings.openSettings() } label: { Label("Einstellungen", systemImage: "gearshape") }
+                    .help("Einstellungen (⌘,)")
+            }
             ToolbarItem {
                 Button { model.reload() } label: { Label("Neu laden", systemImage: "arrow.clockwise") }
                     .help("Scripts neu laden (⇧⌘L)")
             }
             ToolbarItem {
-                DeletedScriptsMenu()
-            }
-            ToolbarItem {
                 Button { model.openScriptsFolder() } label: { Label("Ordner öffnen", systemImage: "folder") }
                     .help("Scripts-Ordner im Finder öffnen")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button { model.newScript() } label: { Label("Neues Script", systemImage: "plus") }
+                    .help("Neues Script (⌘N)")
             }
         }
     }
@@ -54,7 +60,6 @@ struct ScriptGrid: View {
                 }
             }
             .padding(24)
-            .padding(.bottom, 64) // Platz für den Plus-Knopf
         }
         .overlay {
             if model.scripts.isEmpty && !model.isLoading {
@@ -69,21 +74,14 @@ struct ScriptGrid: View {
                 ContentUnavailableView.search(text: search)
             }
         }
-        .overlay(alignment: .bottom) { plusButton }
     }
+}
 
-    private var plusButton: some View {
-        Button { model.newScript() } label: {
-            Image(systemName: "plus").font(.system(size: 22, weight: .medium)).foregroundStyle(.black)
-                .frame(width: 52, height: 52)
-                .background(Circle().fill(Color(hex: "#4FDDF5")))
-                .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 18)
-        .help("Neues Script (⌘N)")
-        .accessibilityLabel("Neues Script")
+/// Die große Überschrift steht schon im Inhalt, wie in Scriptable – in der Titelleiste nicht noch einmal
+/// (der Fenstertitel bleibt fürs Fenster-Menü). Erst ab macOS 15.
+private struct HidesToolbarTitle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) { content.toolbar(removing: .title) } else { content }
     }
 }
 
@@ -116,6 +114,8 @@ struct ScriptTile: View {
     @ObservedObject private var icons = IconStore.shared
     @State private var hovering = false
     @State private var targeted = false
+    /// „Fertig“ nur kurz nach dem Lauf zeigen; Fehler bleiben stehen.
+    @State private var showsDone = false
 
     private var isRunning: Bool { model.running.contains(script.path) }
 
@@ -149,6 +149,13 @@ struct ScriptTile: View {
             Button("In den Papierkorb legen …") { model.scriptToDelete = script }
         }
         .help(help)
+        .onChange(of: model.lastFinished[script.path]) { _, finished in
+            guard let finished else { showsDone = false; return }
+            showsDone = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                if model.lastFinished[script.path] == finished { withAnimation { showsDone = false } }
+            }
+        }
     }
 
     private var help: String {
@@ -174,10 +181,11 @@ struct ScriptTile: View {
             }
             if isRunning {
                 ProgressView().controlSize(.small).tint(color).environment(\.colorScheme, color == .white ? .dark : .light)
-            } else if let r = model.lastResult[script.path] {
+            } else if let r = model.lastResult[script.path], !r.ok || showsDone {
                 Image(systemName: r.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(color)
                     .accessibilityLabel(r.ok ? "Fertig" : "Fehler")
+                    .transition(.opacity)
             }
         }
     }
@@ -308,30 +316,49 @@ struct ScriptLookSheet: View {
     }
 }
 
-/// Gelöschte Scripts, von denen der Versionsverlauf noch eine Fassung hat.
-private struct DeletedScriptsMenu: View {
+/// „Zuletzt gelöscht“: Scripts, von denen der Versionsverlauf noch eine Fassung hat.
+struct DeletedScriptsView: View {
     @EnvironmentObject var model: AppModel
     @State private var deleted: [(path: String, latest: ScriptHistory.Version)] = []
 
     var body: some View {
-        Menu {
+        Group {
             if deleted.isEmpty {
-                Text("Keine gelöschten Scripts im Verlauf")
+                ContentUnavailableView {
+                    Label("Keine gelöschten Scripts", systemImage: "trash")
+                } description: {
+                    Text("Scripts, die du in ScriptX in den Papierkorb legst, lassen sich hier wiederherstellen.")
+                }
             } else {
-                Section("Wiederherstellen") {
-                    ForEach(deleted, id: \.path) { d in
-                        Button("\(((d.path as NSString).lastPathComponent as NSString).deletingPathExtension) – \(d.latest.date.formatted(date: .abbreviated, time: .shortened))") {
-                            model.restoreDeleted(path: d.path, version: d.latest)
+                List {
+                    Section {
+                        ForEach(deleted, id: \.path) { d in
+                            HStack {
+                                Image(systemName: "doc.text").foregroundStyle(.secondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(Self.name(d.path))
+                                    Text("Gelöscht am \(d.latest.date.formatted(date: .abbreviated, time: .shortened))")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button("Wiederherstellen") { model.restoreDeleted(path: d.path, version: d.latest); refresh() }
+                            }
+                            .padding(.vertical, 2)
                         }
+                    } footer: {
+                        Text("Die letzte Fassung kommt aus dem Versionsverlauf von ScriptX auf diesem Mac.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }
-        } label: {
-            Label("Gelöschte Scripts", systemImage: "arrow.uturn.backward.circle")
         }
-        .help("Gelöschte Scripts aus dem Versionsverlauf wiederherstellen")
+        .navigationTitle("Zuletzt gelöscht")
         .onAppear(perform: refresh)
         .onChange(of: model.scripts) { _, _ in refresh() }
+    }
+
+    private static func name(_ path: String) -> String {
+        ((path as NSString).lastPathComponent as NSString).deletingPathExtension
     }
 
     private func refresh() { deleted = ScriptHistory.standard.deletedScripts(inFolder: model.roots.icloud) }

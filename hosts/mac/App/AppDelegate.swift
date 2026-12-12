@@ -106,6 +106,18 @@ enum AppSettings {
     static let menuBarKey = "showMenuBar"
     static let editorKey = "showEditor"
     static var showMenuBar: Bool { UserDefaults.standard.object(forKey: menuBarKey) as? Bool ?? true }
+    /// Aussehen des Menüs am ScriptX-Symbol in der Menüleiste (`MenuBarStyle`).
+    static let menuBarStyleKey = "menuBarStyle"
+
+    /// Einstellungsfenster öffnen – auch aus dem Hauptfenster, das keine SwiftUI-Szene ist und daher kein
+    /// `openSettings` bekommt. Der Eintrag „Einstellungen …“ im App-Menü kommt von der Settings-Szene.
+    @MainActor static func openSettings() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        guard let item = NSApp.mainMenu?.items.first?.submenu?.items.first(where: { $0.keyEquivalent == "," && $0.keyEquivalentModifierMask == .command }),
+              let action = item.action else { return }
+        NSApp.sendAction(action, to: item.target, from: item)
+    }
 
     /// Start bei Anmeldung (Systemeinstellungen › Allgemein › Anmeldeobjekte).
     static var loginItem: SMAppService.Status { SMAppService.mainApp.status }

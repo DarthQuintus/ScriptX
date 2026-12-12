@@ -12,7 +12,7 @@ final class AppModel: ObservableObject {
 
     @Published var scripts: [ScriptInfo] = []
     /// Was das Fenster rechts zeigt; `.editor` ist das Script `selection`.
-    enum Page: Hashable { case scripts, gallery, editor }
+    enum Page: Hashable { case scripts, gallery, deleted, editor }
     @Published var page = Page.scripts
     @Published var selection: ScriptInfo.ID?
     /// Script, dessen Aussehen gerade geändert wird.
@@ -20,6 +20,8 @@ final class AppModel: ObservableObject {
     @Published var logs: [String: [LogEntry]] = [:]
     @Published var running: Set<String> = []
     @Published var lastResult: [String: RunResult] = [:]
+    /// Ende des letzten Laufs je Script (Kachel zeigt „fertig“ nur kurz).
+    @Published var lastFinished: [String: Date] = [:]
     @Published var loadError: String?
     @Published var isLoading = false
 
@@ -381,6 +383,7 @@ final class AppModel: ObservableObject {
         running.remove(path)
         engines[path] = nil
         lastResult[path] = result
+        lastFinished[path] = Date()
         if let start = runStarted.removeValue(forKey: path) {
             let took = Self.duration(Date().timeIntervalSince(start))
             let text = result.ok ? String(localized: "Fertig nach \(took)")

@@ -20,6 +20,8 @@ struct ContentView: View {
                 ScriptDetail(script: script)
             } else if model.page == .gallery {
                 GalleryView()
+            } else if model.page == .deleted {
+                DeletedScriptsView()
             } else {
                 ScriptGrid()
             }
@@ -54,6 +56,7 @@ struct Sidebar: View {
             Section {
                 Label("Alle Scripts", systemImage: "square.on.square").badge(model.scripts.count).tag(AppModel.Page.scripts)
                 Label("Galerie", systemImage: "square.grid.2x2").tag(AppModel.Page.gallery)
+                Label("Zuletzt gelöscht", systemImage: "trash").tag(AppModel.Page.deleted)
             } header: {
                 Text(model.roots.isScriptableFolder ? "iCloud · Scriptable" : (model.roots.icloud as NSString).lastPathComponent)
             }
@@ -272,16 +275,25 @@ struct ConsoleView: View {
     private var bar: some View {
         HStack(spacing: 12) {
             Text("Konsole").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            if onlyProblems {
+                Text("nur Warnungen und Fehler").font(.caption).foregroundStyle(.orange)
+            }
             Spacer()
-            Toggle("Nur Warnungen und Fehler", isOn: $onlyProblems)
-            Toggle("Netzanfragen", isOn: $showsNetwork).disabled(onlyProblems)
-            Toggle("Uhrzeit", isOn: $showsTime)
+            Menu {
+                Toggle("Nur Warnungen und Fehler", isOn: $onlyProblems)
+                Toggle("Netzanfragen", isOn: $showsNetwork).disabled(onlyProblems)
+                Toggle("Uhrzeit", isOn: $showsTime)
+            } label: {
+                Label("Anzeigen", systemImage: "line.3.horizontal.decrease.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Was die Konsole zeigt")
             if let onReport {
                 Button("Bericht kopieren …", action: onReport)
                     .help("Fehlerbericht für ein GitHub-Issue zusammenstellen")
             }
         }
-        .toggleStyle(.checkbox)
         .controlSize(.small)
         .font(.caption)
         .padding(.horizontal, 12)
