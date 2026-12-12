@@ -1,0 +1,173 @@
+# Scripts für ScriptX schreiben
+
+[English](scripting.md) · **Deutsch** · Zurück zur [README](../README.de.md)
+
+Deine Scriptable-Scripts laufen in ScriptX unverändert. Diese Anleitung zeigt, was **nur ScriptX** kann: KI, Werkzeuge für KI-Apps,
+Menüleiste, Zeitpläne und Knöpfe in Widgets. Für alles andere gilt die [Scriptable-Dokumentation](https://docs.scriptable.app).
+
+Jeder Abschnitt hat ein kleines Beispiel. Vollständige Scripts liegen im Ordner [examples](../examples); hast du beim ersten Start einen eigenen
+Ordner mit „Beispiele dazulegen“ gewählt, sind sie schon da.
+
+## 1. In beiden Apps laufen: erst prüfen, wo das Script läuft
+
+Scriptable auf iPhone und iPad kennt diese Extras nicht. Soll ein Script dort weiter funktionieren, prüfe zuerst:
+
+```js
+if (typeof ScriptX === "undefined") {
+  // Scriptable auf iPhone/iPad – auf dem gewohnten Weg
+} else {
+  console.log(`ScriptX ${ScriptX.version} auf ${ScriptX.platform}`)
+  if (ScriptX.supports("ai")) { /* … */ }
+}
+```
+
+`ScriptX.supports(name)` sagt, ob es eine Fähigkeit gibt, z. B. `"ai"`, `"tools"`, `"widgets"`, `"calendar"`, `"contacts"`.
+
+## 2. Eine KI fragen
+
+```js
+const ai = new AI()                       // der in Einstellungen › KI gewählte Anbieter
+ai.instructions = "Antworte kurz."        // Regeln für das ganze Gespräch
+try {
+  const antwort = await ai.ask("Was ist die Hauptstadt von Australien?")
+  console.log(antwort)
+  console.log(await ai.ask("Und wie viele Menschen leben dort?")) // Rückfrage im selben Gespräch
+} catch (e) {
+  console.error(`${e.code}: ${e.message}`)
+}
+```
+
+**Damit es klappt**, richte einmal einen Anbieter unter **Einstellungen › KI** ein. ScriptX zeigt dort, was fehlt, und hat einen Knopf „Probeanfrage“.
+
+| Anbieter | `new AI("…")` | Was du brauchst | Wohin die Daten gehen |
+|---|---|---|---|
+| Claude | `"claude"` | Claude-Abo, [Claude Code](https://claude.com/claude-code) installiert und angemeldet | Anthropic |
+| ChatGPT | `"chatgpt"` | ChatGPT-Konto, [Codex](https://github.com/openai/codex) installiert und angemeldet | OpenAI |
+| Ollama | `"ollama"` | [Ollama](https://ollama.com) läuft mit mindestens einem Modell | bleibt auf dem Mac |
+| Apple Intelligence | `"apple"` | macOS 26 oder neuer, Apple Intelligence eingeschaltet | bleibt auf dem Mac |
+
+ScriptX nutzt nie API-Schlüssel und weicht nie von selbst auf einen anderen Anbieter aus. Beim ersten Mal fragt ScriptX, ob das Script die KI
+nutzen darf; erlaubte Scripts stehen unter Einstellungen › KI.
+
+**Was es gibt:**
+
+| | |
+|---|---|
+| `ai.ask(frage, bilder)` | Schickt eine Frage; liefert den Antworttext. `bilder` ist optional: ein `Image` oder `Data` (PNG/JPEG) oder eine Liste davon. Nicht mit Apple Intelligence. |
+| `ai.instructions` | Regeln für das ganze Gespräch („Antworte auf Englisch“, „Nur Code ausgeben“). |
+| `ai.model` | z. B. `"sonnet"` oder `"opus"` bei Claude, ein Modellname bei Ollama; `null` = Voreinstellung. |
+| `ai.onText = (neu, gesamt) => …` | Wird aufgerufen, während die Antwort eintrifft, z. B. um sie live zu zeigen. |
+| `ai.reset()` | Vergisst das Gespräch; das nächste `ask()` beginnt neu. |
+| `ai.cancel()` | Bricht die laufende Anfrage ab; `ask()` schlägt dann mit `cancelled` fehl. |
+| `ai.limits` | Nach einer Antwort: Verbrauch des Abos, `{fiveHour, sevenDay}` mit `{used (0–1), resetsAt}` – oder `null`, wenn unbekannt. |
+| `await AI.providers()` | Alle Anbieter mit `available`, `reason` (was fehlt), `preferred`, `models` und `tools`. |
+
+**Fehler** haben einen `code`: `login_required` (im Programm des Anbieters anmelden), `limit_reached` (Abo-Grenze erreicht oder Gespräch für
+Apple Intelligence zu lang), `refused` (du hast das Script nicht erlaubt), `cancelled`, `invalid_params`.
+
+**Die KI Funktionen deines Scripts aufrufen lassen** (nur Apple Intelligence, siehe `examples/KI-Apple.js`):
+
+```js
+const ai = new AI("apple")
+ai.tools = [{
+  name: "addieren",
+  description: "Rechnet zwei Zahlen zusammen.",
+  parameters: { type: "object", properties: { a: { type: "number" }, b: { type: "number" } }, required: ["a", "b"] },
+  run: ({ a, b }) => ({ summe: a + b }),   // darf auch async sein; Text oder Objekt zurückgeben
+}]
+console.log(await ai.ask("Was ist 1234 plus 4321?"))
+```
+
+Die KI bekommt nur die Werkzeuge, die dein Script mitgibt – nie Zugriff auf Dateien oder Befehle des Macs.
+
+## 3. Werkzeuge für KI-Apps anbieten (MCP)
+
+Andersherum: Solange dein Script läuft, kann eine KI-App wie die Claude-App Funktionen aufrufen, die dein Script anbietet.
+Einmal einrichten unter **Einstellungen › KI › Werkzeuge für KI-Apps (MCP)** („In Claude eintragen“). Vollständig: `examples/KI-Werkzeuge.js`.
+
+```js
+const notizen = ["Milch kaufen"]
+const tools = new AITools("Notizen")
+tools.add({ name: "notizen_lesen", description: "Liefert alle Notizen.", run: () => notizen })
+tools.add({
+  name: "notiz_anlegen",
+  description: "Legt eine Notiz an.",
+  parameters: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
+  run: ({ text }) => { notizen.push(text); return "Angelegt." },
+})
+tools.open()   // das Script läuft weiter, bis tools.close() oder du es stoppst
+```
+
+Dann frag in der Claude-App z. B. „Was steht in meinen ScriptX-Notizen?“. Jeder Aufruf steht in der Konsole des Scripts.
+Tipp: Frag mit einem `Alert` nach, bevor ein Werkzeug etwas ändert.
+
+## 4. Ein Script in der Menüleiste zeigen
+
+Rechtsklick auf eine Kachel › **Automatisch ausführen …** › **In der Menüleiste zeigen**. ScriptX lässt das Script dann regelmäßig laufen und
+zeigt das Ergebnis als Eintrag in der Menüleiste. Vollständig: `examples/Menüleiste.js`.
+
+```js
+if (typeof ScriptX !== "undefined" && config.runsInMenuBar) {
+  if (args.menuBarAction === "reset") { /* „Zurücksetzen“ gewählt */ }
+  ScriptX.setMenuBar({
+    title: "21 °C",                   // Text in der Menüleiste
+    symbol: "thermometer",            // Name eines SF Symbols (optional)
+    items: [
+      "Stand 10:15",                  // einfache Zeile
+      "-",                            // Trenner
+      { title: "Zurücksetzen", action: "reset", symbol: "arrow.counterclockwise" },
+      { title: "Webseite öffnen", url: "https://example.com" },
+    ],
+    refreshAfter: new Date(Date.now() + 15 * 60 * 1000), // nächste Aktualisierung (sonst alle 5 Minuten)
+  })
+}
+```
+
+Ein Eintrag kann außerdem `checked`, `disabled` und eigene `items` (Untermenü) haben. Wählst du einen Eintrag mit `action`, läuft das Script
+erneut mit diesem Wert in `args.menuBarAction`. **Kein `setMenuBar`?** Setzt das Script stattdessen ein Widget (`Script.setWidget`), baut ScriptX
+den Eintrag daraus: Der erste Text wird zum Titel, weitere Texte und Daten kommen ins Menü. Die meisten Widget-Scripts funktionieren also so, wie sie sind.
+
+## 5. Nach Zeitplan ausführen
+
+Rechtsklick auf eine Kachel › **Automatisch ausführen …** und einen Zeitplan anlegen: alle paar Minuten, täglich zu einer Uhrzeit (auf Wunsch an
+bestimmten Wochentagen), beim Start von ScriptX oder wenn der Mac aufwacht. Das Script erfährt, warum es läuft:
+
+```js
+if (config.runsOnSchedule) {
+  console.log(`Gestartet durch: ${args.trigger}`)   // "interval", "daily", "launch" oder "wake"
+}
+```
+
+Zeitpläne laufen nur, solange ScriptX läuft (in den Einstellungen „Bei der Anmeldung starten“ einschalten). Ein verpasster Abstand wird einmal
+nachgeholt, ein verpasster täglicher Lauf nicht. Wer eine Menüleiste oder einen Zeitplan einrichtet, vertraut dem Script damit; ScriptX fragt nie aus einem Zeitgeber nach.
+
+## 6. Knöpfe, Schalter und Fortschritt in Widgets
+
+Schreibtisch-Widgets in ScriptX reagieren auf Klicks. Ein Klick lässt das Script erneut als Widget laufen, mit `args.widgetAction`,
+und zeigt dann das neue Ergebnis. Diese Befehle gibt es in Scriptable nicht – darum absichern:
+
+```js
+const w = new ListWidget()
+let zahl = Keychain.contains("zahl") ? Number(Keychain.get("zahl")) : 0
+if (args.widgetAction?.id === "plus") zahl++
+Keychain.set("zahl", String(zahl))
+w.addText(`Zähler: ${zahl}`)
+
+if (typeof ScriptX !== "undefined") {
+  w.addButton("+1", { id: "plus" })
+  w.addToggle("Nachtmodus", false, { id: "nacht" })   // args.widgetAction.isOn = gewünschter Zustand
+  w.addRefreshButton("Neu laden")                      // lässt das Script nur neu laufen
+  w.addProgress(65, { style: "linear", progressColor: Color.green() })  // 0–100; Vorgabe "circular"
+}
+Script.setWidget(w)
+```
+
+Auch ein ganzer Stack lässt sich anklicken: `stack.setAction("Beschreibung für VoiceOver", { id: "oeffnen" })`.
+Knöpfe wirken nur, solange ScriptX läuft.
+
+## 7. Gut zu wissen
+
+- **Was auf dem Mac anders ist** (Schlüsselbund, Mitteilungen, Kurzbefehle, Dialoge): Hilfe › „Was ist auf dem Mac anders?“ in der App.
+- **Links auf Scripts:** `URLScheme.forRunningScript()` liefert eine `scriptx://`-Adresse. Vorhandene `scriptable:///run/…`-Links lenkt ScriptX auf sich um.
+- **Typen für VS Code:** Einstellungen › Ordner legt Typen für die ganze Schnittstelle (mit den ScriptX-Extras) in den Scripts-Ordner.
+- **Der Editor** in ScriptX schlägt alle diese Klassen und Befehle beim Tippen vor.

@@ -95,7 +95,7 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   `capabilities` aufnehmen. `spec.test.js` prüft, dass Doku, Spezifikation und Mock übereinstimmen.
 - Neue oder geänderte Methode einer Scriptable-Klasse auch in `editor/src/scriptable-api.js` eintragen (ein Test vergleicht sie mit dem Kern), dann `tools/build-editor.sh` und `tools/build-types.sh`.
 - Lizenz Apache-2.0 (`LICENSE`, `NOTICE`). Neue oder aktualisierte Editor-Pakete in `THIRD-PARTY-NOTICES.md` eintragen (`tools/check-notices.py` prüft das);
-  was die App selbst übers Netz lädt, in `docs/datenschutz.md` nachtragen. Über-Fenster: `hosts/mac/App/Credits.html`.
+  was die App selbst übers Netz lädt, in `docs/privacy.md` und `docs/datenschutz.md` nachtragen. Über-Fenster: `hosts/mac/App/Credits.html`.
 - Signatur: Xcode baut immer ad hoc, `build-mac.sh` signiert danach mit `codesign` (Zertifikat aus dem Schlüsselbund, sonst ad hoc).
   Keine Berechtigungen verwenden, die ein Bereitstellungsprofil brauchen (App Groups, iCloud, Push): Profile des persönlichen Teams laufen nach 7 Tagen ab.
 - Synchron bleibt, was in Scriptable synchron ist (z. B. `fm.readString`, `Keychain.get`).
@@ -114,7 +114,9 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   `seenMacDifferences`) trennt das nicht – macOS schreibt trotz `CFFIXED_USER_HOME` in die echten. Einzelne Werte für den Lauf mit
   `--args -<Schlüssel> <Wert>` vorgeben; was der Testlauf trotzdem schreibt, danach mit `defaults delete local.scriptx.mac <Schlüssel>` entfernen.
   Läuft schon ein ScriptX, landen `open scriptx://…`-Aufrufe dort: nicht für Tests nutzen.
-- Sprache für Doku, Kommentare und Meldungen: Deutsch. Die Oberfläche gibt es auf Deutsch (Ausgangssprache) und Englisch:
+- Sprache für interne Doku, Kommentare und Meldungen: Deutsch. Nutzer-Doku auf GitHub zuerst Englisch (`README.md`, `docs/scripting.md`, `docs/privacy.md`,
+  `docs/development.md`) mit deutscher Fassung daneben (`README.de.md`, `docs/scripting.de.md`, `docs/datenschutz.md`, `docs/entwicklung.md`) – beide pflegen.
+  Neue Script-Extras (nur ScriptX) in `docs/scripting*.md` und `HelpWindow` erklären. Die Oberfläche gibt es auf Deutsch (Ausgangssprache) und Englisch:
   String Catalogs `Localizable.xcstrings` in `App/`, `Widget/`, `Sources/ScriptXKit/`, `Sources/ScriptXWidgetKit/` (+ `App/InfoPlist.xcstrings`, `App/AppShortcuts.xcstrings`).
   Sichtbare Texte, die kein SwiftUI-Literal sind, mit `String(localized:)` schreiben (im Paket mit `bundle: .module`) und die englische Fassung eintragen.
   Fehlermeldungen für Script-Autoren: im Kern `msg('deutscher Text {0}', x)` + englische Fassung in `MESSAGES_EN` (`core/src/messages.js`);

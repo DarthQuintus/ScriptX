@@ -5,6 +5,10 @@ Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später�
 ## Entscheidungen des Nutzers
 
 - **Lizenz:** Apache-2.0.
+- **Veröffentlichung (2026-12-13):** ohne Developer ID – `SCRIPTX_SIGN=- tools/build-mac.sh --release`, nicht notarisiert.
+- **Sprache (2026-12-13):** GitHub standardmäßig Englisch (`README.md`, `docs/scripting.md`, `privacy.md`, `development.md`), deutsche Fassungen
+  daneben (`README.de.md`, `*.de.md`, `datenschutz.md`, `entwicklung.md`). Andere Systemsprachen bekommen die App und Fehlermeldungen auf Englisch.
+  Interne Pläne und Code-Kommentare bleiben deutsch.
 - **Updates:** nur von Hand („Nach Updates suchen“ in den Einstellungen und im App-Menü), Abgleich mit GitHub Releases, Link zur neuesten ZIP. Kein Sparkle.
 - **Später:** Homebrew-Cask, Barrierefreiheit (VoiceOver, Tastatur, Dynamic Type); Menüleisten-Ansicht „Kacheln“ folgt der Anordnung der App (Abschnitte, Reihenfolge).
 - **Schlüsselbund:** nachfragen, wenn ein Schlüssel fehlt, **und** einmalige verschlüsselte Übertragung vom iPad.
@@ -61,11 +65,9 @@ Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später�
 - Abschnitt 8: `Menüleiste.js` (in `examples/`, sonst über Ablage › „Script importieren …“) über Rechtsklick › „Automatisch ausführen …“ in die Menüleiste;
   Zeitplan mit „Nächster Lauf“; Typen in VS Code (Einstellungen › Ordner); Teilen-Menü und Export, die Datei auf dem iPad in Scriptable öffnen.
 - 2b: App mit `-AppleLanguages "(en)"` starten – Fehlermeldungen im Script englisch.
-- Vor der Veröffentlichung: Notarisierung (`build-mac.sh --release`) einmal mit echtem Developer-ID-Zertifikat; Bild `docs/bilder/app.png` zeigt noch die Oberfläche vor der Kachel-Übersicht.
 - Abschnitt 7: Menü „Gelöschte Scripts“ (Werkzeugleiste in „Alle Scripts“) → Wiederherstellen.
 - Rückfragen aus Abschnitt 3 (geladenes Script anklicken, `KI-Test` starten) und Abschnitt 6 (fehlender Schlüssel, Übertragung vom iPad).
 - Update-Prüfung, sobald das Repository öffentlich ist und ein Release eine `ScriptX-<Version>.zip` als Anhang hat.
-- README behauptet „nicht bei Apple beglaubigt“, `build-mac.sh --release` notarisiert aber – je nach tatsächlichem Release anpassen.
 
 ## Fortschritt (für eine neue Sitzung)
 

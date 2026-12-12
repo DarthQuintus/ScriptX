@@ -1,6 +1,8 @@
 # ScriptX bauen und entwickeln
 
-Zurück zur [README](../README.md).
+[English](development.md) · **Deutsch** · Zurück zur [README](../README.de.md)
+
+- Scripts mit den ScriptX-Extras schreiben: [scripting.de.md](scripting.de.md)
 
 - Plan: [PLAN.md](../PLAN.md)
 - Host-Schnittstelle: [host-api.md](host-api.md), Widget-Baum: [widget-tree.md](widget-tree.md), KI: [ki-plan.md](ki-plan.md)
@@ -28,13 +30,20 @@ Meldet das Build-Script ein ungültiges Zertifikat, fehlt meist Apples Zwischenz
 <https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer> laden und in den Anmelde-Schlüsselbund importieren.
 Das Zertifikat gilt ein Jahr, danach Schritt 2 wiederholen. `SCRIPTX_SIGN` wählt ein bestimmtes Zertifikat (`-` = ad hoc).
 
-Zum **Weitergeben** an andere Macs dient `tools/build-mac.sh --release`: Es erzeugt `build/ScriptX-<Version>.zip`, von Apple
-notarisiert. Das braucht das kostenpflichtige Entwicklerprogramm, ein Zertifikat „Developer ID Application“ und einmalig
-`xcrun notarytool store-credentials scriptx`. Für den eigenen Mac ist das nicht nötig.
+### Veröffentlichen
 
-Ohne Entwicklerprogramm geht `SCRIPTX_SIGN=- tools/build-mac.sh --release`: dieselbe Datei, aber nicht notarisiert. Wer sie lädt,
-muss ScriptX beim ersten Start in den Systemeinstellungen freigeben (siehe [README](../README.md#installieren)). Nicht das Zertifikat „Apple Development“ zum Weitergeben
-nehmen: Darin steht der eigene Name. Die Datei läuft auf Apple-Chips und Intel.
+ScriptX wird **ohne** Developer ID veröffentlicht:
+
+```sh
+SCRIPTX_SIGN=- tools/build-mac.sh --release
+```
+
+Das erzeugt `build/ScriptX-<Version>.zip` (Apple-Chips und Intel), ad hoc signiert und nicht notarisiert. Wer sie lädt, gibt ScriptX einmal in
+den Systemeinstellungen frei (siehe [README](../README.de.md#installieren)). Die ZIP-Datei an ein GitHub-Release hängen; „Nach Updates suchen …“
+nimmt die erste `.zip` des neuesten Releases. Nicht das Zertifikat „Apple Development“ zum Weitergeben nehmen: Darin steht der eigene Name.
+
+Mit dem kostenpflichtigen Entwicklerprogramm notarisiert `tools/build-mac.sh --release` (ohne `SCRIPTX_SIGN=-`) stattdessen; das braucht ein
+Zertifikat „Developer ID Application“ und einmalig `xcrun notarytool store-credentials scriptx`.
 
 ## Kommandozeile
 
@@ -106,7 +115,7 @@ welche Fassung gilt. Im Menü „Script“ lässt sich das Script in VS Code (fa
 Scripts fragen eine KI über `new AI()` (nur in ScriptX; in Scriptable prüfen mit `typeof ScriptX`). Anbieter: Claude Code (Claude-Abo), Codex
 (ChatGPT-Konto), Ollama (lokal) und Apple Intelligence (ab macOS 26, auch mit Werkzeugen des Scripts). Keine API-Schlüssel.
 Einstellungen › KI zeigt Zustand, fehlende Schritte und eine Probeanfrage. `scriptx mcp` ist ein MCP-Server, über den KI-Apps (z. B. die
-Claude-App) Werkzeuge laufender Scripts (`AITools`) aufrufen; Einstellungen › KI trägt ihn ein. Einzelheiten: [ki-plan.md](ki-plan.md).
+Claude-App) Werkzeuge laufender Scripts (`AITools`) aufrufen; Einstellungen › KI trägt ihn ein. Wie Scripts das nutzen: [scripting.de.md](scripting.de.md), Entwurf: [ki-plan.md](ki-plan.md).
 
 ## Tests
 

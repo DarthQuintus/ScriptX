@@ -1,5 +1,7 @@
 # Datenschutz
 
+[English](privacy.md) · **Deutsch**
+
 ScriptX sammelt keine Daten und hat keinen eigenen Server. Es gibt keine Nutzungsstatistik, keine Werbung und kein Konto.
 
 ## Was ScriptX selbst über das Netz lädt
@@ -22,9 +24,9 @@ und beim ersten Start eines Scripts, das aus dem Internet geladen wurde. Zurück
 
 Nutzt ein Script die Klasse `AI`, startet ScriptX das Programm des in Einstellungen › KI gewählten Anbieters mit deiner eigenen
 Anmeldung: `claude` (Claude Code, Anfragen gehen an Anthropic) oder `chatgpt` (Codex, Anfragen gehen an OpenAI). Beim Anbieter
-`ollama` fragt ScriptX nur den Ollama-Dienst auf deinem Mac (`http://127.0.0.1:11434`); Anfragen, Bilder und der Gesprächsverlauf
-(nur im Arbeitsspeicher) bleiben auf dem Rechner. Die Anfrage des Scripts
-und gegebenenfalls Bilder gehen dann an diesen Hersteller, nach dessen Bedingungen und Datenschutzregeln. ScriptX sieht keine Zugangsdaten
+`ollama` fragt ScriptX nur den Ollama-Dienst auf deinem Mac (`http://127.0.0.1:11434`), bei `apple` das Modell im System; Anfragen, Bilder und der Gesprächsverlauf
+(nur im Arbeitsspeicher) bleiben dann auf dem Rechner. Sonst gehen die Anfrage des Scripts
+und gegebenenfalls Bilder an diesen Hersteller, nach dessen Bedingungen und Datenschutzregeln. ScriptX sieht keine Zugangsdaten
 und nutzt nie API-Schlüssel. Ohne installiertes und angemeldetes Programm passiert nichts. Bilder für Codex legt ScriptX kurz als Datei in
 `~/Library/Application Support/ScriptX/AI-Codex` ab und löscht sie nach der Antwort. Bevor ein Script zum ersten Mal die KI nutzt,
 fragt ScriptX nach, denn die Anfragen zählen zu deinem Abo-Kontingent. Erlaubte Scripts stehen unter Einstellungen › KI.
@@ -41,6 +43,7 @@ deren Hersteller – nur das, was das Script als Werkzeug anbietet. „In Claude
 
 - Deine Scripts: im gewählten Ordner, meist dem Scriptable-Ordner in iCloud Drive.
 - Einstellungen, Kachelfarben, Abschnitte und Reihenfolge der Übersicht, Widget-Stände: `~/Library/Preferences` und `~/Library/Application Support/ScriptX`.
+- Versionsverlauf: `~/Library/Application Support/ScriptX/Versions` (nur auf diesem Mac).
 - Werte aus `Keychain.set`: im Schlüsselbund des Macs (lokal, nicht in iCloud).
 - Übertragung vom iPad: Das Helfer-Script legt die Schlüssel verschlüsselt (Passwort, PBKDF2 und HMAC-SHA256) als `ScriptX-Schluessel.sxkeys`
   in den Scriptable-Ordner in iCloud Drive. ScriptX löscht die Datei nach dem Einlesen.

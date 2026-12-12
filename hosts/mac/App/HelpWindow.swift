@@ -33,6 +33,16 @@ enum HelpWindow {
     }
 }
 
+/// Seiten auf GitHub, in der Sprache der App (Deutsch oder sonst Englisch).
+enum DocLinks {
+    private static var german: Bool { Bundle.main.preferredLocalizations.first?.hasPrefix("de") == true }
+    private static func page(_ english: String, _ german: String) -> URL {
+        URL(string: "https://github.com/DarthQuintus/ScriptX/blob/main/" + (Self.german ? german : english))!
+    }
+    static var scripting: URL { page("docs/scripting.md", "docs/scripting.de.md") }
+    static var privacy: URL { page("docs/privacy.md", "docs/datenschutz.md") }
+}
+
 struct MacDifferencesView: View {
     var close: () -> Void
 
@@ -67,13 +77,19 @@ struct MacDifferencesView: View {
                     }
 
                     group("Nur in ScriptX", symbol: "sparkles", color: .purple) {
-                        item("KI im Script", "Mit der Klasse AI fragt ein Script eine KI: Claude oder ChatGPT über dein eigenes Abo oder Ollama lokal auf dem Mac. Vor der ersten Nutzung fragt ScriptX nach.")
-                        item("Tastenkürzel und Menüleiste", "Starte Scripts mit eigenen Tastenkürzeln oder aus dem Menüleisten-Symbol.")
+                        item("KI im Script", "Mit der Klasse AI fragt ein Script eine KI: Claude oder ChatGPT über dein eigenes Abo, lokal Ollama oder Apple Intelligence. Einrichten unter Einstellungen › KI; vor der ersten Nutzung fragt ScriptX nach.")
+                        item("Werkzeuge für KI-Apps", "Mit AITools bietet ein laufendes Script Funktionen an, die z. B. die Claude-App aufrufen kann (Einstellungen › KI › Werkzeuge für KI-Apps).")
+                        item("Menüleiste und Zeitpläne", "Rechtsklick auf eine Kachel › Automatisch ausführen: als eigener Eintrag in der Menüleiste (ScriptX.setMenuBar) oder nach Zeitplan (config.runsOnSchedule).")
+                        item("Knöpfe in Widgets", "addButton, addToggle und addProgress machen Schreibtisch-Widgets bedienbar. Ein Klick startet das Script mit args.widgetAction.")
+                        item("Tastenkürzel und Kurzbefehle", "Starte Scripts mit eigenen Tastenkürzeln, aus dem Menüleisten-Symbol oder der Kurzbefehle-App.")
                         item("Editor und Galerie", "Der Editor kennt die Scriptable-Befehle. Die Galerie zeigt Widgets und Scripts aus dem Netz.")
                         item("Erkennen", "typeof ScriptX !== 'undefined' verrät einem Script, dass es in ScriptX läuft.")
                     }
 
-                    Link("Scriptable-Dokumentation öffnen", destination: URL(string: "https://docs.scriptable.app")!)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Link("Anleitung: Scripts für ScriptX schreiben", destination: DocLinks.scripting)
+                        Link("Scriptable-Dokumentation öffnen", destination: URL(string: "https://docs.scriptable.app")!)
+                    }
                 }
                 .padding(28)
                 .frame(maxWidth: .infinity, alignment: .leading)

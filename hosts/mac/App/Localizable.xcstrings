@@ -438,6 +438,16 @@
         }
       }
     },
+    "Anleitung: Scripts für ScriptX schreiben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide: Writing Scripts for ScriptX"
+          }
+        }
+      }
+    },
     "Anmeldeobjekte öffnen": {
       "localizations": {
         "en": {
@@ -2142,6 +2152,16 @@
         }
       }
     },
+    "Knöpfe in Widgets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buttons in widgets"
+          }
+        }
+      }
+    },
     "Konnte die Einstellungen der Claude-App nicht ändern: %@": {
       "localizations": {
         "en": {
@@ -2416,6 +2436,26 @@
         }
       }
     },
+    "Menüleiste und Zeitpläne": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar and schedules"
+          }
+        }
+      }
+    },
+    "Mit AITools bietet ein laufendes Script Funktionen an, die z. B. die Claude-App aufrufen kann (Einstellungen › KI › Werkzeuge für KI-Apps).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With AITools, a running script offers functions that, for example, the Claude app can call (Settings › AI › Tools for AI apps)."
+          }
+        }
+      }
+    },
     "Mit dem Abo anmelden": {
       "localizations": {
         "en": {
@@ -2426,12 +2466,12 @@
         }
       }
     },
-    "Mit der Klasse AI fragt ein Script eine KI: Claude oder ChatGPT über dein eigenes Abo oder Ollama lokal auf dem Mac. Vor der ersten Nutzung fragt ScriptX nach.": {
+    "Mit der Klasse AI fragt ein Script eine KI: Claude oder ChatGPT über dein eigenes Abo, lokal Ollama oder Apple Intelligence. Einrichten unter Einstellungen › KI; vor der ersten Nutzung fragt ScriptX nach.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With the AI class a script asks an AI: Claude or ChatGPT through your own subscription, or Ollama locally on your Mac. ScriptX asks before the first use."
+            "value": "With the AI class, a script asks an AI: Claude or ChatGPT through your own subscription, or locally Ollama or Apple Intelligence. Set it up under Settings › AI; ScriptX asks before the first use."
           }
         }
       }
@@ -3000,6 +3040,16 @@
         }
       }
     },
+    "Rechtsklick auf eine Kachel › Automatisch ausführen: als eigener Eintrag in der Menüleiste (ScriptX.setMenuBar) oder nach Zeitplan (config.runsOnSchedule).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right-click a tile › Run Automatically: as its own item in the menu bar (ScriptX.setMenuBar) or on a schedule (config.runsOnSchedule)."
+          }
+        }
+      }
+    },
     "Reisen": {
       "extractionState": "manual",
       "localizations": {
@@ -3381,6 +3431,16 @@
         }
       }
     },
+    "Scripts für ScriptX schreiben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing Scripts for ScriptX"
+          }
+        }
+      }
+    },
     "Scripts können deine Dateien lesen und ändern, Daten ins Netz senden und – nach deiner Freigabe – Kalender, Kontakte und Standort nutzen. Führe nur Scripts aus, denen du vertraust.": {
       "localizations": {
         "en": {
@@ -3584,12 +3644,12 @@
         }
       }
     },
-    "Starte Scripts mit eigenen Tastenkürzeln oder aus dem Menüleisten-Symbol.": {
+    "Starte Scripts mit eigenen Tastenkürzeln, aus dem Menüleisten-Symbol oder der Kurzbefehle-App.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run scripts with your own keyboard shortcuts or from the menu bar icon."
+            "value": "Run scripts with your own keyboard shortcuts, from the menu bar icon or from the Shortcuts app."
           }
         }
       }
@@ -3764,12 +3824,12 @@
         }
       }
     },
-    "Tastenkürzel und Menüleiste": {
+    "Tastenkürzel und Kurzbefehle": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keyboard shortcuts and menu bar"
+            "value": "Keyboard shortcuts and Shortcuts"
           }
         }
       }
@@ -4138,6 +4198,16 @@
         }
       }
     },
+    "Werkzeuge für KI-Apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools for AI apps"
+          }
+        }
+      }
+    },
     "Werkzeuge für KI-Apps (MCP)": {
       "localizations": {
         "en": {
@@ -4415,6 +4485,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset"
+          }
+        }
+      }
+    },
+    "addButton, addToggle und addProgress machen Schreibtisch-Widgets bedienbar. Ein Klick startet das Script mit args.widgetAction.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "addButton, addToggle and addProgress make desktop widgets interactive. A click runs the script with args.widgetAction."
           }
         }
       }

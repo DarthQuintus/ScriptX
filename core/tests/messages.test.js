@@ -26,7 +26,7 @@ test('Meldungen: jeder msg()-Text hat eine englische Fassung mit denselben Platz
 test('Meldungen: Sprache aus den bevorzugten Sprachen', () => {
   setMessageLanguage(['fr-FR', 'en-US', 'de-DE']); eq(getMessageLanguage(), 'en');
   setMessageLanguage(['de-CH']); eq(getMessageLanguage(), 'de');
-  setMessageLanguage(['ja-JP']); eq(getMessageLanguage(), 'de');
+  setMessageLanguage(['ja-JP']); eq(getMessageLanguage(), 'en');
   setMessageLanguage(['en']);
   eq(msg('Datei nicht gefunden: {0}', '/a.txt'), 'File not found: /a.txt');
   eq(msg('Text ohne Übersetzung'), 'Text ohne Übersetzung');

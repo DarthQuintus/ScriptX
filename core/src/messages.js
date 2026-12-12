@@ -9,7 +9,7 @@ let messageLanguage = 'de';
 export function setMessageLanguage(languages) {
   const list = Array.isArray(languages) ? languages : [languages];
   const hit = list.map((l) => String(l || '').toLowerCase().split(/[-_]/)[0]).find((l) => l === 'de' || l === 'en');
-  messageLanguage = hit || 'de';
+  messageLanguage = hit || 'en'; // andere Sprachen: Englisch
 }
 
 export function getMessageLanguage() {

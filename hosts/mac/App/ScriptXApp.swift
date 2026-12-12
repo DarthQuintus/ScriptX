@@ -30,10 +30,11 @@ struct ScriptXApp: App {
         .commands {
             CommandGroup(replacing: .help) {
                 Button("Was ist auf dem Mac anders?") { HelpWindow.show() }
+                Link("Scripts für ScriptX schreiben", destination: DocLinks.scripting)
                 Link("Scriptable-Dokumentation", destination: URL(string: "https://docs.scriptable.app")!)
                 Divider()
                 Link("ScriptX auf GitHub", destination: URL(string: "https://github.com/DarthQuintus/ScriptX")!)
-                Link("Datenschutz", destination: URL(string: "https://github.com/DarthQuintus/ScriptX/blob/main/docs/datenschutz.md")!)
+                Link("Datenschutz", destination: DocLinks.privacy)
             }
             CommandGroup(after: .appInfo) {
                 Button("Nach Updates suchen …") { Updates.shared.checkAndShow() }
