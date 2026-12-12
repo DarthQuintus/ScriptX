@@ -40,7 +40,7 @@ deren Hersteller – nur das, was das Script als Werkzeug anbietet. „In Claude
 ## Wo ScriptX Daten ablegt
 
 - Deine Scripts: im gewählten Ordner, meist dem Scriptable-Ordner in iCloud Drive.
-- Einstellungen, Kachelfarben, Widget-Stände: `~/Library/Preferences` und `~/Library/Application Support/ScriptX`.
+- Einstellungen, Kachelfarben, Abschnitte und Reihenfolge der Übersicht, Widget-Stände: `~/Library/Preferences` und `~/Library/Application Support/ScriptX`.
 - Werte aus `Keychain.set`: im Schlüsselbund des Macs (lokal, nicht in iCloud).
 - Übertragung vom iPad: Das Helfer-Script legt die Schlüssel verschlüsselt (Passwort, PBKDF2 und HMAC-SHA256) als `ScriptX-Schluessel.sxkeys`
   in den Scriptable-Ordner in iCloud Drive. ScriptX löscht die Datei nach dem Einlesen.

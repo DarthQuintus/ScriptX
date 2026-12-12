@@ -10,7 +10,7 @@ Scriptable-Ordner in iCloud Drive.
 - Widget-Baum (Kern → Renderer): [docs/widget-tree.md](docs/widget-tree.md).
 - Stand: Phase 0–7 und 9 fertig. Phase 8 (Linux-Hülle) ist zurückgestellt: noch kein Linux-Rechner vorhanden.
 - Abrundung für breite Nutzung (Lizenz, Englisch, Sicherheit, Updates, Hilfe, Schlüsselbund …): [docs/abrundung.md](docs/abrundung.md) –
-  „Abschnitt N“ meint diese Tabelle; Abschnitte 1–8 und 2b fertig (offen nur „später“: Homebrew-Cask, Barrierefreiheit).
+  „Abschnitt N“ meint diese Tabelle; Abschnitte 1–9 und 2b fertig (offen nur „später“: Homebrew-Cask, Barrierefreiheit, Menüleisten-Kacheln nach der Anordnung).
 
 ## Aufbau (Bauweise B)
 
@@ -34,7 +34,9 @@ Scriptable-Ordner in iCloud Drive.
   wenn die Begründung in der Info.plist steht, sonst beendet macOS den Prozess. Nichts beim Anlegen der Engine öffnen (schon `CNContactStore()` verbindet).
 - Scripts-Ordner: `ScriptXSettings.scriptsFolder` (sonst Scriptable-Ordner), Wechsel über `AppModel.setFolder`; fehlt er, zeigt die App `WelcomeView`.
 - Übersicht: `AppModel.page` (Kacheln `ScriptGrid`, `GalleryView`, Editor `ScriptDetail`); `selectedScript` gibt es nur im Editor. Kachelfarbe in `IconStore`:
-  gewählt (UserDefaults `tileColors`) → aus dem eigenen Symbol (`TileColor`) → aus dem Scriptable-Kopf. `Gallery`/`GallerySource` (ScriptXKit) lesen
+  gewählt (UserDefaults `tileColors`) → aus dem eigenen Symbol (`TileColor`) → aus dem Scriptable-Kopf.
+  Eigene Anordnung (Abschnitte, Reihenfolge, Kacheln ziehen): `ScriptLayout` (ScriptXKit, nur Namen, je Ordner in UserDefaults `scriptLayouts`)
+  über `AppModel.changeLayout`; Scriptable kennt das nicht. `Gallery`/`GallerySource` (ScriptXKit) lesen
   awesome-scriptable (README) und scriptables.de (HTML, alle Seiten); geladen wird erst beim Öffnen der Galerie, höchstens einmal am Tag.
 - Schutz vor fremden Scripts: `ScriptTrust` (App) fragt vor dem Start von außen (`runScript(named:origin:)`, Vorgabe `.external`) und bei
   aus dem Internet geladenen Dateien (`com.apple.quarantine`); KI-Rückfrage über `AIPermission.ask` (ScriptXKit, in der CLI nil = ohne Rückfrage).

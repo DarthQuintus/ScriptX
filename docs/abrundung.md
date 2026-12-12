@@ -1,12 +1,12 @@
 # Plan: ScriptX für breite Nutzung abrunden
 
-Stand: 2026-12-12 · Abschnitte 1–8 und 2b fertig; offen nur noch „später“ (Homebrew-Cask, Barrierefreiheit). Jeder Abschnitt endet mit Tests, Bau und Rückmeldung an den Nutzer.
+Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später“ (Homebrew-Cask, Barrierefreiheit, Menüleisten-Kacheln nach der Anordnung). Jeder Abschnitt endet mit Tests, Bau und Rückmeldung an den Nutzer.
 
 ## Entscheidungen des Nutzers
 
 - **Lizenz:** Apache-2.0.
 - **Updates:** nur von Hand („Nach Updates suchen“ in den Einstellungen und im App-Menü), Abgleich mit GitHub Releases, Link zur neuesten ZIP. Kein Sparkle.
-- **Später:** Homebrew-Cask, Barrierefreiheit (VoiceOver, Tastatur, Dynamic Type).
+- **Später:** Homebrew-Cask, Barrierefreiheit (VoiceOver, Tastatur, Dynamic Type); Menüleisten-Ansicht „Kacheln“ folgt der Anordnung der App (Abschnitte, Reihenfolge).
 - **Schlüsselbund:** nachfragen, wenn ein Schlüssel fehlt, **und** einmalige verschlüsselte Übertragung vom iPad.
 - **KI:** Jeder Nutzer braucht sein eigenes, angemeldetes Claude Code; ScriptX gibt nie Zugangsdaten weiter. Vor der ersten KI-Nutzung je Script fragt ScriptX nach.
   Offen (Nutzer prüft selbst): Erlauben Anthropics Bedingungen diese Einbindung, wenn andere ScriptX nutzen? (auch in [ki-plan.md](ki-plan.md))
@@ -24,7 +24,9 @@ Stand: 2026-12-12 · Abschnitte 1–8 und 2b fertig; offen nur noch „später�
 | 7 ✅ | Fehlersuche: Konsole mit Filterleiste (nur Warnungen/Fehler, Netzanfragen, Uhrzeit), Laufzeit je Lauf („■ Fertig nach …“), Netzanfragen (`LogLevel.network`, `HostDispatcher.describeRequest`), Fehlerzeile als Link (`log.write` mit `line`, `LogEntry.line`); Versionsverlauf `ScriptHistory` (ScriptXKit, `~/Library/Application Support/ScriptX/Versions`, 100 je Script) – `HistorySheet`; Fehlerbericht `DebugReport` (entschärft Benutzerordner und Abfrageteile) – `ReportSheet`; dazu **Scripts löschen** (Papierkorb, vorher Fassung im Verlauf, `ScriptTrust.forget`) und gelöschte aus dem Verlauf wiederherstellen | fertig, auf dem Bildschirm geprüft (Menü „Gelöschte Scripts“ nur im Test) |
 | 8 ✅ | Mac-Mehrwert: **Menüleiste** (`ScriptX.setMenuBar`, sonst aus dem Widget; `core/src/menubar.js`, `MenuBarContent`, App `MenuBarScripts`), **Zeitpläne und Auslöser** (alle n Minuten, täglich mit Wochentagen, Start von ScriptX, Aufwachen; `ScriptSchedule`, App `ScriptScheduler`; `config.runsOnSchedule`, `args.trigger`) – beides im Fenster „Automatisch ausführen …“ (`AutomationSheet`); **TypeScript-Typen** aus der API-Liste (`editor/src/dts.js` → `types/scriptable.d.ts` + `jsconfig.json`, `tools/build-types.sh`; Einstellungen › Ordner legt sie in den Scripts-Ordner); **Teilen/Import** (`ScriptPackage`: die .js-Datei mit Zeile `// scriptx-share: {…}` für Kachelfarbe und eigenes Symbol, Import auch von `.scriptable`-JSON; App `ScriptSharing`: Teilen-Menü, Exportieren, Ablage › Script importieren, Dateien aufs Dock-Symbol) | fertig, Tests grün; auf dem Bildschirm noch nicht geprüft |
 | 2b ✅ | Fehlermeldungen für Script-Autoren übersetzt: Kern über `msg()` (`core/src/messages.js`, Sprache aus `host.info().languages`, `messages.test.js` prüft Vollständigkeit), `WireError` nimmt `String.LocalizationValue` (String Catalog von ScriptXKit; fertige Texte mit `raw:`). Abbrechen erkennt der Host am Feld `cancelled`, nicht mehr am Text. `tools/test.sh` schlägt fehl, wenn Englisch fehlt | fertig |
+| 9 ✅ | Übersicht anordnen: Kacheln ziehen wie auf dem Home-Bildschirm, eigene benannte Abschnitte (anlegen, umbenennen, auf-/zuklappen, verschieben, sortieren, auflösen), Kontextmenü „Verschieben nach“, Werkzeugleiste „Anordnen“. `ScriptLayout` (ScriptXKit, nur Namen, je Ordner in UserDefaults `scriptLayouts`), `AppModel.changeLayout`, `ScriptGrid` | fertig, vom Nutzer bestätigt (2026-12-12) |
 | – | Homebrew-Cask, Barrierefreiheit | später (Nutzerwunsch) |
+| – | Menüleiste im Stil „Kacheln“ (`MenuBarTiles` in `SettingsView.swift`) zeigt die Scripts in der Anordnung der App: Reihenfolge und Abschnitte aus `AppModel.layout` | später (Nutzerwunsch 2026-12-12) |
 
 ## Übersetzungen (Abschnitt 2)
 
@@ -59,6 +61,7 @@ Stand: 2026-12-12 · Abschnitte 1–8 und 2b fertig; offen nur noch „später�
 - Abschnitt 8: `Menüleiste.js` (in `examples/`, sonst über Ablage › „Script importieren …“) über Rechtsklick › „Automatisch ausführen …“ in die Menüleiste;
   Zeitplan mit „Nächster Lauf“; Typen in VS Code (Einstellungen › Ordner); Teilen-Menü und Export, die Datei auf dem iPad in Scriptable öffnen.
 - 2b: App mit `-AppleLanguages "(en)"` starten – Fehlermeldungen im Script englisch.
+- Vor der Veröffentlichung: Notarisierung (`build-mac.sh --release`) einmal mit echtem Developer-ID-Zertifikat; Bild `docs/bilder/app.png` zeigt noch die Oberfläche vor der Kachel-Übersicht.
 - Abschnitt 7: Menü „Gelöschte Scripts“ (Werkzeugleiste in „Alle Scripts“) → Wiederherstellen.
 - Rückfragen aus Abschnitt 3 (geladenes Script anklicken, `KI-Test` starten) und Abschnitt 6 (fehlender Schlüssel, Übertragung vom iPad).
 - Update-Prüfung, sobald das Repository öffentlich ist und ein Release eine `ScriptX-<Version>.zip` als Anhang hat.
@@ -107,8 +110,6 @@ Beispiel: `examples/Menüleiste.js` (Zähler mit Aktionen; ohne Menüleiste als 
 
 ### Git
 
-Abschnitte 1–7 sind committet (e34120a, 707240d), **2b und 8 noch nicht** (57 geänderte und 18 neue Dateien im Arbeitsbaum, alle aus dieser Arbeit).
-Committen und pushen nur auf Wunsch. `tools/build-mac.sh` beendet ein laufendes ScriptX ohne Nachfrage – vorher fragen.
+Alles ist committet und auf GitHub (privat). Committen und pushen nur auf Wunsch. `tools/build-mac.sh` beendet ein laufendes ScriptX ohne Nachfrage – vorher fragen.
 
-**Startsatz für die neue Sitzung:** „Lies docs/abrundung.md (Fortschritt) – 2b und 8 sind fertig, aber noch nicht committet.“
 Danach offen: Rückmeldung des Nutzers zu „Noch vom Nutzer auszuprobieren“, dann „später“ (Homebrew-Cask, Barrierefreiheit) oder KI weiter (docs/ki-plan.md, K3).

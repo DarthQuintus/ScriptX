@@ -48,6 +48,7 @@ build/scriptx run KI-Test --root examples             # KI über das Claude-Abo 
 build/scriptx run Widget-Beispiel --root examples --widget medium --preview   # Widget im Fenster
 build/scriptx run Kcal-Widget --widget large --no-ui --png /tmp/kcal.png      # Widget als Bild
 build/scriptx widget Countdown --widget small --param "24.12.;Weihnachten"    # Stand für den Schreibtisch ablegen
+build/scriptx mcp                                    # MCP-Server (stdio) für KI-Apps
 ```
 
 Ctrl-C bricht ein laufendes Script ab (Timer und offene Anfragen), ein zweites Ctrl-C beendet sofort.
@@ -77,8 +78,13 @@ erneuert die Widgets auf dem Schreibtisch.
 
 ## Editor
 
-⌘E blendet den Editor ein und aus. Er schlägt Scriptable-Befehle vor (beim Tippen, sonst ⌥Esc), sucht mit ⌘F und markiert nach einem
-Fehler die Zeile. ⌘S sichert; ⌘R sichert und startet. Ein Punkt in der Liste zeigt ungesicherte Änderungen.
+Die Übersicht „Alle Scripts“ (⌘1) zeigt Kacheln: Klick startet, der Stift öffnet den Editor. Kacheln lassen sich ziehen und in Abschnitte
+ordnen (Rechtsklick › „Verschieben nach“, Werkzeugleiste „Anordnen“); die Anordnung liegt je Ordner in den Einstellungen (`ScriptLayout`).
+⌘2 öffnet die Galerie, ⌘3 „Zuletzt gelöscht“.
+
+Im Editor blendet ⌘E die Code-Ansicht ein und aus. Er schlägt Scriptable-Befehle vor (beim Tippen, sonst ⌥Esc), sucht mit ⌘F und markiert nach einem
+Fehler die Zeile. ⌘S sichert; ⌘R sichert und startet, ⌘. stoppt. Ein Punkt auf der Kachel zeigt ungesicherte Änderungen.
+Script › Versionsverlauf (⇧⌘Y) zeigt frühere Fassungen, „Fehlerbericht kopieren …“ stellt Angaben für eine Fehlermeldung zusammen.
 Ändert sich ein Script außerhalb (iPad, anderer Editor), lädt ScriptX es neu; gibt es hier ungesicherte Änderungen, fragt es nach,
 welche Fassung gilt. Im Menü „Script“ lässt sich das Script in VS Code (falls installiert) oder im Standardprogramm öffnen.
 
@@ -88,9 +94,19 @@ welche Fassung gilt. Im Menü „Script“ lässt sich das Script in VS Code (fa
   gelesen), „Dateien“ in `args.fileURLs`; das Ergebnis ist `Script.setShortcutOutput(…)`. Ohne „In der App ausführen“ ist
   `config.runsInApp` wie in Scriptable `false`.
 - **Adressen**: `scriptx:///run/<Name>?a=b` startet ein Script (`args.queryParameters`), `scriptx:///open/<Name>` zeigt es.
-- **Menüleiste**: Scripts starten und stoppen. ScriptX läuft ohne Fenster weiter; ⌘0 bzw. „ScriptX öffnen“ holt es zurück.
+- **Menüleiste**: Scripts starten und stoppen (als Liste oder Kacheln). ScriptX läuft ohne Fenster weiter; ⌘0 bzw. „ScriptX öffnen“ holt es zurück.
+- **Automatisch ausführen** (Rechtsklick auf eine Kachel): ein Script als eigenes Menüleisten-Symbol (`ScriptX.setMenuBar`, sonst aus dem Widget)
+  oder nach Zeitplan (`config.runsOnSchedule`, `args.trigger`). Läuft nur, solange ScriptX läuft, und nur für vertraute Scripts.
+- **Teilen/Import**: Rechtsklick › Teilen bzw. Exportieren, Ablage › „Script importieren …“ (⇧⌘I) oder Datei aufs Dock-Symbol ziehen.
 - **Einstellungen** (⌘,): Start bei Anmeldung (ohne Fenster), Menüleisten-Symbol, systemweite Tastenkürzel je Script.
 - **Mitteilungen**: macOS fragt beim ersten Mal um Erlaubnis. Antippen öffnet `openURL`, sonst startet das Script.
+
+## KI
+
+Scripts fragen eine KI über `new AI()` (nur in ScriptX; in Scriptable prüfen mit `typeof ScriptX`). Anbieter: Claude Code (Claude-Abo), Codex
+(ChatGPT-Konto), Ollama (lokal) und Apple Intelligence (ab macOS 26, auch mit Werkzeugen des Scripts). Keine API-Schlüssel.
+Einstellungen › KI zeigt Zustand, fehlende Schritte und eine Probeanfrage. `scriptx mcp` ist ein MCP-Server, über den KI-Apps (z. B. die
+Claude-App) Werkzeuge laufender Scripts (`AITools`) aufrufen; Einstellungen › KI trägt ihn ein. Einzelheiten: [ki-plan.md](ki-plan.md).
 
 ## Tests
 

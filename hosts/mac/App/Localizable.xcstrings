@@ -248,6 +248,56 @@
         }
       }
     },
+    "Abschnitt auflösen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Section"
+          }
+        }
+      }
+    },
+    "Abschnitt bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Section"
+          }
+        }
+      }
+    },
+    "Abschnitt umbenennen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename Section"
+          }
+        }
+      }
+    },
+    "Abschnitt „%@“ bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit section “%@”"
+          }
+        }
+      }
+    },
+    "Abschnitte und Reihenfolge – Kacheln lassen sich auch ziehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sections and order – you can also drag tiles"
+          }
+        }
+      }
+    },
     "Adressen wie scriptable:///run/… lenkt ScriptX auf sich um. Für neue Links gibt URLScheme.forRunningScript() eine scriptx://-Adresse.": {
       "localizations": {
         "en": {
@@ -398,6 +448,16 @@
         }
       }
     },
+    "Anordnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrange"
+          }
+        }
+      }
+    },
     "Antwort: %@": {
       "localizations": {
         "en": {
@@ -445,6 +505,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "On iPhone and iPad it’s stored in Scriptable’s keychain, which isn’t synced with the Mac. Enter the value here once – ScriptX saves it in this Mac’s keychain. All at once: Settings › Keychain › Transfer from iPad."
+          }
+        }
+      }
+    },
+    "Aufklappen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand"
           }
         }
       }
@@ -928,6 +998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shortcuts work everywhere while ScriptX is running."
+          }
+        }
+      }
+    },
+    "Die Scripts bleiben erhalten und stehen danach ohne Abschnitt oben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scripts are kept and move to the top, outside any section."
           }
         }
       }
@@ -1710,6 +1790,16 @@
         }
       }
     },
+    "Hierher ziehen, um es aus dem Abschnitt zu nehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag here to take it out of its section"
+          }
+        }
+      }
+    },
     "Hinzufügen …": {
       "localizations": {
         "en": {
@@ -2143,6 +2233,16 @@
         }
       }
     },
+    "Leer – Kacheln hierher ziehen oder über „Verschieben nach“ einordnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty – drag tiles here or use “Move to”"
+          }
+        }
+      }
+    },
     "Legt scriptable.d.ts und jsconfig.json in den Scripts-Ordner. Dann kennt VS Code die Scriptable-Klassen und schlägt Methoden vor. Ist das der Scriptable-Ordner, liegen sie auch auf dem iPad – Scripts sind dort nur die .js-Dateien.": {
       "localizations": {
         "en": {
@@ -2388,6 +2488,16 @@
         }
       }
     },
+    "Nach Name sortieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort by Name"
+          }
+        }
+      }
+    },
     "Nach Updates suchen": {
       "localizations": {
         "en": {
@@ -2414,6 +2524,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "After the Mac wakes up"
+          }
+        }
+      }
+    },
+    "Nach oben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Up"
+          }
+        }
+      }
+    },
+    "Nach unten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Down"
           }
         }
       }
@@ -2464,6 +2594,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reload"
+          }
+        }
+      }
+    },
+    "Neuer Abschnitt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Section"
+          }
+        }
+      }
+    },
+    "Neuer Abschnitt …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Section…"
           }
         }
       }
@@ -2714,6 +2864,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Signed in without subscription"
+          }
+        }
+      }
+    },
+    "Ohne Abschnitt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Section"
           }
         }
       }
@@ -3261,6 +3421,16 @@
         }
       }
     },
+    "Scripts ohne Abschnitt nach Name sortieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort Scripts Outside Sections by Name"
+          }
+        }
+      }
+    },
     "Scripts suchen": {
       "localizations": {
         "en": {
@@ -3706,6 +3876,26 @@
         }
       }
     },
+    "Umbenennen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename"
+          }
+        }
+      }
+    },
+    "Umbenennen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename…"
+          }
+        }
+      }
+    },
     "Unbekannter Fehler": {
       "localizations": {
         "en": {
@@ -3772,6 +3962,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "History, bug report, delete"
+          }
+        }
+      }
+    },
+    "Verschieben nach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move To"
           }
         }
       }
@@ -4179,6 +4379,16 @@
         }
       }
     },
+    "Zuklappen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse"
+          }
+        }
+      }
+    },
     "Zuletzt gelöscht": {
       "localizations": {
         "en": {
@@ -4371,6 +4581,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” is not a readable image."
+          }
+        }
+      }
+    },
+    "„%@“ kommt in den neuen Abschnitt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be moved into the new section."
           }
         }
       }

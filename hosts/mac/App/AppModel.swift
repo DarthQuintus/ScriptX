@@ -53,6 +53,8 @@ final class AppModel: ObservableObject {
     let menuBar = MenuBarScripts()
     let scheduler = ScriptScheduler()
     @Published var automationScript: ScriptInfo?
+    /// Eigene Anordnung der Übersicht (Abschnitte, Reihenfolge) für den aktuellen Scripts-Ordner.
+    @Published private(set) var layout = ScriptLayout()
 
     private var started = false
     /// Ein Script wurde von außen angefordert (Adresse, Kurzbefehl, Mitteilung) – beim Start dann kein Fenster zeigen.
@@ -71,6 +73,7 @@ final class AppModel: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
+        layout = ScriptLayoutStore.load(folder: roots.icloud)
         reload()
         widgets.start()
         menuBar.start()
@@ -99,6 +102,7 @@ final class AppModel: ObservableObject {
     /// Einstellung neu einlesen (auch nach „Erneut suchen“).
     func refreshFolder() {
         roots = .standard()
+        layout = ScriptLayoutStore.load(folder: roots.icloud)
         widgets.setRoots(roots)
         watchFolder()
         // Läuft gerade noch ein Laden aus dem alten Ordner, lädt reload() danach noch einmal.
@@ -342,6 +346,7 @@ final class AppModel: ObservableObject {
         ScriptTrust.shared.forget(script.name)
         menuBar.forget(script.name)
         scheduler.forget(script.name)
+        changeLayout { $0.forget(script.name) }
         logs[path] = nil
         lastResult[path] = nil
         if selection == path {
@@ -402,6 +407,17 @@ final class AppModel: ObservableObject {
         if seconds < 60 { return seconds.formatted(.number.precision(.fractionLength(1))) + " s" }
         let s = Int(seconds.rounded())
         return String(format: "%d:%02d min", s / 60, s % 60)
+    }
+
+    // MARK: Anordnung
+
+    /// Ändert die Anordnung der Übersicht und merkt sie sich für diesen Ordner.
+    func changeLayout(_ change: (inout ScriptLayout) -> Void) {
+        var copy = layout.including(scripts.map(\.name))
+        change(&copy)
+        guard copy != layout else { return }
+        layout = copy
+        ScriptLayoutStore.save(copy, folder: roots.icloud)
     }
 
     // MARK: Gelöschte Scripts

@@ -2,9 +2,16 @@ import ScriptXKit
 import SwiftUI
 
 /// „Alle Scripts“: Kacheln wie in Scriptable. Ein Klick startet das Script, der Stift oben rechts öffnet es.
+/// Reihenfolge und Abschnitte legt der Nutzer selbst fest: Kacheln ziehen wie auf dem Home-Bildschirm (`ScriptLayout`).
 struct ScriptGrid: View {
     @EnvironmentObject var model: AppModel
     @State private var search = ""
+    /// Script, dessen Kachel gerade gezogen wird.
+    @State private var dragging: String?
+    @State private var prompt: SectionPrompt?
+    @State private var promptTitle = ""
+
+    private var searching: Bool { !search.trimmingCharacters(in: .whitespaces).isEmpty }
 
     private var found: [ScriptInfo] {
         let s = search.trimmingCharacters(in: .whitespaces)
@@ -43,10 +50,28 @@ struct ScriptGrid: View {
                 Button { model.openScriptsFolder() } label: { Label("Ordner öffnen", systemImage: "folder") }
                     .help("Scripts-Ordner im Finder öffnen")
             }
+            ToolbarItem {
+                Menu {
+                    Button("Neuer Abschnitt …") { askForSection(SectionPrompt()) }
+                    Button("Scripts ohne Abschnitt nach Name sortieren") { model.changeLayout { $0.sortByName(nil) } }
+                } label: {
+                    Label("Anordnen", systemImage: "square.grid.2x2")
+                }
+                .help("Abschnitte und Reihenfolge – Kacheln lassen sich auch ziehen")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { model.newScript() } label: { Label("Neues Script", systemImage: "plus") }
                     .help("Neues Script (⌘N)")
             }
+        }
+        .alert(prompt?.section == nil ? String(localized: "Neuer Abschnitt") : String(localized: "Abschnitt umbenennen"),
+               isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }), presenting: prompt) { p in
+            TextField("Name", text: $promptTitle)
+            Button(p.section == nil ? String(localized: "Anlegen") : String(localized: "Umbenennen")) { finish(p) }
+                .keyboardShortcut(.defaultAction)
+            Button("Abbrechen", role: .cancel) {}
+        } message: { p in
+            if let script = p.script { Text("„\(script)“ kommt in den neuen Abschnitt.") }
         }
     }
 
@@ -55,11 +80,17 @@ struct ScriptGrid: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Alle Scripts").font(.largeTitle.bold())
                 SearchField(text: $search, prompt: String(localized: "Scripts suchen"))
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)], spacing: 14) {
-                    ForEach(found) { ScriptTile(script: $0) }
+                if searching {
+                    tiles(found.map(\.name), reorder: false)
+                } else {
+                    arrangedTiles
                 }
             }
             .padding(24)
+        }
+        // Ein abgebrochenes Ziehen meldet SwiftUI nicht: Sobald die Maus wieder ohne Taste darüberfährt, ist es vorbei.
+        .onContinuousHover { phase in
+            if case .active = phase, dragging != nil, NSEvent.pressedMouseButtons == 0 { dragging = nil }
         }
         .overlay {
             if model.scripts.isEmpty && !model.isLoading {
@@ -74,6 +105,204 @@ struct ScriptGrid: View {
                 ContentUnavailableView.search(text: search)
             }
         }
+    }
+
+    @ViewBuilder private var arrangedTiles: some View {
+        let layout = model.layout.arranged(model.scripts.map(\.name))
+        // Scripts ohne Abschnitt: oben, ohne Überschrift. Ist die Gruppe leer, zeigt sie sich nur beim Ziehen als Ablage.
+        if !layout.loose.isEmpty {
+            tiles(layout.loose, reorder: true)
+                .onDrop(of: [.text], delegate: SectionDropDelegate(section: nil, dragging: $dragging, model: model))
+        } else if dragging != nil && !layout.sections.isEmpty {
+            DropPlaceholder(text: String(localized: "Hierher ziehen, um es aus dem Abschnitt zu nehmen"))
+                .onDrop(of: [.text], delegate: SectionDropDelegate(section: nil, dragging: $dragging, model: model))
+        }
+        ForEach(layout.sections) { section in
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(section: section, isFirst: section.id == layout.sections.first?.id,
+                              isLast: section.id == layout.sections.last?.id) {
+                    promptTitle = section.title
+                    prompt = SectionPrompt(section: section.id)
+                }
+                if !section.collapsed {
+                    if section.scripts.isEmpty {
+                        DropPlaceholder(text: String(localized: "Leer – Kacheln hierher ziehen oder über „Verschieben nach“ einordnen"))
+                    } else {
+                        tiles(section.scripts, reorder: true)
+                    }
+                }
+            }
+            .padding(.top, 8)
+            .contentShape(Rectangle())
+            .onDrop(of: [.text], delegate: SectionDropDelegate(section: section.id, dragging: $dragging, model: model))
+        }
+    }
+
+    private func tiles(_ names: [String], reorder: Bool) -> some View {
+        let byName = Dictionary(model.scripts.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)], spacing: 14) {
+            ForEach(names, id: \.self) { name in
+                if let script = byName[name] {
+                    ScriptTile(script: script, arrangement: TileArrangement(
+                        reorder: reorder, dragging: $dragging,
+                        newSection: { askForSection(SectionPrompt(script: $0)) }))
+                }
+            }
+        }
+    }
+
+    private func askForSection(_ p: SectionPrompt) {
+        promptTitle = ""
+        prompt = p
+    }
+
+    private func finish(_ p: SectionPrompt) {
+        let title = promptTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let id = p.section {
+            if !title.isEmpty { model.changeLayout { $0.rename(id, to: title) } }
+        } else {
+            let name = title.isEmpty ? String(localized: "Neuer Abschnitt") : title
+            withAnimation { model.changeLayout { $0.addSection(title: name, with: p.script.map { [$0] } ?? []) } }
+        }
+        prompt = nil
+    }
+}
+
+/// Abschnitt anlegen (ohne `section`), optional gleich mit einem Script, oder umbenennen.
+private struct SectionPrompt: Identifiable {
+    let id = UUID()
+    var section: UUID?
+    var script: String?
+}
+
+/// Überschrift eines Abschnitts mit Auf-/Zuklappen und Menü.
+private struct SectionHeader: View {
+    @EnvironmentObject var model: AppModel
+    let section: ScriptLayout.Section
+    let isFirst: Bool
+    let isLast: Bool
+    let rename: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                withAnimation(.snappy) { model.changeLayout { $0.setCollapsed(section.id, !section.collapsed) } }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(section.collapsed ? 0 : 90))
+                    Text(section.title).font(.title2.bold())
+                    if section.collapsed {
+                        Text("\(section.scripts.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(section.collapsed ? String(localized: "Aufklappen") : String(localized: "Zuklappen"))
+            .accessibilityLabel(section.title)
+            .accessibilityValue(section.collapsed ? String(localized: "zugeklappt") : String(localized: "aufgeklappt"))
+            Spacer()
+            Menu { items } label: { Image(systemName: "ellipsis.circle") }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("Abschnitt bearbeiten")
+                .accessibilityLabel("Abschnitt „\(section.title)“ bearbeiten")
+        }
+        .contextMenu { items }
+    }
+
+    @ViewBuilder private var items: some View {
+        Button("Umbenennen …", action: rename)
+        Button("Nach oben") { withAnimation { model.changeLayout { $0.moveSection(section.id, by: -1) } } }.disabled(isFirst)
+        Button("Nach unten") { withAnimation { model.changeLayout { $0.moveSection(section.id, by: 1) } } }.disabled(isLast)
+        Button("Nach Name sortieren") { withAnimation { model.changeLayout { $0.sortByName(section.id) } } }
+        Divider()
+        Button("Abschnitt auflösen") { withAnimation { model.changeLayout { $0.removeSection(section.id) } } }
+            .help("Die Scripts bleiben erhalten und stehen danach ohne Abschnitt oben.")
+    }
+}
+
+/// Gestrichelte Ablage für einen leeren Abschnitt.
+private struct DropPlaceholder: View {
+    let text: String
+
+    var body: some View {
+        Text(text).font(.callout).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, minHeight: 70)
+            .background(RoundedRectangle(cornerRadius: TileFace.radius, style: .continuous)
+                .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])).foregroundStyle(.tertiary))
+    }
+}
+
+/// Kachel über einen Abschnitt gezogen (Lücke, Überschrift, leere Ablage): ans Ende dieses Abschnitts.
+private struct SectionDropDelegate: DropDelegate {
+    let section: UUID?
+    @Binding var dragging: String?
+    let model: AppModel
+
+    func validateDrop(info: DropInfo) -> Bool { dragging != nil }
+
+    func dropEntered(info: DropInfo) {
+        guard let name = dragging, model.layout.section(of: name) != section else { return }
+        withAnimation(.snappy) { model.changeLayout { $0.move(name, to: section) } }
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        dragging = nil
+        return true
+    }
+}
+
+/// Was eine Kachel zum Anordnen braucht.
+struct TileArrangement {
+    /// Ziehen ordnet um (nicht während der Suche).
+    var reorder: Bool
+    @Binding var dragging: String?
+    var newSection: (String) -> Void
+}
+
+/// Kachel gezogen: an die Stelle der Kachel darunter rücken. Bilddateien setzen wie bisher das Symbol.
+private struct TileDropDelegate: DropDelegate {
+    let name: String
+    let arrangement: TileArrangement?
+    @Binding var targeted: Bool
+    let model: AppModel
+
+    private var dragged: String? { arrangement?.reorder == true ? arrangement?.dragging : nil }
+
+    func validateDrop(info: DropInfo) -> Bool {
+        dragged != nil || (arrangement?.dragging == nil && info.hasItemsConforming(to: [.fileURL]))
+    }
+
+    func dropEntered(info: DropInfo) {
+        if let d = dragged {
+            if d != name { withAnimation(.snappy) { model.changeLayout { $0.move(d, onto: name) } } }
+        } else if arrangement?.dragging == nil, info.hasItemsConforming(to: [.fileURL]) {
+            targeted = true
+        }
+    }
+
+    func dropExited(info: DropInfo) { targeted = false }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: dragged != nil ? .move : .copy) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        targeted = false
+        if dragged != nil {
+            arrangement?.dragging = nil
+            return true
+        }
+        guard let provider = info.itemProviders(for: [.fileURL]).first else { return false }
+        let script = name
+        _ = provider.loadObject(ofClass: URL.self) { url, _ in
+            guard let url else { return }
+            DispatchQueue.main.async { _ = IconStore.shared.use(url, for: script) }
+        }
+        return true
     }
 }
 
@@ -110,6 +339,7 @@ struct SearchField: View {
 struct ScriptTile: View {
     @EnvironmentObject var model: AppModel
     let script: ScriptInfo
+    var arrangement: TileArrangement?
     @ObservedObject private var editor = ScriptEditor.shared
     @ObservedObject private var icons = IconStore.shared
     @State private var hovering = false
@@ -130,14 +360,15 @@ struct ScriptTile: View {
         .shadow(color: .black.opacity(hovering ? 0.25 : 0), radius: 8, y: 3)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
-        .dropDestination(for: URL.self) { urls, _ in
-            urls.first.map { icons.use($0, for: script.name) } ?? false
-        } isTargeted: { targeted = $0 }
+        .opacity(arrangement?.dragging == script.name ? 0.35 : 1)
+        .modifier(TileDrag(script: script, arrangement: arrangement))
+        .onDrop(of: [.text, .fileURL], delegate: TileDropDelegate(name: script.name, arrangement: arrangement, targeted: $targeted, model: model))
         .contextMenu {
             Button("Ausführen") { model.run(script) }
             Button("Bearbeiten") { model.openInEditor(script) }
             Button("Aussehen …") { model.lookScript = script }
             Button("Automatisch ausführen …") { model.automationScript = script }
+            if let arrangement { MoveToSectionMenu(script: script.name, newSection: arrangement.newSection) }
             Divider()
             ShareLink(item: SharedScript(script: script), preview: SharePreview(script.name)) { Text("Teilen") }
             Button("Exportieren …") { ScriptSharing.exportWithPanel(script) }
@@ -187,6 +418,47 @@ struct ScriptTile: View {
                     .accessibilityLabel(r.ok ? "Fertig" : "Fehler")
                     .transition(.opacity)
             }
+        }
+    }
+}
+
+/// Kachel ziehen, um sie umzuordnen (nicht während der Suche).
+private struct TileDrag: ViewModifier {
+    let script: ScriptInfo
+    let arrangement: TileArrangement?
+
+    func body(content: Content) -> some View {
+        if let arrangement, arrangement.reorder {
+            content.onDrag {
+                arrangement.dragging = script.name
+                return NSItemProvider(object: script.name as NSString)
+            } preview: {
+                TileFace(script: script).frame(width: 170)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Kontextmenü „Verschieben nach“: Abschnitt wählen oder neu anlegen.
+private struct MoveToSectionMenu: View {
+    @EnvironmentObject var model: AppModel
+    let script: String
+    let newSection: (String) -> Void
+
+    var body: some View {
+        let current = model.layout.section(of: script)
+        Menu("Verschieben nach") {
+            Button("Ohne Abschnitt") { withAnimation { model.changeLayout { $0.move(script, to: nil) } } }
+                .disabled(current == nil)
+            if !model.layout.sections.isEmpty { Divider() }
+            ForEach(model.layout.sections) { section in
+                Button(section.title) { withAnimation { model.changeLayout { $0.move(script, to: section.id) } } }
+                    .disabled(current == section.id)
+            }
+            Divider()
+            Button("Neuer Abschnitt …") { newSection(script) }
         }
     }
 }

@@ -11,7 +11,7 @@
 
 [**⬇︎ ScriptX für den Mac laden**](https://github.com/DarthQuintus/ScriptX/releases/latest)
 
-macOS 14 oder neuer · Apple-Chip und Intel
+macOS 14 oder neuer · Apple-Chip und Intel · Deutsch und Englisch
 
 </div>
 
@@ -30,9 +30,14 @@ Einmal schreiben, überall benutzen: Was du auf dem iPad änderst, läuft kurz d
 - 🧩 **Eigene Widgets auf dem Schreibtisch.** Wetter, Countdown, Kalorien: Was dein Script zeichnet, liegt als echtes Mac-Widget auf dem Schreibtisch.
 - ☁️ **Nichts doppelt pflegen.** ScriptX arbeitet direkt mit deinem Scriptable-Ordner in iCloud Drive. Kein Import, kein Kopieren.
 - ✏️ **Am großen Bildschirm schreiben.** Der eingebaute Editor kennt die Scriptable-Befehle und schlägt sie beim Tippen vor.
-- ⚡️ **Immer griffbereit.** Scripts starten per Klick auf die Kachel, Menüleiste, Tastenkürzel oder Kurzbefehle-App.
+- ⚡️ **Immer griffbereit.** Scripts starten per Klick auf die Kachel, aus der Menüleiste, per Tastenkürzel, Kurzbefehle-App oder `scriptx://`-Adresse.
+- 🗂️ **Ordnung nach deinem Geschmack.** Kacheln wie auf dem Home-Bildschirm verschieben und in eigene, benannte Abschnitte ordnen.
+- ⏱️ **Automatisch ausführen.** Ein Script als eigenes Symbol in die Menüleiste legen oder nach Zeitplan laufen lassen: alle paar Minuten, täglich, beim Start oder Aufwachen.
 - 🎨 **Galerie zum Stöbern.** Widgets und Scripts aus [awesome-scriptable](https://github.com/dersvenhesse/awesome-scriptable) und [scriptables.net](https://www.scriptables.net), mit Vorschaubildern und Suche.
-- 🤖 **KI im Script.** Mit einem Claude-Abo und Claude Code oder einem ChatGPT-Konto und Codex können deine Scripts eine KI fragen, ohne API-Schlüssel – oder ganz lokal über Ollama.
+- 🤖 **KI im Script.** Mit einem Claude-Abo und Claude Code oder einem ChatGPT-Konto und Codex können deine Scripts eine KI fragen, ohne API-Schlüssel –
+  oder ganz lokal über Ollama bzw. Apple Intelligence (ab macOS 26). Umgekehrt kann die Claude-App über MCP Werkzeuge eines laufenden Scripts nutzen.
+- 🛟 **Nichts geht verloren.** Versionsverlauf je Script, gelöschte Scripts lassen sich wiederherstellen, die Konsole zeigt Fehlerzeilen und Netzanfragen.
+- 📤 **Teilen.** Scripts samt Kachelfarbe und Symbol exportieren oder über das Teilen-Menü weitergeben; die Datei läuft auch in Scriptable.
 
 ![Drei Widgets: das Jahr in Punkten, die Mondphase und eine Wochenübersicht](docs/bilder/widgets.png)
 
@@ -67,7 +72,9 @@ Damit sich die Widgets aktualisieren, muss ScriptX laufen. Am bequemsten schalte
 - **Nur auf iPhone und iPad:** Fotos mit der Kamera aufnehmen. Ein Script, das das versucht, bekommt eine klare Fehlermeldung.
 - **Fremde Scripts:** Startet eine andere App oder Webseite ein Script, das du noch nie ausgeführt hast, oder will ein Script die KI nutzen, fragt ScriptX vorher nach.
 - **Passwörter und Schlüssel** aus dem Schlüsselbund werden nicht abgeglichen. Fehlt einem Script ein Schlüssel, fragt ScriptX einmal danach; alle auf einmal überträgt ein Helfer-Script vom iPad (Einstellungen › Schlüsselbund).
-- **Scriptable-Befehle nachschlagen:** [docs.scriptable.app](https://docs.scriptable.app)
+- **Abschnitte und Reihenfolge** der Übersicht gelten nur auf diesem Mac; Scriptable auf dem iPad bleibt, wie es ist.
+- **Was ist anders als auf dem iPad?** Hilfe › „Was ist auf dem Mac anders?“ in der App.
+- **Scriptable-Befehle nachschlagen:** [docs.scriptable.app](https://docs.scriptable.app). Für VS Code legt ScriptX auf Wunsch passende Typen in den Scripts-Ordner (Einstellungen › Ordner).
 
 ## Für Entwickler
 
@@ -77,6 +84,14 @@ Bauen, Kommandozeile, Tests und Aufbau: [docs/entwicklung.md](docs/entwicklung.m
 
 ScriptX steht unter der [Apache License 2.0](LICENSE). Der Editor nutzt CodeMirror und Lezer (MIT), siehe [Fremdbausteine](THIRD-PARTY-NOTICES.md).
 ScriptX sammelt keine Daten; was es trotzdem über das Netz lädt, steht unter [Datenschutz](docs/datenschutz.md).
+
+## In English
+
+ScriptX runs your [Scriptable](https://scriptable.app) scripts and widgets on the Mac. It reads the same Scriptable folder in iCloud Drive,
+so a script you edit on your iPad runs on your Mac a moment later. You get real desktop widgets, an editor with Scriptable autocompletion,
+a gallery, menu bar items, schedules, keyboard shortcuts, Shortcuts actions and optional AI through your own Claude or ChatGPT subscription
+or a local model. The app is available in English and German. [Download the latest version](https://github.com/DarthQuintus/ScriptX/releases/latest);
+on first launch, allow it under **System Settings › Privacy & Security › Open Anyway**.
 
 ---
 
