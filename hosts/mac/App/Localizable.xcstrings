@@ -608,16 +608,6 @@
         }
       }
     },
-    "Die Anfragen laufen über dein Claude-Abo und zählen zu deinem Kontingent. Was das Script mitschickt, geht an Anthropic.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Requests use your Claude subscription and count toward your usage limits. Whatever the script sends goes to Anthropic."
-          }
-        }
-      }
-    },
     "Die Kürzel gelten überall, solange ScriptX läuft.": {
       "localizations": {
         "en": {
@@ -634,16 +624,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The scripts behind desktop widgets run in ScriptX. To keep them up to date, turn on “Open at Login” in Settings. Buttons in widgets only work while ScriptX is running."
-          }
-        }
-      }
-    },
-    "Diese Scripts dürfen Claude über dein Abo fragen. Andere Scripts fragen vorher nach.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "These scripts may ask Claude using your subscription. Other scripts ask first."
           }
         }
       }
@@ -3441,6 +3421,276 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” was not started."
+          }
+        }
+      }
+    },
+    "%@ installieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install %@"
+          }
+        }
+      }
+    },
+    "%@ ist nicht angemeldet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not signed in."
+          }
+        }
+      }
+    },
+    "%@ ist nicht installiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not installed."
+          }
+        }
+      }
+    },
+    "%@ ist nicht mit einem Abo angemeldet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not signed in with a subscription."
+          }
+        }
+      }
+    },
+    "%@ lässt sich nicht starten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cannot be started."
+          }
+        }
+      }
+    },
+    "%lld. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "Anleitung von %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guide by %@"
+          }
+        }
+      }
+    },
+    "Antwort: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer: %@"
+          }
+        }
+      }
+    },
+    "Bereit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        }
+      }
+    },
+    "Bereit – Abo: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready – subscription: %@"
+          }
+        }
+      }
+    },
+    "Danach hierher zurückkehren; ScriptX prüft dann von selbst neu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then come back here; ScriptX checks again automatically."
+          }
+        }
+      }
+    },
+    "Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These scripts may ask the AI through your subscription. Other scripts ask first."
+          }
+        }
+      }
+    },
+    "Eine kurze Frage schicken, um alles zu prüfen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a short question to check everything."
+          }
+        }
+      }
+    },
+    "Erneut prüfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Again"
+          }
+        }
+      }
+    },
+    "Im Terminal ausführen. ScriptX sucht das Programm hier: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run in Terminal. ScriptX looks for the program here: %@"
+          }
+        }
+      }
+    },
+    "KI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI"
+          }
+        }
+      }
+    },
+    "Mit dem Abo anmelden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with your subscription"
+          }
+        }
+      }
+    },
+    "Probeanfrage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test Request"
+          }
+        }
+      }
+    },
+    "Prüfe %@ …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking %@ …"
+          }
+        }
+      }
+    },
+    "ScriptX startet %@ mit deiner eigenen Anmeldung und nutzt nur dein Abo (%@), nie API-Schlüssel. Was ein Script mitschickt, geht an %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX starts %1$@ with your own sign-in and only uses your subscription (%2$@), never API keys. Whatever a script sends goes to %3$@."
+          }
+        }
+      }
+    },
+    "Terminal öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Terminal"
+          }
+        }
+      }
+    },
+    "Warte auf die Antwort …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the answer …"
+          }
+        }
+      }
+    },
+    "Verwendeter Anbieter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider in use"
+          }
+        }
+      }
+    },
+    "Auswahl": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choice"
+          }
+        }
+      }
+    },
+    "Scripts mit new AI() nutzen diesen Anbieter; mit new AI(\"id\") wählt ein Script selbst. Ist der gewählte nicht bereit, weicht ScriptX nicht auf einen anderen aus – die Anfragen gingen sonst an einen anderen Hersteller.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts using new AI() use this provider; with new AI(\"id\") a script chooses for itself. If the chosen one is not ready, ScriptX does not switch to another – the requests would otherwise go to a different company."
+          }
+        }
+      }
+    },
+    "verwendet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in use"
+          }
+        }
+      }
+    },
+    "Die Anfragen gehen an %@ (gewählt in den Einstellungen unter KI), laufen über dein Abo und zählen zu deinem Kontingent. Was das Script mitschickt, geht an den Anbieter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests go to %@ (chosen in Settings under AI), run through your subscription and count towards your quota. Whatever the script sends goes to the provider."
           }
         }
       }

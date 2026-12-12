@@ -330,6 +330,26 @@
           }
         }
       }
+    },
+    "Beim ersten Start fragt Claude Code nach der Anmeldung: das Claude-Konto mit Abo wählen, nicht die Anmeldung über die API (Console). Ist Claude Code schon anders angemeldet, in Claude Code „/login“ eingeben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On first launch Claude Code asks you to sign in: choose your Claude account with a subscription, not the API (Console) sign-in. If Claude Code is already signed in differently, type “/login” in Claude Code."
+          }
+        }
+      }
+    },
+    "Claude Pro oder Max": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Pro or Max"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

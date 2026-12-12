@@ -20,10 +20,12 @@ und beim ersten Start eines Scripts, das aus dem Internet geladen wurde. Zurück
 
 ## KI
 
-Nutzt ein Script die Klasse `AI`, startet ScriptX das Programm `claude` (Claude Code) mit deiner eigenen Anmeldung. Die Anfrage des Scripts und
+Nutzt ein Script die Klasse `AI`, startet ScriptX das Programm des in Einstellungen › KI gewählten Anbieters (derzeit nur `claude`, Claude Code) mit deiner eigenen Anmeldung. Die Anfrage des Scripts und
 gegebenenfalls Bilder gehen dann an Anthropic, nach deren Bedingungen und Datenschutzregeln. ScriptX sieht keine Zugangsdaten und nutzt nie
 API-Schlüssel. Ohne installiertes und angemeldetes Claude Code passiert nichts. Bevor ein Script zum ersten Mal die KI nutzt,
-fragt ScriptX nach, denn die Anfragen zählen zu deinem Abo-Kontingent. Erlaubte Scripts stehen unter Einstellungen › Sicherheit.
+fragt ScriptX nach, denn die Anfragen zählen zu deinem Abo-Kontingent. Erlaubte Scripts stehen unter Einstellungen › KI.
+Dort prüft ScriptX beim Öffnen nur auf dem Mac, ob Claude Code installiert und angemeldet ist (`claude auth status`); nur der Knopf
+„Probeanfrage“ schickt eine kurze feste Frage („Antworte nur mit dem Wort: OK“) an Anthropic.
 
 ## Wo ScriptX Daten ablegt
 

@@ -10,9 +10,10 @@ struct SettingsView: View {
             FolderSettings().tabItem { Label("Ordner", systemImage: "folder") }
             HotKeySettings().tabItem { Label("Tastenkürzel", systemImage: "keyboard") }
             KeychainSettings().tabItem { Label("Schlüsselbund", systemImage: "key") }
+            AISettings().tabItem { Label("KI", systemImage: "sparkles") }
             SecuritySettings().tabItem { Label("Sicherheit", systemImage: "lock.shield") }
         }
-        .frame(width: 500, height: 420)
+        .frame(width: 520, height: 460)
     }
 }
 
@@ -247,23 +248,6 @@ private struct SecuritySettings: View {
     var body: some View {
         Form {
             Section {
-                if trust.aiAllowed.isEmpty {
-                    Text("Noch kein Script darf die KI nutzen.").foregroundStyle(.secondary)
-                }
-                ForEach(trust.aiAllowed.sorted(), id: \.self) { name in
-                    HStack {
-                        Text(name)
-                        Spacer()
-                        Button("Entziehen") { trust.setAI(false, for: name) }
-                    }
-                }
-            } header: {
-                Text("KI erlaubt für")
-            } footer: {
-                Text("Diese Scripts dürfen Claude über dein Abo fragen. Andere Scripts fragen vorher nach.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section {
                 LabeledContent("Bekannte Scripts") { Text("\(trust.trusted.count)") }
                 Button("Rückfragen zurücksetzen …") { confirmReset = true }
             } header: {
@@ -279,6 +263,206 @@ private struct SecuritySettings: View {
         } message: {
             Text("ScriptX fragt dann bei jedem Script wieder nach, bevor es von außen startet oder die KI nutzt.")
         }
+    }
+}
+
+/// KI-Anbieter einrichten: Zustand, Anleitung je Anbieter, Probeanfrage, erlaubte Scripts.
+private struct AISettings: View {
+    @ObservedObject private var trust = ScriptTrust.shared
+    @State private var preferred = AIProviders.preferredID
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Verwendeter Anbieter", selection: $preferred) {
+                    ForEach(AIProviders.list) { Text($0.name).tag($0.id) }
+                }
+                .onChange(of: preferred) { _, id in AIProviders.preferredID = id }
+            } header: {
+                Text("Auswahl")
+            } footer: {
+                Text("Scripts mit new AI() nutzen diesen Anbieter; mit new AI(\"id\") wählt ein Script selbst. Ist der gewählte nicht bereit, weicht ScriptX nicht auf einen anderen aus – die Anfragen gingen sonst an einen anderen Hersteller.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(AIProviders.list) { AIProviderSection(provider: $0, isPreferred: $0.id == preferred) }
+            Section {
+                if trust.aiAllowed.isEmpty {
+                    Text("Noch kein Script darf die KI nutzen.").foregroundStyle(.secondary)
+                }
+                ForEach(trust.aiAllowed.sorted(), id: \.self) { name in
+                    HStack {
+                        Text(name)
+                        Spacer()
+                        Button("Entziehen") { trust.setAI(false, for: name) }
+                    }
+                }
+            } header: {
+                Text("KI erlaubt für")
+            } footer: {
+                Text("Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct AIProviderSection: View {
+    let provider: AIProviders.Entry
+    let isPreferred: Bool
+    @State private var status: AIProviderStatus?
+    @State private var checking = false
+    @State private var test: TestState = .idle
+    @State private var testTask: Task<Void, Never>?
+
+    private enum TestState: Equatable {
+        case idle, running, answered(String), failed(String)
+    }
+
+    private var setup: AIProviderSetup { provider.setup }
+
+    var body: some View {
+        Section {
+            HStack(alignment: .firstTextBaseline) {
+                stateLabel
+                Spacer()
+                Button("Erneut prüfen") { Task { await check() } }.disabled(checking)
+            }
+            if let status, status.state != .ready { steps(for: status.state) }
+            if status?.state == .ready { testRow }
+        } header: {
+            HStack {
+                Text(provider.name)
+                if isPreferred {
+                    Text("verwendet").font(.caption).padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(Capsule().fill(Color.accentColor.opacity(0.2)))
+                }
+            }
+        } footer: {
+            Text("ScriptX startet \(setup.program) mit deiner eigenen Anmeldung und nutzt nur dein Abo (\(setup.subscription)), nie API-Schlüssel. Was ein Script mitschickt, geht an \(setup.vendor).")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .task { if status == nil { await check() } }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // Zurück aus dem Terminal: gleich neu prüfen
+            if status?.state != .ready { Task { await check() } }
+        }
+        .onDisappear { testTask?.cancel() }
+    }
+
+    @ViewBuilder private var stateLabel: some View {
+        if checking || status == nil {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Prüfe \(setup.program) …").foregroundStyle(.secondary)
+            }
+        } else if let status {
+            switch status.state {
+            case .ready:
+                VStack(alignment: .leading, spacing: 2) {
+                    if let plan = status.plan {
+                        Label("Bereit – Abo: \(plan.capitalized)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Label("Bereit", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                    if let location = status.location {
+                        Text(location).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                }
+            case .notInstalled:
+                Label("\(setup.program) ist nicht installiert.", systemImage: "xmark.circle").foregroundStyle(.orange)
+            case .notLoggedIn:
+                Label("\(setup.program) ist nicht angemeldet.", systemImage: "person.crop.circle.badge.exclamationmark").foregroundStyle(.orange)
+            case .wrongLogin:
+                Label("\(setup.program) ist nicht mit einem Abo angemeldet.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            case .broken:
+                Label("\(setup.program) lässt sich nicht starten.", systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            }
+        }
+    }
+
+    /// Anleitung: nur die Schritte, die noch fehlen.
+    @ViewBuilder private func steps(for state: AIProviderState) -> some View {
+        if state == .notInstalled || state == .broken {
+            step(1, String(localized: "\(setup.program) installieren"),
+                 String(localized: "Im Terminal ausführen. ScriptX sucht das Programm hier: \(setup.locations.joined(separator: ", "))"),
+                 command: setup.installCommand)
+        }
+        step(state == .notInstalled || state == .broken ? 2 : 1, String(localized: "Mit dem Abo anmelden"), setup.loginHint,
+             command: setup.loginCommand)
+        HStack {
+            Button("Terminal öffnen") { openTerminal() }
+            Button("Anleitung von \(setup.vendor)") { NSWorkspace.shared.open(setup.guide) }.buttonStyle(.link)
+            Spacer()
+        }
+        Text("Danach hierher zurückkehren; ScriptX prüft dann von selbst neu.").font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func step(_ number: Int, _ title: String, _ detail: String, command: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(number). \(title)").fontWeight(.medium)
+            Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text(command).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(Color.secondary.opacity(0.12)))
+                Spacer()
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(command, forType: .string)
+                } label: {
+                    Label("Kopieren", systemImage: "doc.on.doc")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var testRow: some View {
+        HStack(alignment: .firstTextBaseline) {
+            switch test {
+            case .idle:
+                Text("Eine kurze Frage schicken, um alles zu prüfen.").font(.caption).foregroundStyle(.secondary)
+            case .running:
+                ProgressView().controlSize(.small)
+                Text("Warte auf die Antwort …").font(.caption).foregroundStyle(.secondary)
+            case .answered(let text):
+                Label("Antwort: \(text)", systemImage: "checkmark.bubble").foregroundStyle(.green).lineLimit(2)
+            case .failed(let message):
+                Text(message).font(.caption).foregroundStyle(.red).lineLimit(3)
+            }
+            Spacer()
+            if test == .running {
+                Button("Abbrechen") { testTask?.cancel() }
+            } else {
+                Button("Probeanfrage") { runTest() }
+            }
+        }
+    }
+
+    private func check() async {
+        checking = true
+        status = await AIProviders.status(of: provider.id)
+        checking = false
+    }
+
+    private func runTest() {
+        test = .running
+        testTask = Task {
+            do {
+                let answer = try await AIProviders.test(provider.id)
+                test = .answered(answer.isEmpty ? "–" : answer)
+            } catch let error as AIProviderError where error.code == "cancelled" {
+                test = .idle
+            } catch {
+                test = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    private func openTerminal() {
+        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal")
+            ?? URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 

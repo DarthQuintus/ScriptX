@@ -6,6 +6,7 @@ import Foundation
 /// - Die Umgebung enthält keine API-Schlüssel; meldet Claude Code trotzdem einen, bricht die Anfrage ab, bevor sie etwas kostet.
 final class ClaudeCodeProvider: AIProvider {
     let id = "claude"
+    let name = "Claude"
     static let timeout: TimeInterval = 600
 
     /// Fester Pfad (Tests); sonst wird an den üblichen Orten gesucht.
@@ -17,11 +18,24 @@ final class ClaudeCodeProvider: AIProvider {
         self.folder = folder ?? NSHomeDirectory() + "/Library/Application Support/ScriptX/AI"
     }
 
+    /// Übliche Orte: Installer von Anthropic, Homebrew (Apple-Chip, Intel)
+    static let locations = ["~/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
+
     private var executable: String? {
-        let home = NSHomeDirectory()
-        let candidates = fixedPath.map { [$0] }
-            ?? [home + "/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
+        let candidates = fixedPath.map { [$0] } ?? Self.locations.map { NSString(string: $0).expandingTildeInPath }
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    var setup: AIProviderSetup {
+        AIProviderSetup(
+            program: "Claude Code",
+            subscription: String(localized: "Claude Pro oder Max", bundle: .module),
+            vendor: "Anthropic",
+            installCommand: "curl -fsSL https://claude.ai/install.sh | bash",
+            loginCommand: "claude",
+            loginHint: String(localized: "Beim ersten Start fragt Claude Code nach der Anmeldung: das Claude-Konto mit Abo wählen, nicht die Anmeldung über die API (Console). Ist Claude Code schon anders angemeldet, in Claude Code „/login“ eingeben.", bundle: .module),
+            locations: Self.locations,
+            guide: URL(string: "https://code.claude.com/docs/en/setup")!)
     }
 
     /// Nur das Nötigste weitergeben – so kommt kein ANTHROPIC_API_KEY o. Ä. zum Zug.
@@ -48,16 +62,17 @@ final class ClaudeCodeProvider: AIProvider {
     func status() -> AIProviderStatus {
         var status = AIProviderStatus(id: id, name: "Claude")
         guard let path = executable else {
-            status.reason = "Claude Code ist nicht installiert."
+            status.fail(.notInstalled, "Claude Code ist nicht installiert.")
             return status
         }
+        status.location = path
         let p = process(path, ["auth", "status"])
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice
         p.standardInput = FileHandle.nullDevice
         guard (try? p.run()) != nil else {
-            status.reason = "Claude Code lässt sich nicht starten."
+            status.fail(.broken, "Claude Code lässt sich nicht starten.")
             return status
         }
         // Hängt Claude Code, nicht ewig warten
@@ -67,9 +82,9 @@ final class ClaudeCodeProvider: AIProvider {
         p.waitUntilExit()
         let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         if (info["loggedIn"] as? Bool) != true {
-            status.reason = "Claude Code ist nicht angemeldet. Im Terminal „claude“ starten und mit dem Claude-Abo anmelden."
+            status.fail(.notLoggedIn, "Claude Code ist nicht angemeldet. Im Terminal „claude“ starten und mit dem Claude-Abo anmelden.")
         } else if (info["authMethod"] as? String) != "claude.ai" {
-            status.reason = "Claude Code ist nicht mit einem Claude-Abo angemeldet."
+            status.fail(.wrongLogin, "Claude Code ist nicht mit einem Claude-Abo angemeldet.")
         } else {
             status.plan = info["subscriptionType"] as? String
         }

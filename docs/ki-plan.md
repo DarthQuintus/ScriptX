@@ -63,7 +63,7 @@ Jeder Schritt endet mit Test und Rückmeldung. K2 entfällt hier (gehörte zu ei
 In einem Script:
 
 ```js
-const ai = new AI()                 // Anbieter „claude“
+const ai = new AI()                 // gewählter Anbieter (Einstellungen › KI); new AI("claude") = fest
 ai.instructions = "…"; ai.model = null   // oder "sonnet", "opus" …
 ai.onText = (neu, gesamt) => {}     // laufender Text
 const text = await ai.ask(prompt, [bild])  // Image oder Data; weiteres ask() = Rückfrage mit Verlauf

@@ -15,17 +15,158 @@ struct AIRequest: Sendable {
     var session: String?
 }
 
-/// Zustand eines Anbieters (ai.providers).
-struct AIProviderStatus: Sendable {
-    let id: String
-    let name: String
-    /// Abo, z. B. „pro“.
-    var plan: String?
-    /// Was fehlt; nil = einsatzbereit.
-    var reason: String?
+/// Wo ein Anbieter bei der Einrichtung steht (Einstellungen der App).
+public enum AIProviderState: String, Sendable, Equatable {
+    case ready
+    /// Programm nicht gefunden
+    case notInstalled
+    /// Programm da, aber nicht angemeldet
+    case notLoggedIn
+    /// Angemeldet, aber nicht über ein Abo (z. B. API-Schlüssel) – wird nicht genutzt
+    case wrongLogin
+    /// Programm lässt sich nicht starten
+    case broken
+}
 
-    var dictionary: [String: Any] {
-        ["id": id, "name": name, "available": reason == nil, "plan": plan ?? NSNull(), "reason": reason ?? NSNull()]
+/// Zustand eines Anbieters (ai.providers).
+public struct AIProviderStatus: Sendable {
+    public let id: String
+    public let name: String
+    public var state: AIProviderState = .ready
+    /// Abo, z. B. „pro“.
+    public var plan: String?
+    /// Was fehlt (für Script-Autoren, deutsch); nil = einsatzbereit.
+    public var reason: String?
+    /// Gefundenes Programm
+    public var location: String?
+
+    init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+
+    mutating func fail(_ state: AIProviderState, _ reason: String) {
+        self.state = state
+        self.reason = reason
+    }
+
+    func dictionary(preferred: Bool) -> [String: Any] {
+        ["id": id, "name": name, "available": reason == nil, "plan": plan ?? NSNull(), "reason": reason ?? NSNull(), "preferred": preferred]
+    }
+}
+
+/// Was der Nutzer tun muss, damit ein Anbieter läuft. Jeder Anbieter bringt seine eigene Anleitung mit.
+public struct AIProviderSetup: Sendable {
+    /// Programm, das ScriptX startet, z. B. „Claude Code“
+    public let program: String
+    /// Nötiges Abo, z. B. „Claude Pro oder Max“
+    public let subscription: String
+    /// Wohin die Anfragen gehen, z. B. „Anthropic“
+    public let vendor: String
+    /// Befehl fürs Terminal zum Installieren
+    public let installCommand: String
+    /// Befehl fürs Terminal zum Anmelden
+    public let loginCommand: String
+    /// Hinweis zum Anmelden (Abo statt API-Schlüssel)
+    public let loginHint: String
+    /// Orte, an denen ScriptX das Programm sucht
+    public let locations: [String]
+    /// Anleitung des Herstellers
+    public let guide: URL
+}
+
+/// Fehler einer KI-Anfrage aus der App (Probeanfrage in den Einstellungen).
+public struct AIProviderError: LocalizedError, Sendable {
+    public let code: String
+    public let message: String
+    public var errorDescription: String? { message }
+}
+
+/// Die eingebauten KI-Anbieter – für die Scripts (`AIHost`) und für die Einrichtung in der App.
+public enum AIProviders {
+    /// Reihenfolge = Anzeige; der erste ist die Vorgabe von `new AI()`.
+    static let all: [AIProvider] = [ClaudeCodeProvider()]
+
+    public struct Entry: Identifiable, Sendable {
+        public let id: String
+        public let name: String
+        public let setup: AIProviderSetup
+    }
+
+    public static var list: [Entry] { all.map { Entry(id: $0.id, name: $0.name, setup: $0.setup) } }
+
+    static let preferredKey = "aiProvider"
+
+    /// Vom Nutzer gewählter Anbieter für `new AI()` ohne Angabe; ohne Wahl der erste.
+    /// Ist er nicht bereit, schlagen Anfragen fehl – kein Ausweichen auf einen anderen Hersteller.
+    public static var preferredID: String {
+        get { preferred(UserDefaults.standard.string(forKey: preferredKey), in: all) }
+        set { UserDefaults.standard.set(newValue, forKey: preferredKey) }
+    }
+
+    static func preferred(_ stored: String?, in providers: [AIProvider]) -> String {
+        if let stored, providers.contains(where: { $0.id == stored }) { return stored }
+        return providers.first?.id ?? "claude"
+    }
+
+    /// Prüft Installation und Anmeldung; startet dazu ggf. ein Programm, daher nicht auf dem Haupt-Thread.
+    public static func status(of id: String) async -> AIProviderStatus? {
+        guard let provider = all.first(where: { $0.id == id }) else { return nil }
+        return await Task.detached { provider.status() }.value
+    }
+
+    /// Kurze Probeanfrage über das Abo; liefert die Antwort.
+    public static func test(_ id: String) async throws -> String {
+        guard let provider = all.first(where: { $0.id == id }) else {
+            throw AIProviderError(code: "invalid_params", message: "Unbekannter KI-Anbieter: \(id)")
+        }
+        return try await test(provider)
+    }
+
+    static func test(_ provider: AIProvider) async throws -> String {
+        var request = AIRequest(prompt: "Antworte nur mit dem Wort: OK")
+        request.instructions = "Antworte so kurz wie möglich."
+        let ready = request
+        let running = RunningAITask()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (c: CheckedContinuation<String, Error>) in
+                running.set(provider.ask(ready, onText: { _ in }, done: { result in
+                    switch result {
+                    case .success(let value):
+                        let text = (value as? [String: Any])?["text"] as? String ?? ""
+                        c.resume(returning: text.trimmingCharacters(in: .whitespacesAndNewlines))
+                    case .failure(let error as WireError):
+                        c.resume(throwing: AIProviderError(code: error.code, message: error.message))
+                    case .failure(let error):
+                        c.resume(throwing: AIProviderError(code: "host_error", message: error.localizedDescription))
+                    }
+                }))
+            }
+        } onCancel: {
+            running.cancel()
+        }
+    }
+}
+
+/// Merkt sich eine Anfrage, damit ein Abbruch sie auch erreicht, wenn er vor dem Start kommt.
+private final class RunningAITask: @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: AITask?
+    private var cancelled = false
+
+    func set(_ t: AITask) {
+        let stop = lock.withLock { () -> Bool in
+            task = t
+            return cancelled
+        }
+        if stop { t.cancel() }
+    }
+
+    func cancel() {
+        lock.withLock { () -> AITask? in
+            cancelled = true
+            return task
+        }?.cancel()
     }
 }
 
@@ -39,6 +180,8 @@ protocol AITask: AnyObject, Sendable {
 /// Ein KI-Anbieter, der über das Abo des Nutzers läuft – nie über API-Schlüssel.
 protocol AIProvider: Sendable {
     var id: String { get }
+    var name: String { get }
+    var setup: AIProviderSetup { get }
     /// Blockiert kurz (startet ggf. ein Programm).
     func status() -> AIProviderStatus
     /// `done` kommt genau einmal, auch nach dem Abbrechen.
@@ -49,7 +192,7 @@ protocol AIProvider: Sendable {
 public enum AIPermission {
     /// Setzt die App; nil = ohne Rückfrage (CLI: dort startet der Nutzer das Script selbst).
     /// `done` genau einmal, auf beliebigem Thread; true = erlaubt.
-    public nonisolated(unsafe) static var ask: (@Sendable (_ script: String, _ done: @escaping @Sendable (Bool) -> Void) -> Void)?
+    public nonisolated(unsafe) static var ask: (@Sendable (_ script: String, _ provider: String, _ done: @escaping @Sendable (Bool) -> Void) -> Void)?
 }
 
 /// Setzt ai.* um und kennt die laufenden Anfragen eines Script-Laufs.
@@ -61,26 +204,33 @@ final class AIHost: @unchecked Sendable {
     }
     private var _scriptName: String?
     private let providers: [AIProvider]
+    /// Gewählter Anbieter (gespeicherte Wahl); wird bei jeder Anfrage neu gelesen.
+    private let chosen: @Sendable () -> String?
     private let lock = NSLock()
     private var tasks: [String: AITask] = [:]
     /// Anfragen zwischen Annahme und Start des Anbieters
     private var starting: Set<String> = []
 
-    init(providers: [AIProvider] = [ClaudeCodeProvider()]) {
+    init(providers: [AIProvider] = AIProviders.all,
+         chosen: @escaping @Sendable () -> String? = { UserDefaults.standard.string(forKey: AIProviders.preferredKey) }) {
         self.providers = providers
+        self.chosen = chosen
     }
+
+    private var preferredID: String { AIProviders.preferred(chosen(), in: providers) }
 
     func call(_ name: String, _ p: [String: Any], emit: @escaping @Sendable (String, [String: Any]) -> Void,
               done: @escaping @Sendable (AIResult) -> Void) {
         if name == "ai.providers" {
-            done(.success(["providers": providers.map { $0.status().dictionary }]))
+            let preferred = preferredID
+            done(.success(["providers": providers.map { $0.status().dictionary(preferred: $0.id == preferred) }]))
             return
         }
         guard let id = p["id"] as? String, let prompt = p["prompt"] as? String else {
             done(.failure(WireError("invalid_params", "id und prompt nötig")))
             return
         }
-        let wanted = p["provider"] as? String ?? "claude"
+        let wanted = p["provider"] as? String ?? preferredID
         guard let provider = providers.first(where: { $0.id == wanted }) else {
             done(.failure(WireError("invalid_params", "Unbekannter KI-Anbieter: \(wanted)")))
             return
@@ -99,7 +249,7 @@ final class AIHost: @unchecked Sendable {
             start(provider, request, id: id, emit: emit, done: done)
             return
         }
-        consent(script) { [weak self] allowed in
+        consent(script, provider.name) { [weak self] allowed in
             guard let self else { return }
             // Inzwischen abgebrochen (Lauf zu Ende)? Dann nichts mehr starten.
             guard self.lock.withLock({ self.starting.contains(id) }) else {
@@ -117,12 +267,18 @@ final class AIHost: @unchecked Sendable {
 
     private func start(_ provider: AIProvider, _ request: AIRequest, id: String, emit: @escaping @Sendable (String, [String: Any]) -> Void,
                        done: @escaping @Sendable (AIResult) -> Void) {
+        let providerID = provider.id
         let task = provider.ask(request, onText: { emit("ai.delta", ["id": id, "text": $0]) }, done: { [weak self] result in
             self?.lock.withLock {
                 self?.starting.remove(id)
                 self?.tasks[id] = nil
             }
-            done(result)
+            // Wer geantwortet hat: Rückfragen des Scripts bleiben bei diesem Anbieter
+            done(result.map { value in
+                guard var answer = value as? [String: Any] else { return value }
+                answer["provider"] = providerID
+                return answer
+            })
         })
         // Schon fertig oder inzwischen abgebrochen? Dann nicht mehr merken.
         let keep = lock.withLock { () -> Bool in

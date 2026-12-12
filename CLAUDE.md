@@ -46,6 +46,9 @@ Scriptable-Ordner in iCloud Drive.
 - Updates: nur auf Wunsch (`Updates`, App-Menü und Einstellungen) über `UpdateChecker` (ScriptXKit, GitHub `releases/latest`, nimmt das erste `.zip`).
 - Widget-Aktionen: `ScriptActionIntent` (Erweiterung) → `WidgetStore.postAction` → `WidgetScheduler.handleActions` (App) → `args.widgetAction`.
 - KI (Plan: [docs/ki-plan.md](docs/ki-plan.md)): `core/src/ai.js` (`AI`, `ScriptX`) → `ai.*` → `AIHost`/`ClaudeCodeProvider` (startet `claude -p`).
+  Anbieter offen gehalten: `AIProviders.all` (ScriptXKit) listet sie, jeder bringt `status()` (`AIProviderState`) und eine Anleitung
+  (`AIProviderSetup`) mit; Einstellungen › KI (`AISettings`) zeigt Zustand, fehlende Schritte und eine Probeanfrage (`AIProviders.test`).
+  `new AI()` ohne Angabe nutzt den gewählten Anbieter (`AIProviders.preferredID`, UserDefaults `aiProvider`); kein stilles Ausweichen.
   Nur Abo-Modelle: nie API-Schlüssel nutzen oder weiterreichen, der KI keine Werkzeuge geben. Tests mit nachgebautem `claude` (`AITests`), keine echten Anfragen.
 - `editor/` – Editor-Seite (CodeMirror): `src/editor.js`, `src/complete.js` (Vervollständigung, reines JS), `src/scriptable-api.js` (API-Liste).
   Nach Änderungen `tools/build-editor.sh` (braucht Deno); das Ergebnis `editor/dist/editor.html` liegt im Git, `build-mac.sh` kopiert es nach

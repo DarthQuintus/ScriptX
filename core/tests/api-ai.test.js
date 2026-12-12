@@ -35,7 +35,7 @@ test('AI: Antwort, laufender Text, Rückfrage mit Verlauf, neues Gespräch', asy
   eq(logs, ['true', '+Hal Hal', '+lo Hallo', 'Hallo false {"fiveHour":{"used":0.5,"resetsAt":1},"sevenDay":null}']);
   eq(host.state.aiRequests.map((r) => [r.prompt, r.session]), [['Frage 1', null], ['Frage 2', 'S'], ['Frage 3', null]]);
   const first = host.state.aiRequests[0];
-  eq([first.provider, first.instructions, first.model, first.images], ['claude', 'Regeln', 'sonnet', []]);
+  eq([first.provider, first.instructions, first.model, first.images], [null, 'Regeln', 'sonnet', []]);
 });
 
 test('AI: Bilder, falsche Eingaben, doppelte Anfrage', async () => {

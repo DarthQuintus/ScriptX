@@ -246,10 +246,12 @@ Zugangsdaten und weicht nie auf bezahlte API-Schlüssel aus. Die KI bekommt kein
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `ai.providers` | async | – | `{providers: [{id, name, available, plan, reason}]}`; `reason` sagt, was fehlt |
-| `ai.ask` | async | `{id, provider, prompt, instructions, model, images: [{mediaType, data (base64)}], session}` (`null` = Voreinstellung bzw. neues Gespräch) | `{text, session, model, limits}`; Fehler `login_required`, `limit_reached`, `refused`, `cancelled` |
+| `ai.providers` | async | – | `{providers: [{id, name, available, plan, reason, preferred}]}`; `reason` sagt, was fehlt; `preferred` = vom Nutzer gewählt |
+| `ai.ask` | async | `{id, provider, prompt, instructions, model, images: [{mediaType, data (base64)}], session}` (`null` = Voreinstellung bzw. neues Gespräch; `provider: null` = gewählter Anbieter) | `{text, session, model, limits, provider}`; Fehler `login_required`, `limit_reached`, `refused`, `cancelled` |
 | `ai.cancel` | sync | `{id}` | `null`; das offene `ai.ask` endet mit `cancelled` |
 
+Welchen Anbieter `provider: null` meint, wählt der Nutzer im Host (Mac: Einstellungen › KI). Ist er nicht bereit, schlägt die Anfrage
+fehl; der Host weicht nie von selbst auf einen anderen Anbieter aus (die Daten gingen sonst an einen anderen Hersteller).
 Während der Antwort sendet der Host `ai.delta`. `session` im nächsten `ai.ask` setzt das Gespräch fort.
 `limits` ist `{fiveHour, sevenDay}` mit je `{used (0–1), resetsAt (ms)}` oder `null`, wenn unbekannt.
 

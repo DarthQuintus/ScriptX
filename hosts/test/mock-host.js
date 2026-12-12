@@ -534,7 +534,7 @@ export function createMockHost(opts = {}) {
       return { ids };
     },
 
-    'ai.providers': async () => ({ providers: [{ id: 'claude', name: 'Claude', available: true, plan: 'pro', reason: null }] }),
+    'ai.providers': async () => ({ providers: [{ id: 'claude', name: 'Claude', available: true, plan: 'pro', reason: null, preferred: true }] }),
     'ai.ask': async (params) => {
       state.aiRequests.push(params);
       const cancelled = new Promise((_, reject) => state.aiCancel.set(params.id, () => reject(new WireError('cancelled', 'Abgebrochen'))));
@@ -542,7 +542,7 @@ export function createMockHost(opts = {}) {
       const emit = (text) => deliver(JSON.stringify({ event: 'ai.delta', data: { id: params.id, text } }));
       const answer = opts.ai ? await Promise.race([opts.ai(params, emit, cancelled), cancelled]) : { text: 'Antwort' };
       if (answer instanceof Error) throw new WireError(answer.code ?? 'host_error', answer.message);
-      return { session: 's1', model: 'test', limits: null, ...answer };
+      return { session: 's1', model: 'test', limits: null, provider: params.provider ?? 'claude', ...answer };
     },
     'ai.cancel': ({ id }) => {
       state.aiCancel.get(id)?.();

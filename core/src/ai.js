@@ -36,8 +36,10 @@ export function createAIClass(bridge, nextId) {
 
   /** Ein Gespräch: Jedes weitere ask() ist eine Rückfrage mit dem bisherigen Verlauf. */
   return class AI {
-    constructor(provider = 'claude') {
-      this.provider = String(provider || 'claude');
+    constructor(provider = null) {
+      // null = der in ScriptX gewählte Anbieter; nach der ersten Antwort steht hier, wer geantwortet hat.
+      this.provider = provider ? String(provider) : null;
+      this._chosen = this.provider === null;
       this.instructions = null; // Regeln für das ganze Gespräch
       this.model = null; // z. B. "sonnet", "opus"; null = Voreinstellung des Abos
       this.onText = null; // (neuerText, gesamterText) während der Antwort
@@ -68,6 +70,8 @@ export function createAIClass(bridge, nextId) {
         });
         this._session = r.session ?? null;
         this.limits = r.limits ?? null;
+        // Rückfragen bleiben beim selben Anbieter, auch wenn inzwischen ein anderer gewählt ist
+        if (r.provider) this.provider = r.provider;
         return r.text;
       } finally {
         active.delete(id);
@@ -81,9 +85,12 @@ export function createAIClass(bridge, nextId) {
     }
 
     /** Vergisst den Verlauf: Das nächste ask() beginnt ein neues Gespräch. */
-    reset() { this._session = null; }
+    reset() {
+      this._session = null;
+      if (this._chosen) this.provider = null;
+    }
 
-    /** Anbieter mit Zustand: [{id, name, available, plan, reason}] */
+    /** Anbieter mit Zustand: [{id, name, available, plan, reason, preferred}]; preferred = in ScriptX gewählt */
     static async providers() {
       return (await bridge.call('ai.providers')).providers;
     }

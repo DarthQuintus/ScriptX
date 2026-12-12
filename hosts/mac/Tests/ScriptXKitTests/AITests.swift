@@ -32,11 +32,15 @@ final class AITests: XCTestCase {
     }
 
     private func run(_ source: String, _ provider: AIProvider, stopAfter: TimeInterval? = nil) throws -> (RunResult, [String]) {
+        try run(source, AIHost(providers: [provider]), stopAfter: stopAfter)
+    }
+
+    private func run(_ source: String, _ ai: AIHost, stopAfter: TimeInterval? = nil) throws -> (RunResult, [String]) {
         let path = dir + "/T.js"
         try source.write(toFile: path, atomically: true, encoding: .utf8)
         let logs = LogCollector()
         let roots = ScriptXRoots(icloud: dir, local: dir + "/_l", cache: dir + "/_c", temp: dir + "/_t")
-        let e = try ScriptEngine(roots: roots, secrets: MemorySecretStore(), ai: AIHost(providers: [provider]), onLog: logs.add)
+        let e = try ScriptEngine(roots: roots, secrets: MemorySecretStore(), ai: ai, onLog: logs.add)
         if let stopAfter { DispatchQueue.global().asyncAfter(deadline: .now() + stopAfter) { e.stop() } }
         return (e.runAndWait(path: path, timeout: 20), logs.texts)
     }
@@ -89,12 +93,12 @@ final class AITests: XCTestCase {
         let p = try provider(body: "echo lief > lief.txt\n\(start)\nprintf '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"Ja\",\"session_id\":\"S1\"}'")
         let asked = LogCollector()
         defer { AIPermission.ask = nil }
-        AIPermission.ask = { script, done in asked.add(LogEntry(level: .log, text: script)); done(false) }
+        AIPermission.ask = { script, provider, done in asked.add(LogEntry(level: .log, text: script + "/" + provider)); done(false) }
         let denied = try run(catching, p).1
-        XCTAssertEqual(asked.texts, ["T"])
+        XCTAssertEqual(asked.texts, ["T/Claude"])
         XCTAssertTrue(denied.first?.hasPrefix("cancelled") == true, "\(denied)")
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir + "/leer/lief.txt"), "ohne Erlaubnis startet claude nicht")
-        AIPermission.ask = { _, done in DispatchQueue.global().async { done(true) } }
+        AIPermission.ask = { _, _, done in DispatchQueue.global().async { done(true) } }
         XCTAssertEqual(try run(catching, p).1, ["Ja"])
     }
 
@@ -106,6 +110,76 @@ final class AITests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir + "/leer/lief.txt"))
         let missing = ClaudeCodeProvider(path: dir + "/fehlt", folder: dir + "/leer")
         XCTAssertEqual(try run(catching, missing).1, ["login_required Claude Code ist nicht installiert."])
+    }
+
+    func testSetupStatusAndTestRequest() async throws {
+        let ok = try provider(body: """
+        cat > /dev/null
+        \(start)
+        printf '{"type":"result","subtype":"success","is_error":false,"result":" OK ","session_id":"S1"}'
+        """)
+        let status = ok.status()
+        XCTAssertEqual(status.state, .ready)
+        XCTAssertEqual(status.plan, "pro")
+        XCTAssertEqual(status.location, dir + "/claude")
+        let answer = try await AIProviders.test(ok)
+        XCTAssertEqual(answer, "OK")
+
+        XCTAssertEqual(try provider(login: #"{"loggedIn":false}"#, body: "").status().state, .notLoggedIn)
+        XCTAssertEqual(try provider(login: #"{"loggedIn":true,"authMethod":"api_key"}"#, body: "").status().state, .wrongLogin)
+        let missing = ClaudeCodeProvider(path: dir + "/fehlt", folder: dir + "/leer")
+        XCTAssertEqual(missing.status().state, .notInstalled)
+        do {
+            _ = try await AIProviders.test(missing)
+            XCTFail("ohne Programm keine Antwort")
+        } catch let error as AIProviderError {
+            XCTAssertEqual(error.code, "login_required")
+        }
+        XCTAssertEqual(AIProviders.list.map(\.id), ["claude"])
+        XCTAssertFalse(missing.setup.installCommand.isEmpty)
+    }
+
+    func testTestRequestCanBeCancelled() async throws {
+        let slow = try provider(body: "cat > /dev/null; sleep 30")
+        let task = Task { try await AIProviders.test(slow) }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        task.cancel()
+        do {
+            _ = try await task.value
+            XCTFail("abgebrochen")
+        } catch let error as AIProviderError {
+            XCTAssertEqual(error.code, "cancelled")
+        }
+    }
+
+    func testChosenProviderIsUsedAndKeptForFollowUps() throws {
+        let choice = Choice()
+        choice.set("b")
+        let host = AIHost(providers: [FakeProvider(id: "a"), FakeProvider(id: "b")], chosen: { choice.value })
+        let (result, logs) = try run("""
+        console.log((await AI.providers()).map(p => p.id + ":" + p.preferred).join(" "))
+        const ai = new AI()
+        console.log(ai.provider, await ai.ask("1"), ai.provider)
+        """, host)
+        XCTAssertTrue(result.ok, "\(logs)")
+        XCTAssertEqual(logs, ["a:false b:true", "null b:1 b"])
+
+        // Rückfrage bleibt beim Anbieter des Gesprächs; reset() nimmt wieder den gewählten; feste Angabe gewinnt
+        choice.set("b")
+        let (r2, logs2) = try run("""
+        const ai = new AI()
+        await ai.ask("1")
+        console.log(await ai.ask("2"))
+        ai.reset()
+        console.log(await ai.ask("3"))
+        console.log(await new AI("b").ask("4"))
+        """, AIHost(providers: [FakeProvider(id: "a"), FakeProvider(id: "b", onAsk: { if $0 == "1" { choice.set("a") } })], chosen: { choice.value }))
+        XCTAssertTrue(r2.ok, "\(logs2)")
+        XCTAssertEqual(logs2, ["b:2", "a:3", "b:4"])
+
+        // Unbekannte gespeicherte Wahl: der erste Anbieter
+        XCTAssertEqual(AIProviders.preferred("weg", in: [FakeProvider(id: "a"), FakeProvider(id: "b")]), "a")
+        XCTAssertEqual(AIProviders.preferred(nil, in: [FakeProvider(id: "a")]), "a")
     }
 
     func testLimitRefusalAndCrash() throws {
@@ -143,4 +217,38 @@ final class AITests: XCTestCase {
         XCTAssertNotEqual(kill(pid, 0), 0, "claude läuft noch")
         try FileManager.default.removeItem(atPath: dir + "/leer/pid.txt")
     }
+}
+
+private final class Choice: @unchecked Sendable {
+    private let lock = NSLock()
+    private var id: String?
+    var value: String? { lock.withLock { id } }
+    func set(_ new: String) { lock.withLock { id = new } }
+}
+
+/// Anbieter ohne Programm: antwortet sofort mit „<id>:<Frage>“.
+private final class FakeProvider: AIProvider, @unchecked Sendable {
+    let id: String
+    var name: String { id.uppercased() }
+    let onAsk: @Sendable (String) -> Void
+
+    init(id: String, onAsk: @escaping @Sendable (String) -> Void = { _ in }) {
+        self.id = id
+        self.onAsk = onAsk
+    }
+
+    var setup: AIProviderSetup {
+        AIProviderSetup(program: id, subscription: "", vendor: "", installCommand: "", loginCommand: "", loginHint: "",
+                        locations: [], guide: URL(string: "https://example.com")!)
+    }
+
+    func status() -> AIProviderStatus { AIProviderStatus(id: id, name: name) }
+
+    func ask(_ request: AIRequest, onText: @escaping @Sendable (String) -> Void, done: @escaping @Sendable (AIResult) -> Void) -> AITask {
+        onAsk(request.prompt)
+        done(.success(["text": "\(id):\(request.prompt)", "session": "S-\(id)", "model": NSNull(), "limits": NSNull()] as [String: Any]))
+        return Done()
+    }
+
+    private final class Done: AITask { func cancel() {} }
 }
