@@ -102,6 +102,19 @@ export function createMockHost(opts = {}) {
     aiCancel: new Map(), // id → Abbruch auslösen
     requests: [],
     notDownloaded: new Set(opts.notDownloaded ?? []),
+    calendars: opts.calendars ?? [
+      { id: 'k1', type: 'event', title: 'Privat', color: '#FF0000', isSubscribed: false, allowsContentModifications: true, availabilities: ['busy', 'free'] },
+      { id: 'k2', type: 'event', title: 'Feiertage', color: '#00FF00', isSubscribed: true, allowsContentModifications: false, availabilities: [] },
+      { id: 'r1', type: 'reminder', title: 'Einkaufen', color: '#0000FF', isSubscribed: false, allowsContentModifications: true, availabilities: [] },
+    ],
+    events: opts.events ?? [],
+    reminders: opts.reminders ?? [],
+    contacts: opts.contacts ?? [],
+    contactGroups: opts.contactGroups ?? [],
+    contactChanges: [],
+    spoken: [],
+    tags: new Map(), // Pfad → Tags
+    xattrs: new Map(), // Pfad → Map(Name → Wert)
     clock: 0, // virtuelle Zeit für sys.sleep
     sleepers: [],
   };
@@ -194,6 +207,14 @@ export function createMockHost(opts = {}) {
     });
   }
 
+  const saveTo = (list, item) => {
+    const old = list.find((x) => x.id === item.id && item.id);
+    if (old) return Object.assign(old, item);
+    const added = { ...item, id: `e${seq++}` };
+    list.push(added);
+    return added;
+  };
+
   const handlers = {
     'host.info': () => ({
       apiVersion: opts.apiVersion ?? HOST_API_VERSION,
@@ -203,6 +224,7 @@ export function createMockHost(opts = {}) {
       locale: opts.locale ?? 'de-DE',
       languages: opts.languages ?? ['de-DE', 'en-US'],
       darkMode: !!opts.darkMode,
+      firstWeekday: opts.firstWeekday ?? 2,
       device: opts.device ?? {
         name: 'Test-Mac', model: 'Mac', systemName: 'macOS', systemVersion: '26.0', kind: 'mac',
         screen: { width: 1512, height: 982, scale: 2 },
@@ -262,6 +284,20 @@ export function createMockHost(opts = {}) {
     'fs.copy': ({ from, to }) => {
       copyTree(from, to);
       return null;
+    },
+    'fs.bookmarks': () => ({ bookmarks: opts.bookmarks ?? [] }),
+    'fs.tags': ({ path, set }) => {
+      if (!state.files.has(norm(path))) throw notFound(path);
+      if (set) state.tags.set(path, set);
+      return { tags: state.tags.get(path) ?? [] };
+    },
+    'fs.xattr': ({ path, action, name, value }) => {
+      if (!state.files.has(norm(path))) throw notFound(path);
+      if (!state.xattrs.has(path)) state.xattrs.set(path, new Map());
+      const m = state.xattrs.get(path);
+      if (action === 'set') m.set(name, value);
+      if (action === 'remove') m.delete(name);
+      return { names: [...m.keys()], value: m.get(name) ?? null };
     },
     'fs.download': async ({ path }) => {
       const p = norm(path);
@@ -434,6 +470,68 @@ export function createMockHost(opts = {}) {
     'sys.photoSave': async ({ data }) => {
       state.photos.push(data);
       return null;
+    },
+
+    'sys.photosLatest': async ({ kind, count }) => ({ images: ((opts.photos ?? {})[kind] ?? []).slice(0, count) }),
+    'sys.photosRemove': async ({ kind, count }) => {
+      state.photosRemoved = { kind, count };
+      return null;
+    },
+    'sys.location': async ({ accuracy }) => {
+      state.accuracy = accuracy;
+      return { latitude: 52.5, longitude: 13.4, altitude: 34, horizontalAccuracy: 10, verticalAccuracy: 5 };
+    },
+    'sys.geocode': async ({ latitude, longitude, locale }) => ({ placemarks: [{ locality: 'Berlin', location: { latitude, longitude }, locale }] }),
+    'sys.speak': async ({ text }) => {
+      state.spoken.push(text);
+      return null;
+    },
+    'sys.dictate': async ({ locale }) => ({ text: opts.dictation === undefined ? `Diktat ${locale}` : opts.dictation }),
+
+    'cal.calendars': async ({ type }) => {
+      const list = state.calendars.filter((c) => c.type === type);
+      return { calendars: list, defaultId: list[0]?.id ?? null };
+    },
+    'cal.saveCalendar': ({ id, type, title, color }) => {
+      let c = state.calendars.find((x) => x.id === id);
+      if (!c) state.calendars.push(c = { id: `n${seq++}`, type, isSubscribed: false, allowsContentModifications: true, availabilities: [] });
+      Object.assign(c, { title, color: color ? `#${color.replace('#', '')}` : c.color ?? '#8E8E93' });
+      return c;
+    },
+    'cal.removeCalendar': ({ id }) => {
+      state.calendars = state.calendars.filter((c) => c.id !== id);
+      return null;
+    },
+    'cal.events': async ({ start, end, calendarIds }) => ({
+      calendars: state.calendars.filter((c) => c.type === 'event'),
+      events: state.events.filter((e) => e.start < end && e.end > start && (!calendarIds || calendarIds.includes(e.calendarId))),
+    }),
+    'cal.saveEvent': (e) => saveTo(state.events, e),
+    'cal.removeEvent': ({ id }) => {
+      state.events = state.events.filter((e) => e.id !== id);
+      return null;
+    },
+    'cal.reminders': async ({ status, calendarIds }) => ({
+      calendars: state.calendars.filter((c) => c.type === 'reminder'),
+      reminders: state.reminders.filter((r) => (status === 'all' || !!r.isCompleted === (status === 'completed')) && (!calendarIds || calendarIds.includes(r.calendarId))),
+    }),
+    'cal.saveReminder': (r) => ({ ...saveTo(state.reminders, r), creationDate: T0, completionDate: r.isCompleted ? T0 : null }),
+    'cal.removeReminder': ({ id }) => {
+      state.reminders = state.reminders.filter((r) => r.id !== id);
+      return null;
+    },
+
+    'contacts.containers': async () => ({ containers: [{ id: 'c1', name: 'iCloud' }, { id: 'c2', name: 'Arbeit' }], defaultId: 'c1' }),
+    'contacts.groups': async ({ containerIds }) => ({ groups: state.contactGroups.filter((g) => !containerIds || containerIds.includes(g.containerId)) }),
+    'contacts.list': async ({ containerIds, groupIds }) => ({
+      contacts: state.contacts.filter((c) => (!containerIds || containerIds.includes(c.containerId)) && (!groupIds || groupIds.some((g) => (c.groups ?? []).includes(g)))),
+    }),
+    'contacts.persist': async ({ changes }) => {
+      if (opts.contactsFail) throw new WireError('host_error', 'Speichern fehlgeschlagen');
+      state.contactChanges.push(...changes);
+      const ids = {};
+      for (const c of changes) if (c.type === 'addContact') ids[c.contact.id] = `neu-${seq++}`;
+      return { ids };
     },
 
     'ai.providers': async () => ({ providers: [{ id: 'claude', name: 'Claude', available: true, plan: 'pro', reason: null }] }),

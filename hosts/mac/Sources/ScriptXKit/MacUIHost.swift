@@ -158,7 +158,7 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
         Self.bringToFront()
         let source = p["path"] as? String
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = source.map { ($0 as NSString).lastPathComponent } ?? (p["name"] as? String) ?? "Datei"
+        panel.nameFieldStringValue = source.map { ($0 as NSString).lastPathComponent } ?? (p["name"] as? String) ?? String(localized: "Datei", bundle: .module)
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return ["paths": [String]()] }
         let fm = FileManager.default
@@ -190,9 +190,9 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
         let mode = (p["mode"] as? String) ?? "date"
         let a = NSAlert()
         a.addButton(withTitle: "OK")
-        a.addButton(withTitle: "Abbrechen").keyEquivalent = "\u{1b}"
+        a.addButton(withTitle: String(localized: "Abbrechen", bundle: .module)).keyEquivalent = "\u{1b}"
         if mode == "countdown" {
-            a.messageText = "Dauer (Minuten)"
+            a.messageText = String(localized: "Dauer (Minuten)", bundle: .module)
             let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
             f.stringValue = String(Int(((p["countdown"] as? NSNumber)?.doubleValue ?? 0) / 60))
             a.accessoryView = f
@@ -200,7 +200,7 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
             guard a.runModal() == .alertFirstButtonReturn else { return ["value": NSNull()] }
             return ["value": max(0, (Double(f.stringValue.replacingOccurrences(of: ",", with: ".")) ?? 0) * 60)]
         }
-        a.messageText = mode == "time" ? "Uhrzeit wählen" : "Datum wählen"
+        a.messageText = mode == "time" ? String(localized: "Uhrzeit wählen", bundle: .module) : String(localized: "Datum wählen", bundle: .module)
         let picker = NSDatePicker(frame: NSRect(x: 0, y: 0, width: 260, height: mode == "time" ? 28 : 160))
         picker.datePickerStyle = mode == "time" ? .textFieldAndStepper : .clockAndCalendar
         picker.datePickerElements = mode == "date" ? [.yearMonthDay] : mode == "time" ? [.hourMinute] : [.yearMonthDay, .hourMinute]
@@ -244,6 +244,8 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
         guard let view = QLPreviewView(frame: NSRect(x: 0, y: 0, width: 720, height: 560), style: .normal) else {
             throw WireError("host_error", "Vorschau nicht verfügbar")
         }
+        // Sonst schließt sich die Ansicht mit dem Fenster selbst, und unser close() danach bringt QuickLook zum Absturz.
+        view.shouldCloseWithWindow = false
         view.previewItem = url as NSURL
         let window = makeWindow(title: url.lastPathComponent, content: view, fullscreen: (p["fullscreen"] as? Bool) == true) {
             view.close()
@@ -267,9 +269,12 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
             }
         }
         // Der Auswahl-Dialog braucht ein Fenster als Anker.
-        let label = NSTextField(labelWithString: "Teilen …")
+        let label = NSTextField(labelWithString: String(localized: "Teilen …", bundle: .module))
         label.alignment = .center
-        let window = makeWindow(title: "Teilen", content: label, size: NSSize(width: 280, height: 60), fullscreen: false) {}
+        let window = makeWindow(title: "Teilen", content: label, size: NSSize(width: 280, height: 60), fullscreen: false) { [weak self] in
+            // Fenster von Hand geschlossen: Manche Dienste melden sich dann nie mehr, das Script würde ewig warten.
+            for case let h as ShareHelper in self?.helpers ?? [] { h.cancel() }
+        }
         window.makeKeyAndOrderFront(nil)
         let helper = ShareHelper { [weak self, weak window] result in
             done(.success(result))
@@ -338,7 +343,7 @@ public final class MacUIHost: UIHost, @unchecked Sendable {
         else { throw WireError("invalid_params", "Widget-Baum nicht lesbar") }
         let host = NSHostingView(rootView: WidgetPreviewWindowContent(tree: tree, family: family))
         let size = NSSize(width: family.size.width + 80, height: family.size.height + 80)
-        let window = makeWindow(title: "Widget-Vorschau – \(family.title)", content: host, size: size, fullscreen: false) {
+        let window = makeWindow(title: String(localized: "Widget-Vorschau – \(family.title)", bundle: .module), content: host, size: size, fullscreen: false) {
             done(.success(nil))
         }
         window.styleMask.remove(.resizable)
@@ -415,6 +420,8 @@ final class ShareHelper: NSObject, NSSharingServicePickerDelegate, NSSharingServ
     init(_ finish: @escaping ([String: Any]) -> Void) {
         self.finish = finish
     }
+
+    func cancel() { end(["completed": false, "activityType": NSNull()]) }
 
     private func end(_ result: [String: Any]) {
         let f = finish

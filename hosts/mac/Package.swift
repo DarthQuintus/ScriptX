@@ -6,6 +6,7 @@ import PackageDescription
 
 let package = Package(
     name: "ScriptX",
+    defaultLocalization: "de",
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "scriptx", targets: ["scriptx"]),
@@ -14,8 +15,8 @@ let package = Package(
     ],
     targets: [
         // Widget-Baum, SwiftUI-Renderer und Ablage – ohne JavaScriptCore, auch für die Widget-Erweiterung
-        .target(name: "ScriptXWidgetKit"),
-        .target(name: "ScriptXKit", dependencies: ["ScriptXWidgetKit"]),
+        .target(name: "ScriptXWidgetKit", resources: [.process("Localizable.xcstrings")]),
+        .target(name: "ScriptXKit", dependencies: ["ScriptXWidgetKit"], resources: [.process("Localizable.xcstrings"), .copy("KeyTransfer.js")]),
         .executableTarget(name: "scriptx", dependencies: ["ScriptXKit"]),
         .testTarget(name: "ScriptXKitTests", dependencies: ["ScriptXKit", "ScriptXWidgetKit"]),
     ],

@@ -38,10 +38,123 @@ const CONTAINER_MEMBERS = `
   addImage(image): WidgetImage
   addSpacer(length): WidgetSpacer
   addStack(): WidgetStack
+  addProgress(value, options): WidgetStack
+  addButton(title, options)
+  addRefreshButton(title)
+  addToggle(title, isOn, options)
   setPadding(top, leading, bottom, trailing)
   useDefaultPadding()`;
 
+const CAL_DAYS = ['Today', 'Tomorrow', 'Yesterday', 'ThisWeek', 'NextWeek', 'LastWeek'];
+const ruleLines = (name, params) => `  static ${name}(${params}): RecurrenceRule
+  static ${name}EndDate(${params}, endDate): RecurrenceRule
+  static ${name}OccurrenceCount(${params}, occurrenceCount): RecurrenceRule`;
+
 export const API_TEXT = `
+class Calendar
+  identifier: string
+  title: string
+  isSubscribed: boolean
+  allowsContentModifications: boolean
+  color: Color
+  supportsAvailability(availability): boolean
+  save()
+  remove()
+  static forEvents(): Promise<Calendar[]>
+  static forReminders(): Promise<Calendar[]>
+  static forEventsByTitle(title): Promise<Calendar>
+  static forRemindersByTitle(title): Promise<Calendar>
+  static defaultForEvents(): Promise<Calendar>
+  static defaultForReminders(): Promise<Calendar>
+  static createForReminders(title): Promise<Calendar>
+  static findOrCreateForReminders(title): Promise<Calendar>
+  static presentPicker(allowMultiple): Promise<Calendar[]>
+
+class CalendarEvent()
+  identifier: string
+  title: string
+  location: string
+  notes: string
+  startDate: Date
+  endDate: Date
+  isAllDay: boolean
+  attendees: object[]
+  availability: string
+  timeZone: string
+  calendar: Calendar
+  addRecurrenceRule(recurrenceRule)
+  removeAllRecurrenceRules()
+  save()
+  remove()
+  presentEdit(): Promise<CalendarEvent>
+  static presentCreate(): Promise<CalendarEvent>
+  static between(startDate, endDate, calendars): Promise<CalendarEvent[]>
+${lines(CAL_DAYS, (d) => `  static ${d[0].toLowerCase()}${d.slice(1)}(calendars): Promise<CalendarEvent[]>`)}
+
+class Contact()
+  identifier: string
+${lines(['namePrefix', 'givenName', 'middleName', 'familyName', 'nickname', 'note', 'organizationName', 'departmentName', 'jobTitle'], (n) => `  ${n}: string`)}
+  birthday: Date
+  image: Image
+${lines(['emailAddresses', 'phoneNumbers', 'postalAddresses', 'socialProfiles', 'urlAddresses', 'dates'], (n) => `  ${n}: object[]`)}
+${lines(['NamePrefix', 'GiveName', 'MiddleName', 'FamilyName', 'Nickname', 'Birthday', 'EmailAddresses', 'PhoneNumbers', 'PostalAddresses', 'SocialProfiles', 'Image', 'Note', 'URLAddresses', 'OrganizationName', 'DepartmentName', 'JobTitle', 'Dates'], (n) => `  is${n}Available: boolean`)}
+  static all(containers): Promise<Contact[]>
+  static inGroups(groups): Promise<Contact[]>
+  static add(contact, containerIdentifier)
+  static update(contact)
+  static delete(contact)
+  static persistChanges(): Promise<void>
+
+class ContactsContainer
+  identifier: string
+  name: string
+  static default(): Promise<ContactsContainer>
+  static all(): Promise<ContactsContainer[]>
+  static withIdentifier(identifier): Promise<ContactsContainer>
+
+class ContactsGroup()
+  identifier: string
+  name: string
+  addMember(contact)
+  removeMember(contact)
+  static all(containers): Promise<ContactsGroup[]>
+  static add(group, containerIdentifier)
+  static update(group)
+  static delete(group)
+
+object Dictation
+  start(locale): Promise<string>
+
+class RecurrenceRule
+${lines(['daily', 'weekly', 'monthly', 'yearly'], (n) => ruleLines(n, 'interval'))}
+${ruleLines('complexWeekly', 'interval, daysOfTheWeek, setPositions')}
+${ruleLines('complexMonthly', 'interval, daysOfTheWeek, daysOfTheMonth, setPositions')}
+${ruleLines('complexYearly', 'interval, daysOfTheWeek, monthsOfTheYear, weeksOfTheYear, daysOfTheYear, setPositions')}
+
+class Reminder()
+  identifier: string
+  title: string
+  notes: string
+  isCompleted: boolean
+  isOverdue: boolean
+  priority: number
+  dueDate: Date
+  dueDateIncludesTime: boolean
+  completionDate: Date
+  creationDate: Date
+  calendar: Calendar
+  addRecurrenceRule(recurrenceRule)
+  removeAllRecurrenceRules()
+  save()
+  remove()
+${lines(['all', 'allCompleted', 'allIncomplete', 'scheduled', 'completedToday', 'completedThisWeek', 'completedLastWeek'], (n) => `  static ${n}(calendars): Promise<Reminder[]>`)}
+  static completedBetween(startDate, endDate, calendars): Promise<Reminder[]>
+${lines(['all', 'completed', 'incomplete'], (s) => `${lines(CAL_DAYS, (d) => `  static ${s}Due${d}(calendars): Promise<Reminder[]>`)}
+  static ${s}DueBetween(startDate, endDate, calendars): Promise<Reminder[]>`)}
+
+object Speech
+  speak(text)
+
 class AI(provider)
   provider: string
   instructions: string
@@ -63,6 +176,7 @@ class Alert()
   addTextField(placeholder, text): TextField
   addSecureTextField(placeholder, text): TextField
   textFieldValue(index): string
+  present(): Promise<number>
   presentAlert(): Promise<number>
   presentSheet(): Promise<number>
 
@@ -152,6 +266,7 @@ class DrawContext()
   respectScreenScale: boolean
   opaque: boolean
   getImage(): Image
+  setFontSize(size)
   drawImageInRect(image, rect)
   drawImageAtPoint(image, point)
   setFillColor(color)
@@ -242,10 +357,12 @@ class ListWidget()
 ${CONTAINER_MEMBERS}
   refreshAfterDate: Date
   addAccessoryWidgetBackground: boolean
+  backgroundStyle: string
   presentSmall(): Promise<void>
   presentMedium(): Promise<void>
   presentLarge(): Promise<void>
   presentExtraLarge(): Promise<void>
+  presentExtraLargePortrait(): Promise<void>
   presentAccessoryInline(): Promise<void>
   presentAccessoryCircular(): Promise<void>
   presentAccessoryRectangular(): Promise<void>
@@ -525,6 +642,7 @@ ${CONTAINER_MEMBERS}
   cornerRadius: number
   borderWidth: number
   borderColor: Color
+  setAction(title, options)
   topAlignContent()
   centerAlignContent()
   bottomAlignContent()
@@ -553,6 +671,10 @@ object args
   queryParameters: object
   shortcutParameter: object
   widgetParameter: string
+  widgetAction: object
+  siriShortcutArguments: object
+  all: object[]
+  length: number
   notification: Notification
 
 object config
@@ -569,6 +691,7 @@ object console
   log(message)
   warn(message)
   error(message)
+  logError(message)
 
 object module
   filename: string

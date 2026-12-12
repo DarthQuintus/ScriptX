@@ -1,0 +1,22 @@
+{
+  "sourceLanguage": "de",
+  "version": "1.0",
+  "strings": {
+    "Script mit ${applicationName} ausführen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script mit ${applicationName} ausführen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run script with ${applicationName}"
+          }
+        }
+      }
+    }
+  }
+}

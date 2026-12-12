@@ -73,9 +73,9 @@ public struct WidgetBackgroundView: View {
             if family.isAccessory {
                 if tree.addAccessoryWidgetBackground { Color.gray.opacity(0.3) } else { Color.clear }
             } else {
-                Color(nsColor: .windowBackgroundColor)
+                if !tree.isTransparent { Color(nsColor: .windowBackgroundColor) }
             }
-            BackgroundLayers(color: tree.backgroundColor, gradient: tree.backgroundGradient, image: tree.backgroundImage, ctx: ctx)
+            if !tree.isTransparent { BackgroundLayers(color: tree.backgroundColor, gradient: tree.backgroundGradient, image: tree.backgroundImage, ctx: ctx) }
         }
     }
 }
@@ -138,6 +138,7 @@ struct ElementView: View {
         case .date(let t): TextElementView(el: t, isDate: true, vertical: vertical, ctx: ctx)
         case .image(let i): ImageElementView(el: i, vertical: vertical, ctx: ctx)
         case .stack(let s): StackElementView(el: s, ctx: ctx)
+        case .control(let c): ControlElementView(el: c, ctx: ctx)
         case .spacer(let length):
             if let length {
                 if vertical { Spacer(minLength: 0).frame(height: length) } else { Spacer(minLength: 0).frame(width: length) }
@@ -230,10 +231,12 @@ struct StackElementView: View {
         content
             .padding(insets)
             .frame(width: fixed(el.size?.width), height: fixed(el.size?.height))
+            .background { if let p = el.progress { ProgressBackground(progress: p, ctx: ctx) } }
             .background(BackgroundLayers(color: el.backgroundColor, gradient: el.backgroundGradient, image: el.backgroundImage, ctx: ctx))
             .clipShape(shape)
             .overlay { BorderView(shape: shape, color: ctx.color(el.borderColor), width: el.borderWidth ?? 0) }
             .modifier(LinkModifier(url: el.url))
+            .modifier(ActionModifier(action: el.action))
     }
 
     @ViewBuilder private var content: some View {
@@ -266,6 +269,99 @@ struct StackElementView: View {
 
     private var horizontalAlignment: HorizontalAlignment {
         switch el.align { case "center": return .center; case "bottom": return .trailing; default: return .leading }
+    }
+}
+
+/// Ring oder Balken hinter dem Inhalt eines Stacks.
+struct ProgressBackground: View {
+    let progress: WidgetProgress
+    let ctx: RenderContext
+
+    var body: some View {
+        let on = ctx.color(progress.progressColor) ?? .blue
+        let off = ctx.color(progress.trackColor) ?? .gray.opacity(0.25)
+        let part = max(0, min(1, progress.value / 100))
+        if progress.style == "linear" {
+            GeometryReader { geo in
+                Capsule().fill(off)
+                Capsule().fill(on).frame(width: geo.size.width * part)
+            }
+        } else {
+            let line = StrokeStyle(lineWidth: progress.thickness, lineCap: .round)
+            ZStack {
+                Circle().stroke(off, lineWidth: progress.thickness)
+                Circle().trim(from: 0, to: part).stroke(on, style: line).rotationEffect(.degrees(-90))
+            }
+            .padding(progress.thickness / 2)
+        }
+    }
+}
+
+/// Macht aus einer Ansicht ein Bedienelement. Nur die Widget-Erweiterung kann das (AppIntents); ohne sie sind die
+/// Elemente – etwa in der Vorschau – nur zu sehen.
+public struct WidgetActionBuilder: @unchecked Sendable {
+    let button: @MainActor (WidgetAction?, AnyView) -> AnyView
+    /// Aktion mit dem gewünschten neuen Zustand, gezeigter Zustand, Beschriftung
+    let toggle: @MainActor (WidgetAction, Bool, AnyView) -> AnyView
+
+    public init(button: @escaping @MainActor (WidgetAction?, AnyView) -> AnyView, toggle: @escaping @MainActor (WidgetAction, Bool, AnyView) -> AnyView) {
+        self.button = button
+        self.toggle = toggle
+    }
+}
+
+private struct WidgetActionBuilderKey: EnvironmentKey {
+    static let defaultValue: WidgetActionBuilder? = nil
+}
+
+public extension EnvironmentValues {
+    var widgetActionBuilder: WidgetActionBuilder? {
+        get { self[WidgetActionBuilderKey.self] }
+        set { self[WidgetActionBuilderKey.self] = newValue }
+    }
+}
+
+struct ControlElementView: View {
+    let el: WidgetControlElement
+    let ctx: RenderContext
+    @Environment(\.widgetActionBuilder) private var builder
+
+    var body: some View {
+        if let isOn = el.isOn {
+            if let builder, let id = el.action {
+                builder.toggle(WidgetAction(id: id, isOn: !isOn), isOn, AnyView(label.frame(maxWidth: .infinity, alignment: .leading)))
+            } else {
+                HStack(spacing: 6) {
+                    label
+                    Spacer(minLength: 0)
+                    Capsule().fill(isOn ? Color.green : .gray.opacity(0.4)).frame(width: 32, height: 18)
+                        .overlay(alignment: isOn ? .trailing : .leading) { Circle().fill(.white).padding(2) }
+                }
+            }
+        } else if let builder {
+            builder.button(el.action.map { WidgetAction(id: $0) }, AnyView(pill))
+        } else {
+            pill
+        }
+    }
+
+    private var label: some View { Text(verbatim: el.title).font(.system(size: 13)).lineLimit(1) }
+    private var pill: some View {
+        label.padding(.horizontal, 12).padding(.vertical, 5).background(Capsule().fill(.gray.opacity(0.2)))
+    }
+}
+
+/// Antippbarer Stack (setAction).
+struct ActionModifier: ViewModifier {
+    let action: WidgetStackElement.Action?
+    @Environment(\.widgetActionBuilder) private var builder
+
+    func body(content: Content) -> some View {
+        if let action, let builder {
+            builder.button(WidgetAction(id: action.id), AnyView(content.contentShape(Rectangle()))).accessibilityLabel(action.title)
+        } else {
+            content
+        }
     }
 }
 

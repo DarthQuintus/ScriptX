@@ -11,10 +11,12 @@ public struct WidgetTree: Decodable, Sendable {
     public var url: String?
     public var refreshAfter: Double?
     public var addAccessoryWidgetBackground: Bool
+    /// backgroundStyle = "transparent": kein Hintergrund
+    public var isTransparent: Bool
     public var children: [WidgetElement]
 
     enum CodingKeys: String, CodingKey {
-        case backgroundColor, backgroundImage, backgroundGradient, padding, spacing, url, refreshAfter, addAccessoryWidgetBackground, children
+        case backgroundColor, backgroundImage, backgroundGradient, padding, spacing, url, refreshAfter, addAccessoryWidgetBackground, backgroundStyle, children
     }
 
     public init(from decoder: Decoder) throws {
@@ -27,6 +29,7 @@ public struct WidgetTree: Decodable, Sendable {
         url = try c.decodeIfPresent(String.self, forKey: .url)
         refreshAfter = try c.decodeIfPresent(Double.self, forKey: .refreshAfter)
         addAccessoryWidgetBackground = try c.decodeIfPresent(Bool.self, forKey: .addAccessoryWidgetBackground) ?? false
+        isTransparent = try c.decodeIfPresent(String.self, forKey: .backgroundStyle) == "transparent"
         children = try c.decodeIfPresent([WidgetElement].self, forKey: .children) ?? []
     }
 
@@ -182,9 +185,47 @@ public struct WidgetStackElement: Decodable, Sendable {
     public var borderWidth: Double?
     public var borderColor: WidgetColor?
     public var url: String?
+    public var progress: WidgetProgress?
+    public var action: Action?
     public var children: [WidgetElement]?
 
+    /// Widget-Aktion beim Antippen (setAction).
+    public struct Action: Decodable, Sendable {
+        public var title: String
+        public var id: String
+    }
+
     public var isVertical: Bool { layout == "vertical" }
+}
+
+/// Fortschritt hinter dem Inhalt eines Stacks (addProgress).
+public struct WidgetProgress: Decodable, Sendable {
+    public var style: String
+    public var value: Double
+    public var thickness: Double
+    public var progressColor: WidgetColor?
+    public var trackColor: WidgetColor?
+}
+
+/// Knopf oder Schalter (addButton, addRefreshButton, addToggle).
+public struct WidgetControlElement: Decodable, Sendable {
+    public var title: String
+    /// nil = nur neu laden
+    public var action: String?
+    /// nur Schalter: gezeigter Zustand
+    public var isOn: Bool?
+}
+
+/// Was ein Bedienelement auslöst (→ args.widgetAction).
+public struct WidgetAction: Codable, Hashable, Sendable {
+    public var id: String
+    /// nur Schalter: gewünschter Zustand
+    public var isOn: Bool?
+
+    public init(id: String, isOn: Bool? = nil) {
+        self.id = id
+        self.isOn = isOn
+    }
 }
 
 public indirect enum WidgetElement: Decodable, Sendable {
@@ -193,6 +234,7 @@ public indirect enum WidgetElement: Decodable, Sendable {
     case image(WidgetImageElement)
     case spacer(Double?)
     case stack(WidgetStackElement)
+    case control(WidgetControlElement)
     case unknown
 
     enum CodingKeys: String, CodingKey { case type, length }
@@ -204,6 +246,7 @@ public indirect enum WidgetElement: Decodable, Sendable {
         case "date": self = .date(try WidgetTextElement(from: decoder))
         case "image": self = .image(try WidgetImageElement(from: decoder))
         case "spacer": self = .spacer(try c.decodeIfPresent(Double.self, forKey: .length))
+        case "button", "toggle": self = .control(try WidgetControlElement(from: decoder))
         case "stack": self = .stack(try WidgetStackElement(from: decoder))
         default: self = .unknown
         }
@@ -212,7 +255,7 @@ public indirect enum WidgetElement: Decodable, Sendable {
 
 /// Widget-Familien mit ungefährer Größe auf dem Mac (wie WIDGET_FAMILIES im Kern).
 public enum WidgetFamilyName: String, CaseIterable, Sendable {
-    case small, medium, large, extraLarge, accessoryCircular, accessoryRectangular, accessoryInline
+    case small, medium, large, extraLarge, extraLargePortrait, accessoryCircular, accessoryRectangular, accessoryInline
 
     public var size: CGSize {
         switch self {
@@ -220,6 +263,7 @@ public enum WidgetFamilyName: String, CaseIterable, Sendable {
         case .medium: return CGSize(width: 364, height: 170)
         case .large: return CGSize(width: 364, height: 382)
         case .extraLarge: return CGSize(width: 764, height: 382)
+        case .extraLargePortrait: return CGSize(width: 382, height: 764)
         case .accessoryCircular: return CGSize(width: 76, height: 76)
         case .accessoryRectangular: return CGSize(width: 172, height: 76)
         case .accessoryInline: return CGSize(width: 257, height: 26)
@@ -228,16 +272,17 @@ public enum WidgetFamilyName: String, CaseIterable, Sendable {
 
     public var isAccessory: Bool { rawValue.hasPrefix("accessory") }
 
-    /// Deutscher Name für Menüs und Fenstertitel.
+    /// Name für Menüs und Fenstertitel (übersetzt).
     public var title: String {
         switch self {
-        case .small: return "Klein"
-        case .medium: return "Mittel"
-        case .large: return "Groß"
-        case .extraLarge: return "Extragroß"
-        case .accessoryCircular: return "Rund (Sperrbildschirm)"
-        case .accessoryRectangular: return "Rechteckig (Sperrbildschirm)"
-        case .accessoryInline: return "Einzeilig (Sperrbildschirm)"
+        case .small: return String(localized: "Klein", bundle: .module)
+        case .medium: return String(localized: "Mittel", bundle: .module)
+        case .large: return String(localized: "Groß", bundle: .module)
+        case .extraLarge: return String(localized: "Extragroß", bundle: .module)
+        case .extraLargePortrait: return String(localized: "Extragroß hochkant", bundle: .module)
+        case .accessoryCircular: return String(localized: "Rund (Sperrbildschirm)", bundle: .module)
+        case .accessoryRectangular: return String(localized: "Rechteckig (Sperrbildschirm)", bundle: .module)
+        case .accessoryInline: return String(localized: "Einzeilig (Sperrbildschirm)", bundle: .module)
         }
     }
 }

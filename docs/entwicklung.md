@@ -58,7 +58,7 @@ Der Mac-Schlüsselbund (`Keychain`) ist nicht mit dem des iPads abgeglichen: API
 eingeben. Einträge liegen als „Generisches Passwort“ mit Dienst „ScriptX“ im Anmelde-Schlüsselbund.
 
 Ein anderer Scripts-Ordner lässt sich mit `--root`, der Umgebungsvariable `SCRIPTX_ICLOUD` oder
-`defaults write local.scriptx.mac icloudRoot <Ordner>` einstellen.
+in der App unter Einstellungen › Ordner einstellen (gilt dann auch für `scriptx` im Terminal).
 
 ## Widgets auf dem Schreibtisch
 

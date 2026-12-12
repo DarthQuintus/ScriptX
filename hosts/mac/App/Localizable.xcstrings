@@ -1,0 +1,2982 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "${script} mit ${input} ausführen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run ${script} with ${input}"
+          }
+        }
+      }
+    },
+    "%@ ausführen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run %@"
+          }
+        }
+      }
+    },
+    "%@ bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit %@"
+          }
+        }
+      }
+    },
+    "%@ gestartet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ started"
+          }
+        }
+      }
+    },
+    "%@ stoppen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop %@"
+          }
+        }
+      }
+    },
+    "%@ wurde nicht aktualisiert. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ wurde nicht aktualisiert. %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was not updated. %@"
+          }
+        }
+      }
+    },
+    "%@ – Widget %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ – Widget %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – %2$@ widget"
+          }
+        }
+      }
+    },
+    "%@%@": {
+      "shouldTranslate": false
+    },
+    "%@: %@%@": {
+      "shouldTranslate": false
+    },
+    "%lld": {
+      "shouldTranslate": false
+    },
+    "(Zeile %lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(line %lld)"
+          }
+        }
+      }
+    },
+    "1. Installiere Scriptable auf dem iPhone oder iPad und öffne es einmal.\n2. Schalte dort und auf diesem Mac iCloud Drive ein (gleicher Apple Account).\n3. Warte kurz, bis der Ordner „Scriptable“ in iCloud Drive erscheint.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Install Scriptable on your iPhone or iPad and open it once.\n2. Turn on iCloud Drive there and on this Mac (same Apple Account).\n3. Wait a moment until the “Scriptable” folder appears in iCloud Drive."
+          }
+        }
+      }
+    },
+    "Abbrechen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Adressen wie scriptable:///run/… lenkt ScriptX auf sich um. Für neue Links gibt URLScheme.forRunningScript() eine scriptx://-Adresse.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX redirects addresses like scriptable:///run/… to itself. For new links, URLScheme.forRunningScript() returns a scriptx:// address."
+          }
+        }
+      }
+    },
+    "Alerts, Datumsauswahl sowie Kalender- und Kontaktdialoge sehen aus wie Mac-Dialoge und sind teils einfacher als auf dem iPad. Contact.note bleibt leer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts, date pickers and calendar and contact dialogs look like Mac dialogs and are sometimes simpler than on the iPad. Contact.note stays empty."
+          }
+        }
+      }
+    },
+    "Alle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "Alle Scripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Scripts"
+          }
+        }
+      }
+    },
+    "Alle Scripts (⌘1)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Scripts (⌘1)"
+          }
+        }
+      }
+    },
+    "Alle Töne werden zum Standardton. Script-Ansichten in Mitteilungen (runsInNotification) gibt es nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All sounds become the default sound. Script views in notifications (runsInNotification) are not available."
+          }
+        }
+      }
+    },
+    "Allgemein": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      }
+    },
+    "Anderen Ordner wählen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Another Folder…"
+          }
+        }
+      }
+    },
+    "Anders auf dem Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Different on the Mac"
+          }
+        }
+      }
+    },
+    "Anlegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        }
+      }
+    },
+    "Anmeldeobjekte öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Login Items"
+          }
+        }
+      }
+    },
+    "Artikel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Articles"
+          }
+        }
+      }
+    },
+    "Auf dem Mac gibt es nur die Widgets für den Schreibtisch: klein, mittel, groß und extragroß.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac only has desktop widgets: small, medium, large and extra large."
+          }
+        }
+      }
+    },
+    "Auf iPhone und iPad liegt er im Schlüsselbund von Scriptable, der nicht mit dem Mac abgeglichen wird. Gib den Wert hier einmal ein – ScriptX sichert ihn im Schlüsselbund dieses Macs. Alle auf einmal: Einstellungen › Schlüsselbund › Vom iPad übertragen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On iPhone and iPad it’s stored in Scriptable’s keychain, which isn’t synced with the Mac. Enter the value here once – ScriptX saves it in this Mac’s keychain. All at once: Settings › Keychain › Transfer from iPad."
+          }
+        }
+      }
+    },
+    "Aufnehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record"
+          }
+        }
+      }
+    },
+    "Aus: config.runsInApp ist false, wie bei Scriptable im Hintergrund.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: config.runsInApp is false, as in Scriptable in the background."
+          }
+        }
+      }
+    },
+    "Ausführen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        }
+      }
+    },
+    "Aussehen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance…"
+          }
+        }
+      }
+    },
+    "Auswählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose"
+          }
+        }
+      }
+    },
+    "Automatisch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        }
+      }
+    },
+    "Autos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cars"
+          }
+        }
+      }
+    },
+    "Bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
+      }
+    },
+    "Bei der Anmeldung starten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at Login"
+          }
+        }
+      }
+    },
+    "Beispiele dazulegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Examples"
+          }
+        }
+      }
+    },
+    "Bekannte Scripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known scripts"
+          }
+        }
+      }
+    },
+    "Blau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue"
+          }
+        }
+      }
+    },
+    "Braun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brown"
+          }
+        }
+      }
+    },
+    "Das Helfer-Script „%@“ liegt im Scriptable-Ordner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper script “%@” is in the Scriptable folder."
+          }
+        }
+      }
+    },
+    "Das Script bekommt ein Objekt statt Text.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script receives an object instead of text."
+          }
+        }
+      }
+    },
+    "Das Script wurde außerhalb geändert, hier gibt es ungesicherte Änderungen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script was changed elsewhere, and there are unsaved changes here."
+          }
+        }
+      }
+    },
+    "Das Script wurde gelöscht, hier gibt es ungesicherte Änderungen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script was deleted, and there are unsaved changes here."
+          }
+        }
+      }
+    },
+    "Das geht nur mit dem Scriptable-Ordner in iCloud Drive (Einstellungen › Ordner).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This only works with the Scriptable folder in iCloud Drive (Settings › Folder)."
+          }
+        }
+      }
+    },
+    "Datei oder Ordner wählen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose File or Folder…"
+          }
+        }
+      }
+    },
+    "Dateien": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        }
+      }
+    },
+    "Datenschutz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
+    "Deine Scriptable-Scripts laufen in ScriptX unverändert. Ein paar Dinge gehen auf dem Mac aber anders – oder gar nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Scriptable scripts run in ScriptX unchanged. A few things work differently on the Mac – or not at all."
+          }
+        }
+      }
+    },
+    "Der Editor kennt die Scriptable-Befehle. Die Galerie zeigt Widgets und Scripts aus dem Netz.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The editor knows the Scriptable API. The gallery shows widgets and scripts from the web."
+          }
+        }
+      }
+    },
+    "Der Scriptable-Ordner ist noch nicht da: Installiere Scriptable auf dem iPhone oder iPad und öffne es einmal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Scriptable folder isn’t there yet: install Scriptable on your iPhone or iPad and open it once."
+          }
+        }
+      }
+    },
+    "Der eingestellte Ordner „%@“ ist nicht da. Wo liegen deine Scripts?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder “%@” can’t be found. Where are your scripts?"
+          }
+        }
+      }
+    },
+    "Dialoge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialogs"
+          }
+        }
+      }
+    },
+    "Die Anfragen laufen über dein Claude-Abo und zählen zu deinem Kontingent. Was das Script mitschickt, geht an Anthropic.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests use your Claude subscription and count toward your usage limits. Whatever the script sends goes to Anthropic."
+          }
+        }
+      }
+    },
+    "Die Kürzel gelten überall, solange ScriptX läuft.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcuts work everywhere while ScriptX is running."
+          }
+        }
+      }
+    },
+    "Die Scripts der Schreibtisch-Widgets laufen in ScriptX. Damit sie aktuell bleiben, schalte in den Einstellungen „Bei der Anmeldung starten“ ein. Knöpfe in Widgets wirken nur, solange ScriptX läuft.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scripts behind desktop widgets run in ScriptX. To keep them up to date, turn on “Open at Login” in Settings. Buttons in widgets only work while ScriptX is running."
+          }
+        }
+      }
+    },
+    "Diese Scripts dürfen Claude über dein Abo fragen. Andere Scripts fragen vorher nach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These scripts may ask Claude using your subscription. Other scripts ask first."
+          }
+        }
+      }
+    },
+    "Diese Übersicht findest du jederzeit im Menü Hilfe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can find this overview in the Help menu at any time."
+          }
+        }
+      }
+    },
+    "Dieselben Scripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same scripts"
+          }
+        }
+      }
+    },
+    "Download-Helfer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Helpers"
+          }
+        }
+      }
+    },
+    "Du brauchst Scriptable dafür nicht. Umstellen kannst du später in den Einstellungen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You don’t need Scriptable for this. You can change it later in Settings."
+          }
+        }
+      }
+    },
+    "Du hast Version %@. Lade die neue Version und ersetze ScriptX im Ordner „Programme“ – deine Scripts und Einstellungen bleiben erhalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have version %@. Download the new version and replace ScriptX in the Applications folder – your scripts and settings are kept."
+          }
+        }
+      }
+    },
+    "Dunkelgrau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark Gray"
+          }
+        }
+      }
+    },
+    "Editor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor"
+          }
+        }
+      }
+    },
+    "Editor anzeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Editor"
+          }
+        }
+      }
+    },
+    "Editor ein- und ausblenden (⌘E)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show or Hide Editor (⌘E)"
+          }
+        }
+      }
+    },
+    "Editor und Galerie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor and gallery"
+          }
+        }
+      }
+    },
+    "Eigene Farbe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Color"
+          }
+        }
+      }
+    },
+    "Eigener Ordner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Folder"
+          }
+        }
+      }
+    },
+    "Eigenes Bild …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Image…"
+          }
+        }
+      }
+    },
+    "Eine andere App oder Webseite möchte „%@“ starten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app or website wants to run “%@”."
+          }
+        }
+      }
+    },
+    "Eingabe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input"
+          }
+        }
+      }
+    },
+    "Eingabe als JSON lesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parse Input as JSON"
+          }
+        }
+      }
+    },
+    "Einkaufen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shopping"
+          }
+        }
+      }
+    },
+    "Einlesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        }
+      }
+    },
+    "Einstellungen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings…"
+          }
+        }
+      }
+    },
+    "Empfohlen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended"
+          }
+        }
+      }
+    },
+    "Entziehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoke"
+          }
+        }
+      }
+    },
+    "Erkennen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detecting ScriptX"
+          }
+        }
+      }
+    },
+    "Erlauben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        }
+      }
+    },
+    "Erneut versuchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "Essen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food"
+          }
+        }
+      }
+    },
+    "Farbe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        }
+      }
+    },
+    "Farbe …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color…"
+          }
+        }
+      }
+    },
+    "Fast die ganze Scriptable-Schnittstelle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost the entire Scriptable API"
+          }
+        }
+      }
+    },
+    "Fehler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error"
+          }
+        }
+      }
+    },
+    "Fertig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Finanzen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finance"
+          }
+        }
+      }
+    },
+    "Freigaben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permissions"
+          }
+        }
+      }
+    },
+    "Freizeit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leisure"
+          }
+        }
+      }
+    },
+    "Führt ein Scriptable-Script in ScriptX aus und liefert den Text aus Script.setShortcutOutput().": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs a Scriptable script in ScriptX and returns the text from Script.setShortcutOutput()."
+          }
+        }
+      }
+    },
+    "Für Scripts, die Dateien über FileManager.bookmarkedPath(\"Name\") öffnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For scripts that open files via FileManager.bookmarkedPath(\"Name\")."
+          }
+        }
+      }
+    },
+    "Galerie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gallery"
+          }
+        }
+      }
+    },
+    "Galerie durchsuchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Gallery"
+          }
+        }
+      }
+    },
+    "Galerie neu laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload Gallery"
+          }
+        }
+      }
+    },
+    "Galerie nicht erreichbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gallery Unavailable"
+          }
+        }
+      }
+    },
+    "Galerie wird geladen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading Gallery…"
+          }
+        }
+      }
+    },
+    "Gelb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow"
+          }
+        }
+      }
+    },
+    "Genauso wie in Scriptable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just like in Scriptable"
+          }
+        }
+      }
+    },
+    "Gesundheit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health"
+          }
+        }
+      }
+    },
+    "Geänderte Datei laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load Changed File"
+          }
+        }
+      }
+    },
+    "Grau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gray"
+          }
+        }
+      }
+    },
+    "Grün": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        }
+      }
+    },
+    "Helfer-Script in den Scriptable-Ordner legen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Helper Script to Scriptable Folder"
+          }
+        }
+      }
+    },
+    "Helfer-Script wieder entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Helper Script"
+          }
+        }
+      }
+    },
+    "Hellblau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light Blue"
+          }
+        }
+      }
+    },
+    "Hellgrün": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light Green"
+          }
+        }
+      }
+    },
+    "Herunterladen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        }
+      }
+    },
+    "Hinzufügen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add…"
+          }
+        }
+      }
+    },
+    "Im Browser öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Browser"
+          }
+        }
+      }
+    },
+    "Im Finder zeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        }
+      }
+    },
+    "Im Script: args.fileURLs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the script: args.fileURLs"
+          }
+        }
+      }
+    },
+    "Im Script: args.shortcutParameter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the script: args.shortcutParameter"
+          }
+        }
+      }
+    },
+    "Im Scripts-Ordner liegen noch keine Scripts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no scripts in the scripts folder yet."
+          }
+        }
+      }
+    },
+    "Im Standardprogramm öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Default App"
+          }
+        }
+      }
+    },
+    "In %@ öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in %@"
+          }
+        }
+      }
+    },
+    "In VS Code öffnen (nicht installiert)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in VS Code (not installed)"
+          }
+        }
+      }
+    },
+    "In der App ausführen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run in App"
+          }
+        }
+      }
+    },
+    "In welchem Ordner liegen deine Scripts?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which folder contains your scripts?"
+          }
+        }
+      }
+    },
+    "Indigo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indigo"
+          }
+        }
+      }
+    },
+    "Jetzt aktualisieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Now"
+          }
+        }
+      }
+    },
+    "KI erlaubt für": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI allowed for"
+          }
+        }
+      }
+    },
+    "KI im Script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI in your scripts"
+          }
+        }
+      }
+    },
+    "Kalender": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        }
+      }
+    },
+    "Kalender, Kontakte, Standort, Fotos oder Mikrofon fragt macOS erst ab, wenn ein Script sie wirklich benutzt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS only asks for calendar, contacts, location, photos or microphone access when a script actually uses them."
+          }
+        }
+      }
+    },
+    "Kamera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera"
+          }
+        }
+      }
+    },
+    "Kein Widget gesetzt – im Widget-Modus muss das Script Script.setWidget(…) aufrufen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No widget set – in widget mode the script must call Script.setWidget(…)."
+          }
+        }
+      }
+    },
+    "Keine Scripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Scripts"
+          }
+        }
+      }
+    },
+    "Klicken und Tasten drücken – Esc bricht ab, ⌫ entfernt das Kürzel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click and press keys – Esc cancels, ⌫ removes the shortcut"
+          }
+        }
+      }
+    },
+    "Konsole leeren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Console"
+          }
+        }
+      }
+    },
+    "Konsole leeren (⌘K)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Console (⌘K)"
+          }
+        }
+      }
+    },
+    "Konsole – Ausgaben von console.log erscheinen hier. ⌘R startet das Script.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Console – output from console.log appears here. ⌘R runs the script."
+          }
+        }
+      }
+    },
+    "Kunst": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art"
+          }
+        }
+      }
+    },
+    "Kurzbefehle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcuts"
+          }
+        }
+      }
+    },
+    "Lesen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading"
+          }
+        }
+      }
+    },
+    "Lesezeichen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmarks"
+          }
+        }
+      }
+    },
+    "Lesezeichen entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Bookmark"
+          }
+        }
+      }
+    },
+    "Link kopieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Link"
+          }
+        }
+      }
+    },
+    "Links auf Scripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links to scripts"
+          }
+        }
+      }
+    },
+    "Los geht’s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let’s Go"
+          }
+        }
+      }
+    },
+    "Löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Medien": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media"
+          }
+        }
+      }
+    },
+    "Mehr im Netz": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More on the Web"
+          }
+        }
+      }
+    },
+    "Meine Fassung sichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save My Version"
+          }
+        }
+      }
+    },
+    "Mit der Klasse AI fragt ein Script Claude über dein eigenes Abo. Vor der ersten Nutzung fragt ScriptX nach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the AI class, a script asks Claude using your own subscription. ScriptX asks you before the first use."
+          }
+        }
+      }
+    },
+    "Mit iPhone und iPad zusammen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Together with iPhone and iPad"
+          }
+        }
+      }
+    },
+    "Mitteilungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
+    "Mobilfunk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile"
+          }
+        }
+      }
+    },
+    "Musik": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music"
+          }
+        }
+      }
+    },
+    "Nach Updates suchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
+          }
+        }
+      }
+    },
+    "Nach Updates suchen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Name, wie ihn das Script bei Keychain.get verwendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name the script uses with Keychain.get."
+          }
+        }
+      }
+    },
+    "Neu laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        }
+      }
+    },
+    "Neuer Wert für „%@“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New value for “%@”"
+          }
+        }
+      }
+    },
+    "Neues Script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Script"
+          }
+        }
+      }
+    },
+    "Neues Script (⌘N)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Script (⌘N)"
+          }
+        }
+      }
+    },
+    "Neues Script …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Script…"
+          }
+        }
+      }
+    },
+    "Nicht erlauben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t Allow"
+          }
+        }
+      }
+    },
+    "Nicht gestartet: Die Änderungen im Editor ließen sich nicht sichern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not started: the changes in the editor could not be saved."
+          }
+        }
+      }
+    },
+    "Noch kein Script darf die KI nutzen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No script may use AI yet."
+          }
+        }
+      }
+    },
+    "Noch keine Datei vom iPad.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No file from the iPad yet."
+          }
+        }
+      }
+    },
+    "Noch keine Schlüssel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No keys yet."
+          }
+        }
+      }
+    },
+    "Noch nicht gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found yet."
+          }
+        }
+      }
+    },
+    "Nur auf diesem Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on This Mac"
+          }
+        }
+      }
+    },
+    "Nur auf iPhone und iPad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on iPhone and iPad"
+          }
+        }
+      }
+    },
+    "Nur in ScriptX": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only in ScriptX"
+          }
+        }
+      }
+    },
+    "Nutze in der Kurzbefehle-App die Aktion „Script ausführen“ von ScriptX. Läuft das Script schon, meldet sie einen Fehler.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the Shortcuts app, use ScriptX’s “Run Script” action. If the script is already running, it reports an error."
+          }
+        }
+      }
+    },
+    "Nächster Lauf: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next run: %@"
+          }
+        }
+      }
+    },
+    "Orange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        }
+      }
+    },
+    "Ordner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        }
+      }
+    },
+    "Ordner öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Folder"
+          }
+        }
+      }
+    },
+    "Ordner „ScriptX“ anlegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create “ScriptX” Folder"
+          }
+        }
+      }
+    },
+    "Passend zum eigenen Symbol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matching the custom icon"
+          }
+        }
+      }
+    },
+    "Passwort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "Photos.fromCamera() gibt es auf dem Mac nicht. Das Script bekommt eine klare Fehlermeldung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos.fromCamera() isn’t available on the Mac. The script gets a clear error message."
+          }
+        }
+      }
+    },
+    "Pink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pink"
+          }
+        }
+      }
+    },
+    "Quelltext ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Source"
+          }
+        }
+      }
+    },
+    "Reisen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traveling"
+          }
+        }
+      }
+    },
+    "Rot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red"
+          }
+        }
+      }
+    },
+    "Rückfragen zurücksetzen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Confirmations…"
+          }
+        }
+      }
+    },
+    "Rückfragen zurücksetzen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset confirmations?"
+          }
+        }
+      }
+    },
+    "Sammlung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collection"
+          }
+        }
+      }
+    },
+    "Sammlung im Browser öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Collection in Browser"
+          }
+        }
+      }
+    },
+    "Schlüssel auf diesem Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keys on This Mac"
+          }
+        }
+      }
+    },
+    "Schlüssel hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Key"
+          }
+        }
+      }
+    },
+    "Schlüssel löschen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete key?"
+          }
+        }
+      }
+    },
+    "Schlüsselbund": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain"
+          }
+        }
+      }
+    },
+    "Script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script"
+          }
+        }
+      }
+    },
+    "Script ausführen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Script"
+          }
+        }
+      }
+    },
+    "Script wie im Widget laufen lassen und das Widget anzeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the script as a widget and show the widget"
+          }
+        }
+      }
+    },
+    "Script „%@“ nicht gefunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script “%@” not found"
+          }
+        }
+      }
+    },
+    "ScriptX": {
+      "shouldTranslate": false
+    },
+    "ScriptX %@ ist verfügbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX %@ is available."
+          }
+        }
+      }
+    },
+    "ScriptX auf GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX on GitHub"
+          }
+        }
+      }
+    },
+    "ScriptX beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit ScriptX"
+          }
+        }
+      }
+    },
+    "ScriptX fragt dann bei jedem Script wieder nach, bevor es von außen startet oder die KI nutzt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX will then ask again for every script before it is started from outside or uses AI."
+          }
+        }
+      }
+    },
+    "ScriptX ist aktuell.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX is up to date."
+          }
+        }
+      }
+    },
+    "ScriptX liest den Scriptable-Ordner in iCloud Drive. Was du auf dem iPad änderst, läuft kurz darauf auch am Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX reads the Scriptable folder in iCloud Drive. What you change on the iPad runs on the Mac shortly after."
+          }
+        }
+      }
+    },
+    "ScriptX startet dann ohne Fenster und hält die Widgets auf dem Schreibtisch aktuell.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX then starts without a window and keeps your desktop widgets up to date."
+          }
+        }
+      }
+    },
+    "ScriptX öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open ScriptX"
+          }
+        }
+      }
+    },
+    "ScriptX-Fenster": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX Window"
+          }
+        }
+      }
+    },
+    "Scriptable (iCloud Drive)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scriptable (iCloud Drive)"
+          }
+        }
+      }
+    },
+    "Scriptable gleicht seinen Schlüsselbund nicht ab. So kommen alle Schlüssel auf einmal auf den Mac; die Datei wird nach dem Einlesen gelöscht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scriptable doesn’t sync its keychain. This brings all keys to the Mac at once; the file is deleted after importing."
+          }
+        }
+      }
+    },
+    "Scriptable im App Store": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scriptable on the App Store"
+          }
+        }
+      }
+    },
+    "Scriptable-Dokumentation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scriptable Documentation"
+          }
+        }
+      }
+    },
+    "Scriptable-Dokumentation öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Scriptable Documentation"
+          }
+        }
+      }
+    },
+    "Scriptable-Ordner suchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find Scriptable Folder"
+          }
+        }
+      }
+    },
+    "Scriptable-Ordner verwenden (empfohlen)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Scriptable Folder (Recommended)"
+          }
+        }
+      }
+    },
+    "Scriptable-Symbol verwenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Scriptable Icon"
+          }
+        }
+      }
+    },
+    "Scripts können deine Dateien lesen und ändern, Daten ins Netz senden und – nach deiner Freigabe – Kalender, Kontakte und Standort nutzen. Führe nur Scripts aus, denen du vertraust.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts can read and change your files, send data over the internet and – with your permission – use your calendar, contacts and location. Only run scripts you trust."
+          }
+        }
+      }
+    },
+    "Scripts neu laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload Scripts"
+          }
+        }
+      }
+    },
+    "Scripts neu laden (⇧⌘L)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload Scripts (⇧⌘L)"
+          }
+        }
+      }
+    },
+    "Scripts suchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Scripts"
+          }
+        }
+      }
+    },
+    "Scripts-Ordner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts Folder"
+          }
+        }
+      }
+    },
+    "Scripts-Ordner im Finder öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Scripts Folder in Finder"
+          }
+        }
+      }
+    },
+    "Scripts-Ordner nicht lesbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts Folder Not Readable"
+          }
+        }
+      }
+    },
+    "Sicherheit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security"
+          }
+        }
+      }
+    },
+    "Sichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "Sichern fehlgeschlagen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving failed: %@"
+          }
+        }
+      }
+    },
+    "Soziales": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Social"
+          }
+        }
+      }
+    },
+    "Sperrbildschirm-Widgets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock Screen widgets"
+          }
+        }
+      }
+    },
+    "Spiele": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaming"
+          }
+        }
+      }
+    },
+    "Sport": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sports"
+          }
+        }
+      }
+    },
+    "Später": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        }
+      }
+    },
+    "Start von außen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started from Outside"
+          }
+        }
+      }
+    },
+    "Starte Scripts mit eigenen Tastenkürzeln oder aus dem Menüleisten-Symbol.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run scripts with your own keyboard shortcuts or from the menu bar icon."
+          }
+        }
+      }
+    },
+    "Starte es auf iPhone oder iPad in Scriptable und wähle ein Passwort. Es sucht die Schlüssel deiner Scripts und legt sie verschlüsselt in den Ordner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run it in Scriptable on iPhone or iPad and choose a password. It finds your scripts’ keys and puts them, encrypted, into the folder."
+          }
+        }
+      }
+    },
+    "Startet eine andere App, eine Webseite oder ein Kurzbefehl ein Script, das du in ScriptX noch nie ausgeführt hast, fragt ScriptX vorher nach. Ebenso beim ersten Start eines Scripts, das aus dem Internet geladen wurde.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If another app, a website or a shortcut starts a script you have never run in ScriptX, ScriptX asks first. The same applies the first time you run a script downloaded from the internet."
+          }
+        }
+      }
+    },
+    "Stoppen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "Suche leeren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Search"
+          }
+        }
+      }
+    },
+    "Suche nach Updates fehlgeschlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Check for Updates"
+          }
+        }
+      }
+    },
+    "Symbol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon"
+          }
+        }
+      }
+    },
+    "Symbol eines Programms …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon of an App…"
+          }
+        }
+      }
+    },
+    "Symbol in der Menüleiste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Menu Bar"
+          }
+        }
+      }
+    },
+    "Symbol ändern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Icon"
+          }
+        }
+      }
+    },
+    "Symbol ändern – oder ein Bild oder Programm hierher ziehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change icon – or drag an image or app here"
+          }
+        }
+      }
+    },
+    "Taste %u": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key %u"
+          }
+        }
+      }
+    },
+    "Tasten drücken …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Keys…"
+          }
+        }
+      }
+    },
+    "Tastenkürzel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard Shortcuts"
+          }
+        }
+      }
+    },
+    "Tastenkürzel und Menüleiste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard shortcuts and menu bar"
+          }
+        }
+      }
+    },
+    "Technik & Werkzeuge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        }
+      }
+    },
+    "Türkis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teal"
+          }
+        }
+      }
+    },
+    "Unbekannter Fehler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown error"
+          }
+        }
+      }
+    },
+    "Ungesichert: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved: %@"
+          }
+        }
+      }
+    },
+    "Ungesicherte Änderungen (⌘S)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved Changes (⌘S)"
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates"
+          }
+        }
+      }
+    },
+    "Vergleicht die Version mit der neuesten auf GitHub. ScriptX sucht nie von selbst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compares your version with the latest one on GitHub. ScriptX never checks on its own."
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
+    "Version %@ ist die neueste.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is the latest."
+          }
+        }
+      }
+    },
+    "Version %@ ist verfügbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is available."
+          }
+        }
+      }
+    },
+    "Verwerfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        }
+      }
+    },
+    "Violett": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purple"
+          }
+        }
+      }
+    },
+    "Vom iPad übertragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer from iPad"
+          }
+        }
+      }
+    },
+    "Vorlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Template"
+          }
+        }
+      }
+    },
+    "Was ist auf dem Mac anders?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s Different on the Mac?"
+          }
+        }
+      }
+    },
+    "Was ist neu?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s New?"
+          }
+        }
+      }
+    },
+    "Weiter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "Weltraum": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space"
+          }
+        }
+      }
+    },
+    "Wenn du deine Scripts auch auf iPhone oder iPad nutzt, empfehlen wir den Scriptable-Ordner in iCloud Drive: Alle Geräte arbeiten dann mit denselben Scripts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you also use your scripts on iPhone or iPad, we recommend the Scriptable folder in iCloud Drive: all devices then work with the same scripts."
+          }
+        }
+      }
+    },
+    "Wert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
+          }
+        }
+      }
+    },
+    "Werte aus Keychain werden zwischen iPad und Mac nicht abgeglichen. Fehlt einem Script ein Schlüssel, fragt ScriptX einmal danach. Alle auf einmal holst du unter Einstellungen › Schlüsselbund › Vom iPad übertragen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain values aren’t synced between iPad and Mac. If a script is missing a key, ScriptX asks for it once. To get all of them at once, use Settings › Keychain › Transfer from iPad."
+          }
+        }
+      }
+    },
+    "Werte aus Keychain.set. Fehlt einem Script ein Schlüssel, fragt ScriptX danach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values from Keychain.set. If a script is missing a key, ScriptX asks for it."
+          }
+        }
+      }
+    },
+    "Wetter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather"
+          }
+        }
+      }
+    },
+    "Widget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget"
+          }
+        }
+      }
+    },
+    "Widget-Vorschau": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget Preview"
+          }
+        }
+      }
+    },
+    "Widgets aktualisieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Widgets"
+          }
+        }
+      }
+    },
+    "Widgets auf dem Schreibtisch aktualisieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Desktop Widgets"
+          }
+        }
+      }
+    },
+    "Widgets brauchen ScriptX": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets need ScriptX"
+          }
+        }
+      }
+    },
+    "Widgets und Scripts aus zwei Sammlungen im Netz. Ein Klick öffnet die Seite des Scripts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets and scripts from two collections on the web. A click opens the script’s page."
+          }
+        }
+      }
+    },
+    "Widgets, Dialoge, Tabellen, WebView, Dateien, Netz, Mitteilungen, Kalender, Kontakte, Standort, Fotos und Diktat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets, dialogs, tables, WebView, files, networking, notifications, calendar, contacts, location, photos and dictation."
+          }
+        }
+      }
+    },
+    "Wie in Scriptable – mit eigenem Symbol passend dazu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As in Scriptable – matching the custom icon"
+          }
+        }
+      }
+    },
+    "Willkommen bei ScriptX": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to ScriptX"
+          }
+        }
+      }
+    },
+    "Wird aus iCloud geladen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading from iCloud…"
+          }
+        }
+      }
+    },
+    "Wird im Scriptable-Ordner in iCloud Drive gesichert und erscheint auch auf iPhone und iPad.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in the Scriptable folder in iCloud Drive and also appears on iPhone and iPad."
+          }
+        }
+      }
+    },
+    "Wird in „%@“ gesichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in “%@”."
+          }
+        }
+      }
+    },
+    "Wo sollen deine Scripts liegen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where should your scripts live?"
+          }
+        }
+      }
+    },
+    "Wähle ein Bild oder ein Programm als Symbol für „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an image or an app as the icon for “%@”."
+          }
+        }
+      }
+    },
+    "Wähle ein Programm – sein Symbol erscheint bei „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an app – its icon will appear on “%@”."
+          }
+        }
+      }
+    },
+    "Zurück zu allen Scripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to All Scripts"
+          }
+        }
+      }
+    },
+    "Zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "läuft …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "running…"
+          }
+        }
+      }
+    },
+    "macOS wartet noch auf deine Freigabe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is still waiting for your permission."
+          }
+        }
+      }
+    },
+    "schon vergeben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "already in use"
+          }
+        }
+      }
+    },
+    "typeof ScriptX !== 'undefined' verrät einem Script, dass es in ScriptX läuft.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "typeof ScriptX !== 'undefined' tells a script that it’s running in ScriptX."
+          }
+        }
+      }
+    },
+    "Ändern …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change…"
+          }
+        }
+      }
+    },
+    "Änderungen sichern?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save changes?"
+          }
+        }
+      }
+    },
+    "Übernommen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported: %@"
+          }
+        }
+      }
+    },
+    "„%@“ braucht den Schlüssel „%@“.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "„%1$@“ braucht den Schlüssel „%2$@“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” needs the key “%2$@”."
+          }
+        }
+      }
+    },
+    "„%@“ ist kein lesbares Bild.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is not a readable image."
+          }
+        }
+      }
+    },
+    "„%@“ läuft bereits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is already running"
+          }
+        }
+      }
+    },
+    "„%@“ möchte die KI fragen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” wants to ask AI."
+          }
+        }
+      }
+    },
+    "„%@“ stammt aus dem Internet. Trotzdem ausführen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was downloaded from the internet. Run it anyway?"
+          }
+        }
+      }
+    },
+    "„%@“ wird aus dem Schlüsselbund dieses Macs gelöscht. Scripts, die ihn brauchen, fragen dann wieder danach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be deleted from this Mac’s keychain. Scripts that need it will ask for it again."
+          }
+        }
+      }
+    },
+    "„%@“ wurde nicht gestartet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was not started."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

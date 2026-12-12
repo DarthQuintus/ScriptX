@@ -8,7 +8,9 @@ Scriptable-Ordner in iCloud Drive.
 - Plan und Stand der Phasen: [PLAN.md](PLAN.md) – „Phase N“ meint immer diese Tabelle.
 - Host-Schnittstelle (Kern ↔ System): [docs/host-api.md](docs/host-api.md), maschinenlesbar in `core/src/host-api.js`.
 - Widget-Baum (Kern → Renderer): [docs/widget-tree.md](docs/widget-tree.md).
-- Stand: Phase 0–7 fertig. Phase 8 (Linux-Hülle) ist zurückgestellt: noch kein Linux-Rechner vorhanden.
+- Stand: Phase 0–7 und 9 fertig. Phase 8 (Linux-Hülle) ist zurückgestellt: noch kein Linux-Rechner vorhanden.
+- Abrundung für breite Nutzung (Lizenz, Englisch, Sicherheit, Updates, Hilfe, Schlüsselbund …): [docs/abrundung.md](docs/abrundung.md) –
+  „Abschnitt N“ meint diese Tabelle; Abschnitte 1–6 fertig, als Nächstes 7.
 
 ## Aufbau (Bauweise B)
 
@@ -28,6 +30,18 @@ Scriptable-Ordner in iCloud Drive.
   `CallbackCenter` (ScriptXKit) bedienen `sys.notify…`/`sys.callbackURL`; `AppDelegate` nimmt Adressen und Mitteilungen entgegen.
   Von außen gestartete Scripts (Adresse, Kurzbefehl, Tastenkürzel) laufen über `AppModel.shared.runScript(named:)`.
   Das Hauptfenster ist ein eigenes `NSWindow` (`MainWindow`), damit ScriptX auch ohne Fenster starten kann.
+- Kalender, Kontakte, Standort, Sprache, Fotos: `SystemServices` (`MacSystemServices`, in Tests ein Fake – nie echte Daten anfassen). Fähigkeiten nur melden,
+  wenn die Begründung in der Info.plist steht, sonst beendet macOS den Prozess. Nichts beim Anlegen der Engine öffnen (schon `CNContactStore()` verbindet).
+- Scripts-Ordner: `ScriptXSettings.scriptsFolder` (sonst Scriptable-Ordner), Wechsel über `AppModel.setFolder`; fehlt er, zeigt die App `WelcomeView`.
+- Übersicht: `AppModel.page` (Kacheln `ScriptGrid`, `GalleryView`, Editor `ScriptDetail`); `selectedScript` gibt es nur im Editor. Kachelfarbe in `IconStore`:
+  gewählt (UserDefaults `tileColors`) → aus dem eigenen Symbol (`TileColor`) → aus dem Scriptable-Kopf. `Gallery`/`GallerySource` (ScriptXKit) lesen
+  awesome-scriptable (README) und scriptables.de (HTML, alle Seiten); geladen wird erst beim Öffnen der Galerie, höchstens einmal am Tag.
+- Schutz vor fremden Scripts: `ScriptTrust` (App) fragt vor dem Start von außen (`runScript(named:origin:)`, Vorgabe `.external`) und bei
+  aus dem Internet geladenen Dateien (`com.apple.quarantine`); KI-Rückfrage über `AIPermission.ask` (ScriptXKit, in der CLI nil = ohne Rückfrage).
+- Schlüsselbund: fehlt ein Schlüssel bei `Keychain.get`, fragt die App über `SecretPrompt.ask` (`Secrets`, App). Übertragung vom iPad:
+  `KeyTransfer.js` (Ressource in ScriptXKit, läuft in Scriptable, eigene SHA-256/PBKDF2) ↔ `KeyTransfer.swift`; `KeychainTransferTests` prüft beide Seiten.
+- Updates: nur auf Wunsch (`Updates`, App-Menü und Einstellungen) über `UpdateChecker` (ScriptXKit, GitHub `releases/latest`, nimmt das erste `.zip`).
+- Widget-Aktionen: `ScriptActionIntent` (Erweiterung) → `WidgetStore.postAction` → `WidgetScheduler.handleActions` (App) → `args.widgetAction`.
 - KI (Plan: [docs/ki-plan.md](docs/ki-plan.md)): `core/src/ai.js` (`AI`, `ScriptX`) → `ai.*` → `AIHost`/`ClaudeCodeProvider` (startet `claude -p`).
   Nur Abo-Modelle: nie API-Schlüssel nutzen oder weiterreichen, der KI keine Werkzeuge geben. Tests mit nachgebautem `claude` (`AITests`), keine echten Anfragen.
 - `editor/` – Editor-Seite (CodeMirror): `src/editor.js`, `src/complete.js` (Vervollständigung, reines JS), `src/scriptable-api.js` (API-Liste).
@@ -58,6 +72,8 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   `docs/host-api.md` + `core/src/host-api.js` + Mock-Host, dann in `HostDispatcher.swift`; Fähigkeit in
   `capabilities` aufnehmen. `spec.test.js` prüft, dass Doku, Spezifikation und Mock übereinstimmen.
 - Neue oder geänderte Methode einer Scriptable-Klasse auch in `editor/src/scriptable-api.js` eintragen (ein Test vergleicht sie mit dem Kern), dann `tools/build-editor.sh`.
+- Lizenz Apache-2.0 (`LICENSE`, `NOTICE`). Neue oder aktualisierte Editor-Pakete in `THIRD-PARTY-NOTICES.md` eintragen (`tools/check-notices.py` prüft das);
+  was die App selbst übers Netz lädt, in `docs/datenschutz.md` nachtragen. Über-Fenster: `hosts/mac/App/Credits.html`.
 - Signatur: Xcode baut immer ad hoc, `build-mac.sh` signiert danach mit `codesign` (Zertifikat aus dem Schlüsselbund, sonst ad hoc).
   Keine Berechtigungen verwenden, die ein Bereitstellungsprofil brauchen (App Groups, iCloud, Push): Profile des persönlichen Teams laufen nach 7 Tagen ab.
 - Synchron bleibt, was in Scriptable synchron ist (z. B. `fm.readString`, `Keychain.get`).
@@ -72,5 +88,11 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
   ScriptSCAD schreibt beim Start `ScriptSCAD/log.txt` – zum Ausprobieren den Ordner in den Scratchpad kopieren und `--root` nutzen.
 - App probelaufen lassen, ohne echte Widgets und Einstellungen anzufassen: `open -n --env SCRIPTX_ICLOUD=<Ordner>
   --env SCRIPTX_WIDGETS=<Ordner> --env CFFIXED_USER_HOME=<Ordner> /Applications/ScriptX.app` (ohne `SCRIPTX_WIDGETS` überschreibt der
-  Testlauf die Stände der Widgets auf dem Schreibtisch).
-- Sprache für Doku, Kommentare und Meldungen: Deutsch.
+  Testlauf die Stände der Widgets auf dem Schreibtisch). **Achtung:** Die Einstellungen (UserDefaults, z. B. `trustedScripts`,
+  `seenMacDifferences`) trennt das nicht – macOS schreibt trotz `CFFIXED_USER_HOME` in die echten. Einzelne Werte für den Lauf mit
+  `--args -<Schlüssel> <Wert>` vorgeben; was der Testlauf trotzdem schreibt, danach mit `defaults delete local.scriptx.mac <Schlüssel>` entfernen.
+  Läuft schon ein ScriptX, landen `open scriptx://…`-Aufrufe dort: nicht für Tests nutzen.
+- Sprache für Doku, Kommentare und Meldungen: Deutsch. Die Oberfläche gibt es auf Deutsch (Ausgangssprache) und Englisch:
+  String Catalogs `Localizable.xcstrings` in `App/`, `Widget/`, `Sources/ScriptXKit/`, `Sources/ScriptXWidgetKit/` (+ `App/InfoPlist.xcstrings`, `App/AppShortcuts.xcstrings`).
+  Sichtbare Texte, die kein SwiftUI-Literal sind, mit `String(localized:)` schreiben (im Paket mit `bundle: .module`) und die englische Fassung eintragen.
+  Fehlermeldungen für Script-Autoren (Kern, `WireError`) sind noch nur deutsch.

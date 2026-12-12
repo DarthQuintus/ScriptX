@@ -30,6 +30,8 @@ export const DEFAULT_ARGS = Object.freeze({
   shortcutParameter: null,
   widgetParameter: null,
   notification: null,
+  widgetAction: null,
+  siriShortcutArguments: {},
 });
 
 export function formatValue(v) {
@@ -56,7 +58,7 @@ export function createConsole(bridge) {
   const write = (level) => (...values) => {
     bridge.callSync('log.write', { level, text: values.map(formatValue).join(' ') });
   };
-  return { log: write('log'), warn: write('warn'), error: write('error') };
+  return { log: write('log'), warn: write('warn'), error: write('error'), logError: write('error') };
 }
 
 /**
@@ -73,7 +75,11 @@ export async function runScript(source, { bridge, name = 'Script', dir = null, a
   if (onRun) onRun(run);
   const module = { exports: {}, filename: name };
   const fullArgs = { ...DEFAULT_ARGS, ...args };
-  const scope = { console, args: fullArgs, config: { ...DEFAULT_CONFIG, ...config }, module };
+  fullArgs.all = [...fullArgs.plainTexts, ...fullArgs.urls, ...fullArgs.fileURLs, ...fullArgs.images];
+  fullArgs.length = fullArgs.all.length;
+  const fullConfig = { ...DEFAULT_CONFIG, ...config };
+  if (fullConfig.runsInWidget && String(fullConfig.widgetFamily).startsWith('accessory')) fullConfig.runsInAccessoryWidget = true;
+  const scope = { console, log: console.log, logWarning: console.warn, logError: console.error, args: fullArgs, config: fullConfig, module };
   if (bridge.supports('fs')) {
     const searchRoot = bridge.callSync('fs.roots').icloud;
     scope.importModule = createModuleLoader(run.bridge, { searchRoot }).importModuleFrom(dir || searchRoot);

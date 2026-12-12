@@ -7,9 +7,12 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             GeneralSettings().tabItem { Label("Allgemein", systemImage: "gearshape") }
+            FolderSettings().tabItem { Label("Ordner", systemImage: "folder") }
             HotKeySettings().tabItem { Label("Tastenkürzel", systemImage: "keyboard") }
+            KeychainSettings().tabItem { Label("Schlüsselbund", systemImage: "key") }
+            SecuritySettings().tabItem { Label("Sicherheit", systemImage: "lock.shield") }
         }
-        .frame(width: 480, height: 360)
+        .frame(width: 500, height: 420)
     }
 }
 
@@ -37,6 +40,7 @@ private struct GeneralSettings: View {
             Section {
                 Toggle("Symbol in der Menüleiste", isOn: $showMenuBar)
             }
+            UpdateSection()
         }
         .formStyle(.grouped)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -52,6 +56,297 @@ private struct GeneralSettings: View {
             self.error = error.localizedDescription
         }
         login = AppSettings.loginItem
+    }
+}
+
+private struct UpdateSection: View {
+    @ObservedObject private var updates = Updates.shared
+
+    var body: some View {
+        Section {
+            LabeledContent("Version") { Text(Updates.currentVersion).textSelection(.enabled) }
+            HStack {
+                status
+                Spacer()
+                Button("Nach Updates suchen") { Task { await updates.check() } }
+                    .disabled(updates.state == .checking)
+            }
+        } header: {
+            Text("Updates")
+        } footer: {
+            Text("Vergleicht die Version mit der neuesten auf GitHub. ScriptX sucht nie von selbst.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch updates.state {
+        case .idle:
+            EmptyView()
+        case .checking:
+            ProgressView().controlSize(.small)
+        case .upToDate:
+            Label("ScriptX ist aktuell.", systemImage: "checkmark.circle").foregroundStyle(.green)
+        case .available(let r):
+            HStack {
+                Label("Version \(r.version) ist verfügbar.", systemImage: "arrow.down.circle.fill").foregroundStyle(.blue)
+                Button("Herunterladen") { NSWorkspace.shared.open(r.download) }
+                Button("Was ist neu?") { NSWorkspace.shared.open(r.page) }.buttonStyle(.link)
+            }
+        case .failed(let message):
+            Text(message).font(.caption).foregroundStyle(.orange).lineLimit(2)
+        }
+    }
+}
+
+private struct KeychainSettings: View {
+    @EnvironmentObject var model: AppModel
+    @State private var keys: [String] = []
+    @State private var error: String?
+    @State private var helperExists = false
+    @State private var fileState = KeyTransfer.FileState.missing
+    @State private var password = ""
+    @State private var imported: [String]?
+    @State private var confirmDelete: String?
+    private let tick = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
+
+    private var folder: String { model.roots.icloud }
+
+    var body: some View {
+        Form {
+            Section {
+                if keys.isEmpty { Text("Noch keine Schlüssel.").foregroundStyle(.secondary) }
+                ForEach(keys, id: \.self) { key in
+                    HStack {
+                        Text(key)
+                        Spacer()
+                        Button("Ändern …") { change(key) }
+                        Button { confirmDelete = key } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.plain).help("Löschen")
+                    }
+                }
+                Button("Hinzufügen …", action: add)
+                if let error { Text(error).font(.caption).foregroundStyle(.red) }
+            } header: {
+                Text("Schlüssel auf diesem Mac")
+            } footer: {
+                Text("Werte aus Keychain.set. Fehlt einem Script ein Schlüssel, fragt ScriptX danach.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section {
+                if !model.roots.isScriptableFolder {
+                    Text("Das geht nur mit dem Scriptable-Ordner in iCloud Drive (Einstellungen › Ordner).").foregroundStyle(.orange)
+                } else {
+                    step(1, done: helperExists) {
+                        if helperExists {
+                            Text("Das Helfer-Script „\(KeyTransfer.helperName)“ liegt im Scriptable-Ordner.")
+                        } else {
+                            Button("Helfer-Script in den Scriptable-Ordner legen", action: installHelper)
+                        }
+                    }
+                    step(2, done: fileState != .missing) {
+                        Text("Starte es auf iPhone oder iPad in Scriptable und wähle ein Passwort. Es sucht die Schlüssel deiner Scripts und legt sie verschlüsselt in den Ordner.")
+                    }
+                    step(3, done: imported != nil) {
+                        switch fileState {
+                        case .missing:
+                            Text("Noch keine Datei vom iPad.").foregroundStyle(.secondary)
+                        case .downloading:
+                            HStack { ProgressView().controlSize(.small); Text("Wird aus iCloud geladen …") }
+                        case .ready:
+                            HStack {
+                                SecureField("Passwort", text: $password).onSubmit(importKeys)
+                                Button("Einlesen", action: importKeys).disabled(password.isEmpty)
+                            }
+                        }
+                    }
+                    if let imported {
+                        Text("Übernommen: \(imported.joined(separator: ", "))").foregroundStyle(.green)
+                        if helperExists { Button("Helfer-Script wieder entfernen", action: removeHelper) }
+                    }
+                }
+            } header: {
+                Text("Vom iPad übertragen")
+            } footer: {
+                Text("Scriptable gleicht seinen Schlüsselbund nicht ab. So kommen alle Schlüssel auf einmal auf den Mac; die Datei wird nach dem Einlesen gelöscht.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear(perform: refresh)
+        .onReceive(tick) { _ in refreshTransfer() }
+        .confirmationDialog("Schlüssel löschen?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
+            Button("Löschen", role: .destructive) { if let k = confirmDelete { remove(k) } }
+        } message: {
+            Text("„\(confirmDelete ?? "")“ wird aus dem Schlüsselbund dieses Macs gelöscht. Scripts, die ihn brauchen, fragen dann wieder danach.")
+        }
+    }
+
+    private func step(_ n: Int, done: Bool, @ViewBuilder content: () -> some View) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: done ? "checkmark.circle.fill" : "\(n).circle").foregroundStyle(done ? .green : .secondary)
+            VStack(alignment: .leading) { content() }
+        }
+    }
+
+    private func refresh() {
+        do { keys = try ScriptXKeychain.keys(); error = nil } catch { self.error = error.localizedDescription }
+        refreshTransfer()
+    }
+
+    private func refreshTransfer() {
+        helperExists = FileManager.default.fileExists(atPath: KeyTransfer.helperPath(in: folder))
+        fileState = KeyTransfer.fileState(in: folder)
+    }
+
+    private func perform(_ action: () throws -> Void) {
+        do { try action(); error = nil } catch { self.error = error.localizedDescription }
+        refresh()
+    }
+
+    private func change(_ key: String) {
+        guard let value = Secrets.enterValue(title: String(localized: "Neuer Wert für „\(key)“"), info: "") else { return }
+        perform { try ScriptXKeychain.set(key, value) }
+    }
+
+    private func add() {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Schlüssel hinzufügen")
+        alert.informativeText = String(localized: "Name, wie ihn das Script bei Keychain.get verwendet.")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+        alert.accessoryView = field
+        alert.addButton(withTitle: String(localized: "Weiter"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let key = field.stringValue.trimmingCharacters(in: .whitespaces)
+        guard !key.isEmpty else { return }
+        change(key)
+    }
+
+    private func remove(_ key: String) { perform { try ScriptXKeychain.remove(key) } }
+
+    private func installHelper() { perform { try KeyTransfer.installHelper(in: folder) } }
+
+    private func removeHelper() { perform { try FileManager.default.removeItem(atPath: KeyTransfer.helperPath(in: folder)) } }
+
+    private func importKeys() {
+        guard !password.isEmpty else { return }
+        perform {
+            imported = try KeyTransfer.importFile(in: folder, password: password)
+            password = ""
+        }
+    }
+}
+
+private struct SecuritySettings: View {
+    @ObservedObject private var trust = ScriptTrust.shared
+    @State private var confirmReset = false
+
+    var body: some View {
+        Form {
+            Section {
+                if trust.aiAllowed.isEmpty {
+                    Text("Noch kein Script darf die KI nutzen.").foregroundStyle(.secondary)
+                }
+                ForEach(trust.aiAllowed.sorted(), id: \.self) { name in
+                    HStack {
+                        Text(name)
+                        Spacer()
+                        Button("Entziehen") { trust.setAI(false, for: name) }
+                    }
+                }
+            } header: {
+                Text("KI erlaubt für")
+            } footer: {
+                Text("Diese Scripts dürfen Claude über dein Abo fragen. Andere Scripts fragen vorher nach.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                LabeledContent("Bekannte Scripts") { Text("\(trust.trusted.count)") }
+                Button("Rückfragen zurücksetzen …") { confirmReset = true }
+            } header: {
+                Text("Start von außen")
+            } footer: {
+                Text("Startet eine andere App, eine Webseite oder ein Kurzbefehl ein Script, das du in ScriptX noch nie ausgeführt hast, fragt ScriptX vorher nach. Ebenso beim ersten Start eines Scripts, das aus dem Internet geladen wurde.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .confirmationDialog("Rückfragen zurücksetzen?", isPresented: $confirmReset) {
+            Button("Zurücksetzen", role: .destructive) { trust.reset() }
+        } message: {
+            Text("ScriptX fragt dann bei jedem Script wieder nach, bevor es von außen startet oder die KI nutzt.")
+        }
+    }
+}
+
+private struct FolderSettings: View {
+    @EnvironmentObject var model: AppModel
+    @State private var bookmarks = ScriptXSettings.bookmarks
+    @State private var newName = ""
+
+    private var scriptableExists: Bool { FileManager.default.fileExists(atPath: ScriptXRoots.scriptableICloudFolder) }
+
+    var body: some View {
+        Form {
+            Section("Scripts-Ordner") {
+                LabeledContent(model.roots.isScriptableFolder ? "Scriptable (iCloud Drive)" : "Eigener Ordner") {
+                    Text(model.roots.icloud).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                }
+                HStack {
+                    Button("Ändern …") {
+                        if let path = FolderPicker.choose() {
+                            // Wird der Scriptable-Ordner selbst gewählt, gilt die Voreinstellung.
+                            model.setFolder(ScriptXRoots.clean(path) == ScriptXRoots.clean(ScriptXRoots.scriptableICloudFolder) ? nil : path)
+                        }
+                    }
+                    if !model.roots.isScriptableFolder {
+                        Button("Scriptable-Ordner verwenden (empfohlen)") { model.setFolder(nil) }.disabled(!scriptableExists)
+                    }
+                }
+                if !model.roots.isScriptableFolder {
+                    FolderHint()
+                    if !scriptableExists {
+                        Text("Der Scriptable-Ordner ist noch nicht da: Installiere Scriptable auf dem iPhone oder iPad und öffne es einmal.")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                }
+            }
+            Section {
+                ForEach(bookmarks.sorted { $0.key < $1.key }, id: \.key) { name, path in
+                    HStack {
+                        Text(name)
+                        Text(path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button { set(name, nil) } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).help("Lesezeichen entfernen")
+                    }
+                }
+                HStack {
+                    TextField("Name", text: $newName)
+                    Button("Datei oder Ordner wählen …", action: add).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            } header: {
+                Text("Lesezeichen")
+            } footer: {
+                Text("Für Scripts, die Dateien über FileManager.bookmarkedPath(\"Name\") öffnen.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func add() {
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true
+        guard p.runModal() == .OK, let path = p.url?.path else { return }
+        set(newName.trimmingCharacters(in: .whitespaces), path)
+        newName = ""
+    }
+
+    private func set(_ name: String, _ path: String?) {
+        bookmarks[name] = path
+        ScriptXSettings.bookmarks = bookmarks
     }
 }
 
@@ -88,7 +383,7 @@ private struct HotKeyRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        Button(monitor != nil ? "Tasten drücken …" : hotKeys.keys[script]?.label ?? "Aufnehmen") {
+        Button(monitor != nil ? String(localized: "Tasten drücken …") : hotKeys.keys[script]?.label ?? String(localized: "Aufnehmen")) {
             monitor == nil ? begin() : end()
         }
         .help("Klicken und Tasten drücken – Esc bricht ab, ⌫ entfernt das Kürzel")

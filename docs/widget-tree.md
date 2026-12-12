@@ -19,6 +19,7 @@ mit `symbol` sollen Renderer das SF Symbol selbst zeichnen (einfärbbar), `data`
   "spacing": 0, "url": "…" | null,
   "refreshAfter": ms | null,              // refreshAfterDate
   "addAccessoryWidgetBackground": false,
+  "backgroundStyle": "transparent",       // nur wenn gesetzt: kein Hintergrund
   "children": [Element, …]
 }
 ```
@@ -33,7 +34,15 @@ Die Wurzel ordnet ihre Kinder untereinander an, linksbündig und senkrecht zentr
 | `text` | `text`, `font`, `textColor`, `textOpacity`, `lineLimit` (0 = unbegrenzt), `minimumScaleFactor`, `align: "left"\|"center"\|"right"`, `shadow?: {color, radius, x, y}`, `url` |
 | `date` | wie `text`, statt `text`: `date` (ms), `style: "date"\|"time"\|"relative"\|"offset"\|"timer"` |
 | `image` | `image`, `resizable`, `imageSize: {width, height}\|null`, `imageOpacity`, `cornerRadius`, `borderWidth`, `borderColor`, `containerRelativeShape`, `tintColor`, `align`, `contentMode: "fit"\|"fill"`, `url` |
+| `button` | `title`, `action` (Kennung oder `null` = nur neu laden) |
+| `toggle` | `title`, `action`, `isOn` (gezeigter Zustand) |
 | `spacer` | `length` (Punkte) oder `null` = flexibel (mindestens 8 pt, wie `Spacer()` in SwiftUI) |
+
+Ein `stack` kann außerdem `progress: {style: "circular"\|"linear", value (0–100), thickness, progressColor, trackColor}` haben (hinter dem Inhalt,
+aus `addProgress`) und `action: {title, id}` (Antippen löst eine Widget-Aktion aus).
+
+Widget-Aktionen: Antippen startet das Script erneut als Widget mit `args.widgetAction = {id}` (beim Schalter zusätzlich `isOn` = gewünschter Zustand)
+und zeigt danach das neue Ergebnis. Mit `action: null` läuft es ohne `widgetAction`.
 
 Stacks sind standardmäßig waagerecht und oben ausgerichtet. Ein Stack mit fester Breite bzw. Höhe zentriert seinen Inhalt in dieser Richtung.
 
@@ -53,6 +62,7 @@ Punkte relativ zur Fläche (0…1), Ursprung oben links.
 | `medium` | 364 × 170 |
 | `large` | 364 × 382 |
 | `extraLarge` | 764 × 382 |
+| `extraLargePortrait` | 382 × 764 (nur Vorschau) |
 | `accessoryCircular` | 76 × 76 |
 | `accessoryRectangular` | 172 × 76 |
 | `accessoryInline` | 257 × 26 |

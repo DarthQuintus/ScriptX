@@ -53,6 +53,7 @@ export function createAlertClass(bridge) {
       return f ? f.text : null;
     }
 
+    present() { return this.presentAlert(); }
     presentAlert() { return this._present(false); }
     presentSheet() { return this._present(true); }
 

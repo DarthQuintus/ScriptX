@@ -11,8 +11,8 @@ public struct ScriptDocument: Sendable {
 
         public var errorDescription: String? {
             switch self {
-            case .notUTF8: return "Die Datei ist kein UTF-8-Text."
-            case .conflict: return "Die Datei wurde inzwischen außerhalb des Editors geändert."
+            case .notUTF8: return String(localized: "Die Datei ist kein UTF-8-Text.", bundle: .module)
+            case .conflict: return String(localized: "Die Datei wurde inzwischen außerhalb des Editors geändert.", bundle: .module)
             }
         }
     }

@@ -25,7 +25,7 @@ struct HotKey: Codable, Equatable {
         keyCode = UInt32(event.keyCode)
         carbonModifiers = mods
         label = text + (fIndex.map { "F\($0 + 1)" } ?? names[Int(event.keyCode)]
-            ?? event.characters(byApplyingModifiers: [])?.uppercased() ?? "Taste \(event.keyCode)")
+            ?? event.characters(byApplyingModifiers: [])?.uppercased() ?? String(localized: "Taste \(event.keyCode)"))
     }
 }
 
@@ -101,6 +101,6 @@ final class HotKeyCenter: ObservableObject {
 
     private func pressed(_ id: UInt32) {
         guard let script = names[id] else { return }
-        Task { _ = await AppModel.shared.runScript(named: script) }
+        Task { _ = await AppModel.shared.runScript(named: script, origin: .user) }
     }
 }

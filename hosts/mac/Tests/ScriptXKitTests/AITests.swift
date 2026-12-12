@@ -85,6 +85,19 @@ final class AITests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(begin), 8)
     }
 
+    func testPermissionIsAskedWithScriptName() throws {
+        let p = try provider(body: "echo lief > lief.txt\n\(start)\nprintf '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"Ja\",\"session_id\":\"S1\"}'")
+        let asked = LogCollector()
+        defer { AIPermission.ask = nil }
+        AIPermission.ask = { script, done in asked.add(LogEntry(level: .log, text: script)); done(false) }
+        let denied = try run(catching, p).1
+        XCTAssertEqual(asked.texts, ["T"])
+        XCTAssertTrue(denied.first?.hasPrefix("cancelled") == true, "\(denied)")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir + "/leer/lief.txt"), "ohne Erlaubnis startet claude nicht")
+        AIPermission.ask = { _, done in DispatchQueue.global().async { done(true) } }
+        XCTAssertEqual(try run(catching, p).1, ["Ja"])
+    }
+
     func testLoginProblems() throws {
         let keyLogin = try provider(login: #"{"loggedIn":true,"authMethod":"api_key"}"#, body: "echo nie > lief.txt")
         XCTAssertTrue(try run(catching, keyLogin).1.first?.hasPrefix("login_required") == true)

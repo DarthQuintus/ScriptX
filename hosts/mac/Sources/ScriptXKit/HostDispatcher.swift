@@ -32,6 +32,7 @@ final class HostDispatcher: @unchecked Sendable {
         if notifier != nil { caps.append("notify") }
         if callbacks.isActive { caps.append("callback") }
         if ImageHost.canSavePhotos { caps.append("photos") }
+        if let system { caps += system.capabilities }
         return caps
     }
 
@@ -46,6 +47,8 @@ final class HostDispatcher: @unchecked Sendable {
     /// Mitteilungen; nil = Fähigkeit notify fehlt.
     let notifier: NotificationService?
     let callbacks: CallbackCenter
+    /// Kalender, Kontakte, Standort, Sprache, Fotos; nil = Fähigkeiten fehlen.
+    let system: SystemServices?
     /// KI über das Abo des Nutzers.
     let ai: AIHost
     /// Ereignisse an den Kern; setzt die Engine.
@@ -53,12 +56,13 @@ final class HostDispatcher: @unchecked Sendable {
 
     init(roots: ScriptXRoots, secrets: SecretStore = KeychainSecretStore(), ui: UIHostFactory? = nil,
          notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared, ai: AIHost = AIHost(),
-         onLog: @escaping @Sendable (LogEntry) -> Void) {
+         system: SystemServices? = nil, onLog: @escaping @Sendable (LogEntry) -> Void) {
         self.roots = roots
         self.secrets = secrets
         self.notifier = notifier
         self.callbacks = callbacks
         self.ai = ai
+        self.system = system
         self.device = DeviceInfo.current()
         self.onLog = onLog
         if let ui {
@@ -75,6 +79,7 @@ final class HostDispatcher: @unchecked Sendable {
     func endRun() {
         ui?.closeAll()
         ai.cancelAll()
+        system?.endRun()
     }
 
     // MARK: Transport
@@ -119,6 +124,7 @@ final class HostDispatcher: @unchecked Sendable {
                 "locale": Locale.current.identifier.replacingOccurrences(of: "_", with: "-"),
                 "languages": Locale.preferredLanguages,
                 "darkMode": Self.isDarkMode,
+                "firstWeekday": Calendar.current.firstWeekday,
                 "device": device,
             ]
         case "log.write":
@@ -148,10 +154,21 @@ final class HostDispatcher: @unchecked Sendable {
         case "fs.copy":
             try fs.copy(from: try str(p, "from"), to: try str(p, "to"))
             return nil
+        case "fs.bookmarks":
+            return ["bookmarks": ScriptXSettings.bookmarks.sorted { $0.key < $1.key }.map { ["name": $0.key, "path": $0.value] }]
+        case "fs.tags":
+            return ["tags": try fs.tags(path: try str(p, "path"), set: p.texts("set"))]
+        case "fs.xattr":
+            return try fs.xattr(path: try str(p, "path"), action: p.text("action") ?? "list", name: p.text("name"), value: p.text("value"))
         case "secret.get":
             let key = try str(p, "key")
-            guard let value = try secrets.get(key) else { throw WireError("not_found", "Kein Eintrag im Schlüsselbund: \(key)") }
-            return ["value": value]
+            if let value = try secrets.get(key) { return ["value": value] }
+            // Fehlt der Schlüssel (z. B. nur auf dem iPad gespeichert), fragt die App einmal danach.
+            if let value = SecretPrompt.request(script: ai.scriptName ?? "", key: key) {
+                try secrets.set(key, value)
+                return ["value": value]
+            }
+            throw WireError("not_found", "Kein Eintrag im Schlüsselbund: \(key)")
         case "secret.set":
             try secrets.set(try str(p, "key"), try str(p, "value"))
             return nil
@@ -182,6 +199,7 @@ final class HostDispatcher: @unchecked Sendable {
                 guard let ui else { throw unsupported(name) }
                 return try ui.callSync(name, p)
             }
+            if MacSystemServices.isCall(name), let system { return try system.callSync(name, p) }
             throw unsupported(name)
         }
     }
@@ -208,6 +226,11 @@ final class HostDispatcher: @unchecked Sendable {
         case _ where Self.isUICall(name):
             guard let ui else { done(.failure(unsupported(name))); return }
             ui.call(name, p, done: done)
+        case "sys.dictate" where ui == nil:
+            done(.failure(unsupported(name)))
+        case _ where MacSystemServices.isCall(name):
+            guard let system else { done(.failure(unsupported(name))); return }
+            system.call(name, p, done: done)
         default:
             done(Result { try self.asyncBlocking(name, p) })
         }

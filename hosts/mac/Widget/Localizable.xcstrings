@@ -1,0 +1,136 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "Aktion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action"
+          }
+        }
+      }
+    },
+    "Größe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        }
+      }
+    },
+    "Kein Widget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No widget"
+          }
+        }
+      }
+    },
+    "Noch kein Stand – ScriptX öffnen, damit das Script läuft.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing yet – open ScriptX so the script runs."
+          }
+        }
+      }
+    },
+    "Parameter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parameter"
+          }
+        }
+      }
+    },
+    "Script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script"
+          }
+        }
+      }
+    },
+    "Script wählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Script"
+          }
+        }
+      }
+    },
+    "Scriptable-Scripts als Widget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scriptable scripts as widgets"
+          }
+        }
+      }
+    },
+    "Welches Script das Widget zeigt und mit welchem Parameter (args.widgetParameter).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which script the widget shows, and with which parameter (args.widgetParameter)."
+          }
+        }
+      }
+    },
+    "Widget bearbeiten und ein Script auswählen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit the widget and choose a script."
+          }
+        }
+      }
+    },
+    "Widget-Aktion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget Action"
+          }
+        }
+      }
+    },
+    "Zeigt das Widget eines Scriptable-Scripts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the widget of a Scriptable script."
+          }
+        }
+      }
+    },
+    "Zustand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

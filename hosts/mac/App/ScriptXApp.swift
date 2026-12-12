@@ -18,9 +18,31 @@ struct ScriptXApp: App {
             SettingsView().environmentObject(model)
         }
         .commands {
+            CommandGroup(replacing: .help) {
+                Button("Was ist auf dem Mac anders?") { HelpWindow.show() }
+                Link("Scriptable-Dokumentation", destination: URL(string: "https://docs.scriptable.app")!)
+                Divider()
+                Link("ScriptX auf GitHub", destination: URL(string: "https://github.com/DarthQuintus/ScriptX")!)
+                Link("Datenschutz", destination: URL(string: "https://github.com/DarthQuintus/ScriptX/blob/main/docs/datenschutz.md")!)
+            }
+            CommandGroup(after: .appInfo) {
+                Button("Nach Updates suchen …") { Updates.shared.checkAndShow() }
+            }
             CommandGroup(after: .windowArrangement) {
                 Button("ScriptX-Fenster") { model.showMainWindow() }
                     .keyboardShortcut("0", modifiers: .command)
+            }
+            CommandGroup(before: .sidebar) {
+                Button("Alle Scripts") { show(.scripts) }
+                    .keyboardShortcut("1", modifiers: .command)
+                Button("Galerie") { show(.gallery) }
+                    .keyboardShortcut("2", modifiers: .command)
+                Divider()
+            }
+            CommandGroup(replacing: .newItem) {
+                Button("Neues Script …") { model.newScript() }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .disabled(model.folderMissing)
             }
             CommandGroup(replacing: .saveItem) {
                 Button("Sichern") {
@@ -46,6 +68,10 @@ struct ScriptXApp: App {
 
                 Toggle("Editor anzeigen", isOn: $showEditor)
                     .keyboardShortcut("e", modifiers: .command)
+                    .disabled(model.selectedScript == nil)
+
+                Button("Aussehen …") { model.lookScript = model.selectedScript }
+                    .disabled(model.selectedScript == nil)
 
                 if let s = model.selectedScript { ExternalEditorButtons(path: s.path) }
 
@@ -57,7 +83,7 @@ struct ScriptXApp: App {
 
                 Divider()
 
-                Button("Liste neu laden") { model.reload() }
+                Button("Scripts neu laden") { model.reload() }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
 
                 Divider()
@@ -72,5 +98,10 @@ struct ScriptXApp: App {
                 Button("Widgets auf dem Schreibtisch aktualisieren") { model.widgets.refreshNow() }
             }
         }
+    }
+
+    private func show(_ page: AppModel.Page) {
+        model.page = page
+        model.showMainWindow()
     }
 }

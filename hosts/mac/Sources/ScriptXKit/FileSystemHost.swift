@@ -102,6 +102,53 @@ struct FileSystemHost {
         try ensureDownloaded(try absolute(path))
     }
 
+    // MARK: Finder-Tags und erweiterte Attribute
+
+    func tags(path: String, set: [String]?) throws -> [String] {
+        let p = try absolute(path)
+        try ensureDownloaded(p)
+        let url = NSURL(fileURLWithPath: p)
+        if let set { try mapErrors(p) { try url.setResourceValue(set as NSArray, forKey: .tagNamesKey) } }
+        var value: AnyObject?
+        try mapErrors(p) { try url.getResourceValue(&value, forKey: .tagNamesKey) }
+        return value as? [String] ?? []
+    }
+
+    func xattr(path: String, action: String, name: String?, value: String?) throws -> [String: Any] {
+        let p = try absolute(path)
+        try ensureDownloaded(p)
+        func check(_ ok: Bool) throws {
+            if !ok { throw WireError("host_error", "Erweitertes Attribut: \(String(cString: strerror(errno)))") }
+        }
+        if action != "list", name?.isEmpty != false { throw WireError("invalid_params", "Name des Attributs fehlt") }
+        let name = name ?? ""
+        switch action {
+        case "list":
+            let size = listxattr(p, nil, 0, 0)
+            try check(size >= 0)
+            var buffer = [CChar](repeating: 0, count: max(size, 1))
+            let n = listxattr(p, &buffer, size, 0)
+            try check(n >= 0)
+            let names = buffer.prefix(n).split(separator: 0).map { String(decoding: $0.map { UInt8(bitPattern: $0) }, as: UTF8.self) }
+            return ["names": names.sorted(), "value": NSNull()]
+        case "get":
+            let size = getxattr(p, name, nil, 0, 0, 0)
+            if size < 0 && errno == ENOATTR { return ["names": [], "value": NSNull()] }
+            try check(size >= 0)
+            var data = [UInt8](repeating: 0, count: max(size, 1))
+            let n = getxattr(p, name, &data, size, 0, 0)
+            try check(n >= 0)
+            return ["names": [], "value": String(decoding: data.prefix(n), as: UTF8.self)]
+        case "set":
+            let bytes = Array((value ?? "").utf8)
+            try check(setxattr(p, name, bytes, bytes.count, 0, 0) == 0)
+        case "remove":
+            try check(removexattr(p, name, 0) == 0 || errno == ENOATTR)
+        default: throw WireError("invalid_params", "Unbekannte Aktion: \(action)")
+        }
+        return ["names": [], "value": NSNull()]
+    }
+
     // MARK: iCloud
 
     /// Lädt eine iCloud-Datei herunter, falls nur der Platzhalter da ist, und wartet darauf.

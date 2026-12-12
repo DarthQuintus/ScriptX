@@ -34,15 +34,12 @@ test('listScripts: nur .js direkt im Ordner, alphabetisch, mit Kopfdaten', () =>
 test('Platzhalter: fehlende Scriptable-Klasse gibt eine klare Meldung', async () => {
   const host = createMockHost();
   const bridge = createBridge(host.transport);
-  const r = await runScript(`const n = new CalendarEvent()`, { bridge, name: 'Termin' });
+  const { CalendarEvent, Speech } = createStubs();
+  const r = await runScript(`const n = new CalendarEvent()`, { bridge, name: 'Termin', globals: { CalendarEvent } });
   ok(r.error instanceof NotImplementedError);
-  eq(host.state.logs[0].text, 'Termin: NotImplementedError: CalendarEvent ist in ScriptX noch nicht umgesetzt (noch nicht eingeplant).');
-  await runScript(`Reminder.allIncomplete()`, { bridge });
-  ok(host.state.logs[1].text.includes('Reminder ist in ScriptX'));
-  await runScript(`console.log(typeof Contact, typeof Speech)`, { bridge });
-  eq(host.state.logs[2].text, 'function function');
-  await runScript(`Speech.speak("x")`, { bridge });
-  ok(host.state.logs[3].text.includes('noch nicht eingeplant'));
+  eq(host.state.logs[0].text, 'Termin: NotImplementedError: CalendarEvent ist in ScriptX noch nicht umgesetzt (geplant: Phase 9).');
+  eq(typeof Speech, 'function');
+  throws(() => Speech.speak('x'), (e) => eq(e.api, 'Speech'));
 });
 
 test('Platzhalter: echte Umsetzungen ersetzen den Platzhalter', () => {

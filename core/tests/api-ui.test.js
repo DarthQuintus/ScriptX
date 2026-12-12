@@ -227,3 +227,46 @@ test('Phase-3-Klassen sind keine Platzhalter mehr', async () => {
   `);
   eq(l, ['function,function,function,function,function,object,object,object,object,object,object,function,function,function,function']);
 });
+
+// Nach dem Schließen des Fensters (onPresentWeb kehrt zurück) endet der Lauf von selbst.
+const closedText = 'Fenster geschlossen – Script beendet.';
+
+test('Fenster geschlossen: hängendes Script endet', async () => {
+  const { r, logs: l } = await run('const w = new WebView(); await w.loadHTML("x"); await w.present(); await new Promise(() => {})');
+  eq([r.ok, l], [true, [closedText]]);
+});
+
+test('Fenster geschlossen: Abfrageschleife endet', async () => {
+  const { host, r, logs: l } = await run(`
+    const w = new WebView(); await w.loadHTML("x"); w.present()
+    while (true) { await new Promise((f) => Timer.schedule(400, false, f)); await w.evaluateJavaScript("1") }`);
+  eq([r.ok, l], [true, [closedText]]);
+  const n = host.state.webViews.get('w1').evaluated.length;
+  await flush(200);
+  eq(host.state.webViews.get('w1').evaluated.length, n);
+});
+
+test('Fenster geschlossen: wer noch arbeitet, darf fertig werden', async () => {
+  const { logs: l } = await run(`
+    const w = new WebView(); await w.loadHTML("x"); await w.present()
+    const fm = FileManager.local()
+    for (let i = 0; i < 4; i++) { await new Promise((f) => Timer.schedule(2000, false, f)); fm.fileExists("/a") }
+    console.log("fertig")`);
+  eq(l, ['fertig']);
+});
+
+test('Fenster geschlossen: ein anderes offenes Fenster hält den Lauf', async () => {
+  let n = 0;
+  const { logs: l } = await run(`
+    const a = new WebView(), b = new WebView()
+    const pa = a.present(), pb = b.present()
+    await pb; console.log("b zu")
+    await pa; console.log("a zu")`, {
+    onPresentWeb: async (state, params, host) => { if (n++ === 0) for (let i = 0; i < 3000; i++) await Promise.resolve(); },
+  });
+  eq(l, ['b zu', 'a zu']);
+});
+
+test('Fenster geschlossen: normales Ende bleibt ohne Meldung', async () => {
+  eq((await run('await WebView.loadHTML("x"); console.log("zu"); Script.complete()')).logs, ['zu']);
+});

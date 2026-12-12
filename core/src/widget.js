@@ -14,6 +14,7 @@ export const WIDGET_FAMILIES = {
   medium: { width: 364, height: 170 },
   large: { width: 364, height: 382 },
   extraLarge: { width: 764, height: 382 },
+  extraLargePortrait: { width: 382, height: 764 },
   accessoryCircular: { width: 76, height: 76 },
   accessoryRectangular: { width: 172, height: 76 },
   accessoryInline: { width: 257, height: 26 },
@@ -176,6 +177,23 @@ export class WidgetSpacer {
   toJSON() { return { type: 'spacer', length: numOrNull(this.length) }; }
 }
 
+/** Kennung einer Widget-Aktion (addButton, addToggle, setAction). */
+function actionId(options, where) {
+  const id = options && options.id;
+  if (typeof id !== 'string' || !id) throw new TypeError(`${where} braucht options.id (nicht leerer Text).`);
+  return id;
+}
+
+/** Knopf, Aktualisieren-Knopf oder Schalter; das Script läuft danach erneut (args.widgetAction). */
+class WidgetControl {
+  constructor(type, title, action, isOn) {
+    this._json = { type, title: String(title ?? ''), action };
+    if (type === 'toggle') this._json.isOn = !!isOn;
+  }
+
+  toJSON() { return { ...this._json }; }
+}
+
 /** Gemeinsame Teile von ListWidget und WidgetStack: Kinder, Hintergrund, Abstände. */
 class WidgetContainer {
   constructor() {
@@ -194,6 +212,28 @@ class WidgetContainer {
   addImage(image) { return this._add(new WidgetImage(image)); }
   addSpacer(length) { return this._add(new WidgetSpacer(length === undefined ? null : length)); }
   addStack() { return this._add(new WidgetStack()); }
+
+  /** Fortschritt 0–100 als Ring oder Balken; liefert einen Stack, dessen Inhalt mittig darauf liegt. */
+  addProgress(value, options = {}) {
+    const o = options || {};
+    const linear = o.style === 'linear';
+    const thickness = numOrNull(o.thickness) ?? (linear ? 6 : 5);
+    const s = this.addStack();
+    s.size = linear ? new Size(120, thickness) : new Size(40, 40);
+    s.centerAlignContent();
+    s._progress = {
+      style: linear ? 'linear' : 'circular',
+      value: Math.min(100, Math.max(0, Number(value) || 0)),
+      thickness,
+      progressColor: colorJSON(o.progressColor),
+      trackColor: colorJSON(o.trackColor),
+    };
+    return s;
+  }
+
+  addButton(title, options) { this._add(new WidgetControl('button', title, actionId(options, 'addButton'))); }
+  addRefreshButton(title) { this._add(new WidgetControl('button', title, null)); }
+  addToggle(title, isOn, options) { this._add(new WidgetControl('toggle', title, actionId(options, 'addToggle'), isOn)); }
 
   setPadding(top, leading, bottom, trailing) {
     this._padding = [top, leading, bottom, trailing].map((v) => Number(v) || 0);
@@ -223,6 +263,13 @@ export class WidgetStack extends WidgetContainer {
     this.borderColor = null;
     this._layout = 'horizontal';
     this._align = 'top';
+    this._progress = null;
+    this._action = null;
+  }
+
+  /** Antippen des Stacks löst eine Widget-Aktion aus; title = Beschreibung für VoiceOver, null = keine Aktion. */
+  setAction(title, options) {
+    this._action = title === null || title === undefined ? null : { title: String(title), id: actionId(options, 'setAction') };
   }
 
   layoutHorizontally() { this._layout = 'horizontal'; }
@@ -242,6 +289,8 @@ export class WidgetStack extends WidgetContainer {
       cornerRadius: numOrNull(this.cornerRadius) ?? 0,
       borderWidth: numOrNull(this.borderWidth) ?? 0,
       borderColor: colorJSON(this.borderColor),
+      ...(this._progress ? { progress: this._progress } : {}),
+      ...(this._action ? { action: this._action } : {}),
       ...this._containerJSON(),
     };
   }
@@ -256,6 +305,7 @@ export function createListWidgetClass(bridge) {
       super();
       this.refreshAfterDate = null;
       this.addAccessoryWidgetBackground = false;
+      this.backgroundStyle = 'default';
     }
 
     toJSON() {
@@ -266,6 +316,7 @@ export function createListWidgetClass(bridge) {
         version: WIDGET_TREE_VERSION,
         refreshAfter: Number.isNaN(t) ? null : t,
         addAccessoryWidgetBackground: !!this.addAccessoryWidgetBackground,
+        ...(this.backgroundStyle === 'transparent' ? { backgroundStyle: 'transparent' } : {}),
         ...this._containerJSON(),
       };
     }
@@ -278,6 +329,7 @@ export function createListWidgetClass(bridge) {
     presentMedium() { return this._present('medium'); }
     presentLarge() { return this._present('large'); }
     presentExtraLarge() { return this._present('extraLarge'); }
+    presentExtraLargePortrait() { return this._present('extraLargePortrait'); }
     presentAccessoryCircular() { return this._present('accessoryCircular'); }
     presentAccessoryRectangular() { return this._present('accessoryRectangular'); }
     presentAccessoryInline() { return this._present('accessoryInline'); }

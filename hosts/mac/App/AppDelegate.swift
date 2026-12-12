@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         CallbackCenter.shared.isActive = true
+        ScriptTrust.installAIPermission()
+        Secrets.install()
         MacNotificationService.shared.activate { [weak self] tap in self?.model.handle(tap) }
     }
 
@@ -24,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in
             if !atLogin && !model.startedByRequest {
                 model.showMainWindow()
+                HelpWindow.showOnceIfNeeded()
             } else if AppSettings.showMenuBar && !NSApp.windows.contains(where: { Self.isRegular($0) && $0.isVisible }) {
                 NSApp.setActivationPolicy(.accessory)
             }
@@ -48,16 +51,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let paths = editor.dirtyPaths
         guard !paths.isEmpty else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "Änderungen sichern?"
-        alert.informativeText = "Ungesichert: " + paths.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension }.joined(separator: ", ")
-        alert.addButton(withTitle: "Sichern")
-        alert.addButton(withTitle: "Abbrechen")
-        alert.addButton(withTitle: "Verwerfen").hasDestructiveAction = true
+        alert.messageText = String(localized: "Änderungen sichern?")
+        let names = paths.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension }.joined(separator: ", ")
+        alert.informativeText = String(localized: "Ungesichert: \(names)")
+        alert.addButton(withTitle: String(localized: "Sichern"))
+        alert.addButton(withTitle: String(localized: "Abbrechen"))
+        alert.addButton(withTitle: String(localized: "Verwerfen")).hasDestructiveAction = true
         NSApp.activate(ignoringOtherApps: true)
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             let failed = paths.filter { !editor.save($0) }
             guard let first = failed.first else { return .terminateNow }
+            model.page = .editor
             model.selection = first // der Hinweisbalken dort zeigt, warum
             UserDefaults.standard.set(true, forKey: AppSettings.editorKey)
             model.showMainWindow()

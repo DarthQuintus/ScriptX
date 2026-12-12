@@ -30,7 +30,8 @@ Einmal schreiben, überall benutzen: Was du auf dem iPad änderst, läuft kurz d
 - 🧩 **Eigene Widgets auf dem Schreibtisch.** Wetter, Countdown, Kalorien: Was dein Script zeichnet, liegt als echtes Mac-Widget auf dem Schreibtisch.
 - ☁️ **Nichts doppelt pflegen.** ScriptX arbeitet direkt mit deinem Scriptable-Ordner in iCloud Drive. Kein Import, kein Kopieren.
 - ✏️ **Am großen Bildschirm schreiben.** Der eingebaute Editor kennt die Scriptable-Befehle und schlägt sie beim Tippen vor.
-- ⚡️ **Immer griffbereit.** Scripts starten per Menüleiste, Tastenkürzel oder Kurzbefehle-App.
+- ⚡️ **Immer griffbereit.** Scripts starten per Klick auf die Kachel, Menüleiste, Tastenkürzel oder Kurzbefehle-App.
+- 🎨 **Galerie zum Stöbern.** Widgets und Scripts aus [awesome-scriptable](https://github.com/dersvenhesse/awesome-scriptable) und [scriptables.net](https://www.scriptables.net), mit Vorschaubildern und Suche.
 - 🤖 **KI im Script.** Mit einem Claude-Abo und Claude Code können deine Scripts Claude fragen, ohne API-Schlüssel.
 
 ![Drei Widgets: das Jahr in Punkten, die Mondphase und eine Wochenübersicht](docs/bilder/widgets.png)
@@ -39,7 +40,8 @@ Einmal schreiben, überall benutzen: Was du auf dem iPad änderst, läuft kurz d
 
 ## Installieren
 
-Du brauchst Scriptable auf iPhone oder iPad und iCloud Drive auf beiden Geräten.
+**Tipp:** Wenn du deine Scripts auch auf iPhone oder iPad nutzt, empfehlen wir den Scriptable-Ordner in iCloud Drive: Scriptable dort installieren, einmal
+öffnen, fertig. ScriptX findet den Ordner von selbst. Nur am Mac? Dann brauchst du Scriptable nicht und wählst beim ersten Start einen eigenen Ordner.
 
 1. [ScriptX laden](https://github.com/DarthQuintus/ScriptX/releases/latest), die ZIP-Datei öffnen und **ScriptX** in den Ordner „Programme“ ziehen.
 2. ScriptX öffnen. Beim ersten Mal meldet macOS, dass es die App nicht überprüfen kann: auf „Fertig“ klicken.
@@ -47,6 +49,9 @@ Du brauchst Scriptable auf iPhone oder iPad und iCloud Drive auf beiden Geräten
 
 Die Meldung erscheint, weil ScriptX nicht bei Apple beglaubigt ist. Das wäre nur mit einer kostenpflichtigen Mitgliedschaft möglich. Wer lieber selbst
 nachsieht: Der ganze Quellcode liegt hier und lässt sich [selbst bauen](docs/entwicklung.md).
+
+**Updates:** Unter **ScriptX › Nach Updates suchen …** (oder in den Einstellungen) vergleicht ScriptX deine Version mit der neuesten hier auf GitHub
+und führt dich direkt zum Download. Die neue Version ersetzt einfach die alte im Ordner „Programme“.
 
 ## Ein Widget auf den Schreibtisch legen
 
@@ -58,13 +63,20 @@ Damit sich die Widgets aktualisieren, muss ScriptX laufen. Am bequemsten schalte
 
 ## Gut zu wissen
 
-- **Noch nicht dabei:** Kalender, Erinnerungen, Kontakte, Standort und Spracheingabe. Scripts, die das nutzen, melden es mit einer klaren Fehlermeldung.
-- **Passwörter und Schlüssel** aus dem Schlüsselbund werden nicht abgeglichen. Am Mac gibst du sie einmal neu ein.
+- **Freigaben:** ScriptX fragt erst nach Kalender, Erinnerungen, Kontakten, Standort, Fotos oder Mikrofon, wenn ein Script sie wirklich benutzt.
+- **Nur auf iPhone und iPad:** Fotos mit der Kamera aufnehmen. Ein Script, das das versucht, bekommt eine klare Fehlermeldung.
+- **Fremde Scripts:** Startet eine andere App oder Webseite ein Script, das du noch nie ausgeführt hast, oder will ein Script die KI nutzen, fragt ScriptX vorher nach.
+- **Passwörter und Schlüssel** aus dem Schlüsselbund werden nicht abgeglichen. Fehlt einem Script ein Schlüssel, fragt ScriptX einmal danach; alle auf einmal überträgt ein Helfer-Script vom iPad (Einstellungen › Schlüsselbund).
 - **Scriptable-Befehle nachschlagen:** [docs.scriptable.app](https://docs.scriptable.app)
 
 ## Für Entwickler
 
 Bauen, Kommandozeile, Tests und Aufbau: [docs/entwicklung.md](docs/entwicklung.md).
+
+## Lizenz und Datenschutz
+
+ScriptX steht unter der [Apache License 2.0](LICENSE). Der Editor nutzt CodeMirror und Lezer (MIT), siehe [Fremdbausteine](THIRD-PARTY-NOTICES.md).
+ScriptX sammelt keine Daten; was es trotzdem über das Netz lädt, steht unter [Datenschutz](docs/datenschutz.md).
 
 ---
 

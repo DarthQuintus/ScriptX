@@ -71,8 +71,8 @@ struct ScriptRunError: Error, CustomLocalizedStringResourceConvertible {
     let result: RunResult
 
     var localizedStringResource: LocalizedStringResource {
-        let line = result.errorLine.map { " (Zeile \($0))" } ?? ""
-        return "\(script): \(result.errorMessage ?? "Unbekannter Fehler")\(line)"
+        let line = result.errorLine.map { " " + String(localized: "(Zeile \($0))") } ?? ""
+        return "\(script): \(result.errorMessage ?? String(localized: "Unbekannter Fehler"))\(line)"
     }
 }
 

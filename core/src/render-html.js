@@ -54,6 +54,18 @@ function paddingCSS(p, fallback) {
 const HTML_ALIGN = { top: 'flex-start', center: 'center', bottom: 'flex-end' };
 const HTML_SELF = { left: 'flex-start', center: 'center', right: 'flex-end' };
 
+/** Fortschritt als Hintergrund des Stacks: Ring (mit Maske) bzw. Balken. */
+function progressCSS(p, dark) {
+  const on = cssColor(p.progressColor, dark) ?? '#007aff';
+  const off = cssColor(p.trackColor, dark) ?? 'rgba(127, 127, 127, 0.25)';
+  if (p.style === 'linear') return [`background: linear-gradient(90deg, ${on} ${p.value}%, ${off} ${p.value}%)`, 'border-radius: 999px'];
+  // Ring als SVG-Hintergrund (Umfang = 100, so ist der Wert gleich die Strichlänge)
+  const w = p.thickness, r = (40 - w) / 2;
+  const circle = (color, dash) => `<circle cx="20" cy="20" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" pathLength="100" stroke-dasharray="${dash} 100" stroke-linecap="round" transform="rotate(-90 20 20)"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${circle(off, 100)}${p.value > 0 ? circle(on, p.value) : ''}</svg>`;
+  return [`background: url('data:image/svg+xml,${encodeURIComponent(svg)}') center / 100% 100% no-repeat`];
+}
+
 function formatWidgetDate(ms, style, locale) {
   const d = new Date(ms);
   const now = Date.now();
@@ -118,9 +130,15 @@ function renderChild(el, ctx, parentLayout) {
     return wrapURL(`<img src="${imageSrc(el.image)}" style="${css.join('; ')}; object-fit: ${fit}">`);
   }
 
+  if (el.type === 'button' || el.type === 'toggle') {
+    const mark = el.type === 'toggle' ? `<span style="color: ${el.isOn ? '#34c759' : '#8e8e93'}">${el.isOn ? '●' : '○'}</span> ` : '';
+    return `<div style="padding: 4px 10px; border-radius: 8px; background: rgba(127, 127, 127, 0.2); font-size: 13px">${mark}${esc(el.title)}</div>`;
+  }
+
   if (el.type === 'stack') {
     const css = ['display: flex', `flex-direction: ${el.layout === 'vertical' ? 'column' : 'row'}`, `align-items: ${HTML_ALIGN[el.align] ?? 'flex-start'}`,
       'box-sizing: border-box', 'min-width: 0', ...backgroundCSS(el, dark)];
+    if (el.progress) css.push(...progressCSS(el.progress, dark));
     if (el.spacing) css.push(`gap: ${el.spacing}px`);
     if (el.padding) css.push(paddingCSS(el.padding, 0));
     if (el.size && el.size.width > 0) css.push(`width: ${el.size.width}px`, 'flex: 0 0 auto');

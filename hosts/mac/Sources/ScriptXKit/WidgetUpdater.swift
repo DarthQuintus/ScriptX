@@ -45,7 +45,7 @@ public final class WidgetUpdater: @unchecked Sendable {
 
     /// Führt das Script aus (blockierend, nicht auf dem Haupt-Thread aufrufen) und speichert den Stand.
     @discardableResult
-    public func update(_ request: WidgetRequest, now: Date = Date()) -> WidgetStore.Snapshot {
+    public func update(_ request: WidgetRequest, action: WidgetAction? = nil, now: Date = Date()) -> WidgetStore.Snapshot {
         var tree: String?
         var error: String?
         var refresh: Date?
@@ -55,7 +55,8 @@ public final class WidgetUpdater: @unchecked Sendable {
         } else {
             do {
                 let engine = try ScriptEngine(roots: roots, ui: nil) { [onLog] entry in onLog(request, entry) }
-                let options = RunOptions(widgetParameter: request.parameter, widgetFamily: request.family)
+                var options = RunOptions(widgetParameter: request.parameter, widgetFamily: request.family)
+                options.widgetAction = action
                 let result = engine.runAndWait(path: path, options: options, timeout: timeout)
                 if let json = result.widgetJSON {
                     tree = json

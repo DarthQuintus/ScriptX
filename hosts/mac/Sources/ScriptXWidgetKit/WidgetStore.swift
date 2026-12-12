@@ -132,6 +132,73 @@ public struct WidgetStore: Sendable {
             .sorted { ($0.script, $0.family) < ($1.script, $1.family) }
     }
 
+    // MARK: Widget-Aktionen (Knopf, Schalter …; schreibt die Erweiterung, erledigt ScriptX)
+
+    /// Ein Antippen im Widget. `action` nil = nur neu laden.
+    public struct ActionRequest: Codable, Sendable, Equatable {
+        public var script: String
+        public var parameter: String?
+        public var family: String
+        public var action: WidgetAction?
+        public var date: Date
+
+        public init(script: String, parameter: String?, family: String, action: WidgetAction?, date: Date = Date()) {
+            self.script = script
+            self.parameter = parameter
+            self.family = family
+            self.action = action
+            self.date = date
+        }
+    }
+
+    public var actionsDirectory: URL { directory.appendingPathComponent("actions", isDirectory: true) }
+
+    /// Erweiterung: Aktion hinterlegen. Liefert die Datei; sie verschwindet, sobald ScriptX fertig ist.
+    public func postAction(_ a: ActionRequest) throws -> URL {
+        let name = "actions/" + UUID().uuidString + ".json"
+        try write(JSONEncoder().encode(a), to: name)
+        return directory.appendingPathComponent(name)
+    }
+
+    private static func claimedURL(_ url: URL) -> URL { url.deletingPathExtension().appendingPathExtension("run") }
+
+    /// Erweiterung: wartet, bis ScriptX die Aktion erledigt hat. Läuft ScriptX nicht, verfällt sie – sie soll nicht
+    /// Stunden später noch etwas umschalten. Liefert, ob sie erledigt wurde.
+    public func waitForAction(_ url: URL, claim: TimeInterval = 4, finish: TimeInterval = 25) async -> Bool {
+        let fm = FileManager.default
+        let start = Date()
+        while fm.fileExists(atPath: url.path) {
+            if Date().timeIntervalSince(start) > claim {
+                // Gelingt das Löschen, hat ScriptX sie nicht angenommen.
+                if (try? fm.removeItem(at: url)) != nil { return false }
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        while fm.fileExists(atPath: Self.claimedURL(url).path) {
+            if Date().timeIntervalSince(start) > finish { return false }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return true
+    }
+
+    /// ScriptX: wartende Aktionen annehmen (jede genau einmal), älteste zuerst; veraltete werden verworfen.
+    public func claimActions(maxAge: TimeInterval = 10, now: Date = Date()) -> [(file: URL, action: ActionRequest)] {
+        let fm = FileManager.default
+        let files = (try? fm.contentsOfDirectory(at: actionsDirectory, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "json" }.compactMap { url -> (file: URL, action: ActionRequest)? in
+            let claimed = Self.claimedURL(url)
+            guard (try? fm.moveItem(at: url, to: claimed)) != nil else { return nil }
+            guard let data = try? Data(contentsOf: claimed), let a = try? JSONDecoder().decode(ActionRequest.self, from: data),
+                  now.timeIntervalSince(a.date) <= maxAge else {
+                try? fm.removeItem(at: claimed)
+                return nil
+            }
+            return (claimed, a)
+        }.sorted { $0.action.date < $1.action.date }
+    }
+
+    public func finishAction(_ file: URL) { try? FileManager.default.removeItem(at: file) }
+
     private func write(_ data: Data, to name: String) throws {
         let url = directory.appendingPathComponent(name)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

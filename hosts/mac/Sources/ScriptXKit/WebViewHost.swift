@@ -246,7 +246,7 @@ final class WebEntry: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDele
         let a = NSAlert()
         a.messageText = message
         a.addButton(withTitle: "OK")
-        a.addButton(withTitle: "Abbrechen").keyEquivalent = "\u{1b}"
+        a.addButton(withTitle: String(localized: "Abbrechen", bundle: .module)).keyEquivalent = "\u{1b}"
         completionHandler(a.runModal() == .alertFirstButtonReturn)
     }
 
@@ -255,7 +255,7 @@ final class WebEntry: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDele
         let a = NSAlert()
         a.messageText = prompt
         a.addButton(withTitle: "OK")
-        a.addButton(withTitle: "Abbrechen").keyEquivalent = "\u{1b}"
+        a.addButton(withTitle: String(localized: "Abbrechen", bundle: .module)).keyEquivalent = "\u{1b}"
         let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         f.stringValue = defaultText ?? ""
         a.accessoryView = f

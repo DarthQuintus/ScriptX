@@ -7,7 +7,7 @@
 
 export const HOST_API_VERSION = 1;
 
-export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'widgets', 'ai'];
+export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'photosRead', 'widgets', 'ai', 'calendar', 'contacts', 'location', 'speech'];
 
 export const HOST_CALLS = {
   // meta
@@ -23,6 +23,9 @@ export const HOST_CALLS = {
   'fs.remove':         { mode: 'sync',  cap: 'fs' },
   'fs.move':           { mode: 'sync',  cap: 'fs' },
   'fs.copy':           { mode: 'sync',  cap: 'fs' },
+  'fs.bookmarks':     { mode: 'sync',  cap: 'fs' },
+  'fs.tags':          { mode: 'sync',  cap: 'fs' },
+  'fs.xattr':         { mode: 'sync',  cap: 'fs' },
   'fs.download':       { mode: 'async', cap: 'fs' },
   // Netz
   'net.request':       { mode: 'async', cap: 'net' },
@@ -61,6 +64,27 @@ export const HOST_CALLS = {
   'sys.notifications': { mode: 'async', cap: 'notify' },
   'sys.notifyRemove':  { mode: 'async', cap: 'notify' },
   'sys.photoSave':     { mode: 'async', cap: 'photos' },
+  'sys.photosLatest': { mode: 'async', cap: 'photosRead' },
+  'sys.photosRemove': { mode: 'async', cap: 'photosRead' },
+  'sys.location':     { mode: 'async', cap: 'location' },
+  'sys.geocode':      { mode: 'async', cap: 'location' },
+  'sys.speak':        { mode: 'async', cap: 'speech' },
+  'sys.dictate':      { mode: 'async', cap: 'speech' },
+  // Kalender und Erinnerungen
+  'cal.calendars':      { mode: 'async', cap: 'calendar' },
+  'cal.saveCalendar':   { mode: 'sync',  cap: 'calendar' },
+  'cal.removeCalendar': { mode: 'sync',  cap: 'calendar' },
+  'cal.events':         { mode: 'async', cap: 'calendar' },
+  'cal.saveEvent':      { mode: 'sync',  cap: 'calendar' },
+  'cal.removeEvent':    { mode: 'sync',  cap: 'calendar' },
+  'cal.reminders':      { mode: 'async', cap: 'calendar' },
+  'cal.saveReminder':   { mode: 'sync',  cap: 'calendar' },
+  'cal.removeReminder': { mode: 'sync',  cap: 'calendar' },
+  // Kontakte
+  'contacts.containers': { mode: 'async', cap: 'contacts' },
+  'contacts.groups':     { mode: 'async', cap: 'contacts' },
+  'contacts.list':       { mode: 'async', cap: 'contacts' },
+  'contacts.persist':    { mode: 'async', cap: 'contacts' },
   // KI über das Abo des Nutzers
   'ai.providers':      { mode: 'async', cap: 'ai' },
   'ai.ask':            { mode: 'async', cap: 'ai' },

@@ -3,8 +3,13 @@
 <plist version="1.0">
 <dict>
   <!-- Nur für die Release-Fassung aus tools/build-mac.sh (Hardened Runtime, für die Notarisierung nötig):
-       JIT für JavaScriptCore im eigenen Prozess und Photos.save(). -->
+       JIT für JavaScriptCore im eigenen Prozess; Fotos, Kalender, Kontakte, Standort und Mikrofon,
+       jeweils erst nach Zustimmung in macOS. Alle kommen ohne Bereitstellungsprofil aus. -->
   <key>com.apple.security.cs.allow-jit</key><true/>
   <key>com.apple.security.personal-information.photos-library</key><true/>
+  <key>com.apple.security.personal-information.calendars</key><true/>
+  <key>com.apple.security.personal-information.addressbook</key><true/>
+  <key>com.apple.security.personal-information.location</key><true/>
+  <key>com.apple.security.device.audio-input</key><true/>
 </dict>
 </plist>

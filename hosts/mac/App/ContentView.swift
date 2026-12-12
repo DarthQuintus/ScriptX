@@ -6,108 +6,67 @@ struct ContentView: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
+        Group {
+            if model.folderMissing { WelcomeView() } else { scripts }
+        }
+        .sheet(isPresented: $model.showNewScript) { NewScriptSheet() }
+    }
+
+    private var scripts: some View {
         NavigationSplitView {
-            ScriptList()
-                .navigationSplitViewColumnWidth(min: 220, ideal: 260)
+            Sidebar().navigationSplitViewColumnWidth(min: 180, ideal: 210)
         } detail: {
             if let script = model.selectedScript {
                 ScriptDetail(script: script)
-            } else if model.loadError == nil {
-                ContentUnavailableView("Kein Script ausgewählt", systemImage: "curlybraces",
-                                       description: Text("Wähle links ein Script aus."))
+            } else if model.page == .gallery {
+                GalleryView()
             } else {
-                Color.clear
+                ScriptGrid()
             }
         }
+        .sheet(item: $model.lookScript) { ScriptLookSheet(script: $0) }
     }
 }
 
-// MARK: - Liste
+// MARK: - Seitenleiste
 
-struct ScriptList: View {
+struct Sidebar: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        Group {
-            if let error = model.loadError {
-                VStack(spacing: 12) {
-                    Image(systemName: "icloud.slash").font(.largeTitle).foregroundStyle(.secondary)
-                    Text("Scripts-Ordner nicht lesbar").font(.headline)
-                    Text(error).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Text(model.roots.icloud).font(.caption2.monospaced()).foregroundStyle(.tertiary)
-                        .multilineTextAlignment(.center).textSelection(.enabled)
-                    Button("Erneut versuchen") { model.reload() }
-                }
-                .padding()
-            } else {
-                List(selection: $model.selection) {
-                    Section {
-                        ForEach(model.scripts) { script in
-                            ScriptRow(script: script, running: model.running.contains(script.path))
-                                .tag(script.id)
-                                .contextMenu {
-                                    Button("Ausführen") { model.run(script) }
-                                    Button("Bearbeiten") { model.openInEditor(script) }
-                                    ExternalEditorButtons(path: script.path)
-                                    Button("Im Finder zeigen") { model.revealInFinder(script) }
-                                }
-                        }
-                    } header: {
-                        Text("iCloud · Scriptable")
-                    }
-                }
-                .overlay {
-                    if model.scripts.isEmpty && !model.isLoading {
-                        ContentUnavailableView("Keine Scripts", systemImage: "doc.text",
-                                               description: Text("Im Scripts-Ordner liegen keine .js-Dateien."))
-                    }
-                }
+        // Beim Bearbeiten ist nichts ausgewählt: Ein Klick auf eine schon ausgewählte Zeile würde nicht gemeldet.
+        List(selection: Binding(get: { model.page == .editor ? nil : model.page }, set: { if let p = $0 { model.page = p } })) {
+            Section {
+                Label("Alle Scripts", systemImage: "square.on.square").badge(model.scripts.count).tag(AppModel.Page.scripts)
+                Label("Galerie", systemImage: "square.grid.2x2").tag(AppModel.Page.gallery)
+            } header: {
+                Text(model.roots.isScriptableFolder ? "iCloud · Scriptable" : (model.roots.icloud as NSString).lastPathComponent)
             }
         }
-        .toolbar {
-            ToolbarItem {
-                Button { model.reload() } label: { Label("Neu laden", systemImage: "arrow.clockwise") }
-                    .help("Liste neu laden (⇧⌘L)")
-            }
-            ToolbarItem {
-                Button { model.openScriptsFolder() } label: { Label("Ordner öffnen", systemImage: "folder") }
-                    .help("Scripts-Ordner im Finder öffnen")
-            }
-        }
-    }
-}
-
-struct ScriptRow: View {
-    let script: ScriptInfo
-    let running: Bool
-    @ObservedObject private var editor = ScriptEditor.shared
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ScriptIcon(script: script, size: 26)
-            Text(script.name).lineLimit(1)
-            Spacer()
-            if editor.isDirty(script.path) {
-                Circle().fill(.secondary).frame(width: 7, height: 7).help("Ungesicherte Änderungen (⌘S)")
-            }
-            if running { ProgressView().controlSize(.small) }
-        }
-        .padding(.vertical, 2)
     }
 }
 
 struct ScriptIcon: View {
     let script: ScriptInfo
     let size: CGFloat
+    @ObservedObject private var icons = IconStore.shared
 
     var body: some View {
+        if let image = icons.image(for: script.name) {
+            Image(nsImage: image).resizable().interpolation(.high).frame(width: size, height: size)
+        } else {
+            scriptableIcon
+        }
+    }
+
+    private var scriptableIcon: some View {
         RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-            .fill(Color(hex: script.colorHex))
+            .fill(Color(hex: icons.tileColor(for: script)))
             .frame(width: size, height: size)
             .overlay {
                 Image(systemName: Glyphs.symbol(for: script.iconGlyph))
                     .font(.system(size: size * 0.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(icons.textColor(for: script))
             }
     }
 }
@@ -140,11 +99,17 @@ struct ScriptDetail: View {
             }
         }
         .navigationTitle(script.name)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button { model.page = .scripts } label: { Label("Zurück zu allen Scripts", systemImage: "chevron.left") }
+                    .help("Alle Scripts (⌘1)")
+            }
+        }
     }
 
     private var header: some View {
         HStack(spacing: 14) {
-            ScriptIcon(script: script, size: 44)
+            ScriptIconButton(script: script)
             VStack(alignment: .leading, spacing: 3) {
                 Text(script.name).font(.title2.weight(.semibold)).lineLimit(1)
                 Text(script.path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -231,7 +196,7 @@ struct DesktopWidgetsBar: View {
         let name = WidgetFamilyName(rawValue: r.family)?.title ?? r.family
         let label = name + (r.parameter.map { " „\($0)“" } ?? "")
         if widgets.running.contains(r) {
-            Label(label + ": läuft …", systemImage: "arrow.triangle.2.circlepath")
+            Label(label + ": " + String(localized: "läuft …"), systemImage: "arrow.triangle.2.circlepath")
         } else if let s = widgets.snapshots[r] {
             if let e = s.error {
                 Label(label + ": " + e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).lineLimit(1)
@@ -294,6 +259,13 @@ extension Color {
         Scanner(string: s).scanHexInt64(&v)
         self.init(red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
     }
+
+    /// „#RRGGBB“
+    var hexString: String? {
+        guard let c = NSColor(self).usingColorSpace(.sRGB) else { return nil }
+        func part(_ v: CGFloat) -> Int { Int((min(1, max(0, v)) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", part(c.redComponent), part(c.greenComponent), part(c.blueComponent))
+    }
 }
 
 /// Scriptable nutzt Font-Awesome-Namen; hier die häufigsten als SF Symbols, sonst ein neutrales Symbol.
@@ -322,5 +294,11 @@ enum Glyphs {
 
     static func symbol(for glyph: String?) -> String {
         glyph.flatMap { map[$0] } ?? "doc.text"
+    }
+
+    /// Gefüllte Fassung für die Kacheln, wo es eine gibt.
+    static func filledSymbol(for glyph: String?) -> String {
+        let name = symbol(for: glyph)
+        return NSImage(systemSymbolName: name + ".fill", accessibilityDescription: nil) == nil ? name : name + ".fill"
     }
 }

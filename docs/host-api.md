@@ -40,7 +40,7 @@ Folge für Linux: Scripts laufen direkt in libjavascriptcoregtk, nicht hinter ei
 | `unsupported` | Fähigkeit fehlt auf dieser Plattform (zusätzlich `feature`, `platform`) |
 | `not_found` | Datei, Eintrag o. Ä. existiert nicht |
 | `invalid_params` | Parameter fehlen oder sind falsch |
-| `cancelled` | Nutzer hat abgebrochen |
+| `cancelled` | Nutzer hat abgebrochen (auch: KI-Nutzung für dieses Script nicht erlaubt) |
 | `network` | Netzwerkfehler |
 | `unknown_call` | Aufruf unbekannt |
 | `login_required` | KI-Anbieter fehlt oder ist nicht mit einem Abo angemeldet |
@@ -63,10 +63,10 @@ Datei-Handles übergeben (Erweiterung v1.1, noch offen).
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, device}` |
+| `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, firstWeekday (1 = Sonntag), device}` |
 | `log.write` | sync | `{level: "log"\|"warn"\|"error", text}` | `null` |
 
-Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `widgets`, `ai`.
+Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `photosRead`, `widgets`, `ai`, `calendar`, `contacts`, `location`, `speech`.
 
 `device` (für `Device`, alle Felder optional):
 `{name, model, systemName, systemVersion, kind: "mac"|"pad"|"phone"|"pc", screen: {width, height, scale}, battery: {level, state: "full"|"charging"|"discharging"}}`.
@@ -87,6 +87,9 @@ Pfade sind absolut. Die Wurzeln liefert `fs.roots`; auf dem Mac ist `icloud` der
 | `fs.remove` | sync | `{path}` | `null` (rekursiv) |
 | `fs.move` | sync | `{from, to}` | `null` |
 | `fs.copy` | sync | `{from, to}` | `null` |
+| `fs.bookmarks` | sync | – | `{bookmarks: [{name, path}]}` – vom Nutzer angelegte Lesezeichen |
+| `fs.tags` | sync | `{path, set (Liste oder null = nur lesen)}` | `{tags[]}` (Finder-Tags) |
+| `fs.xattr` | sync | `{path, action: "list"\|"get"\|"set"\|"remove", name, value}` | `{names[], value}` (`value: null` = nicht vorhanden) |
 | `fs.download` | async | `{path}` | `null` – lädt eine iCloud-Datei herunter |
 
 ### net (Fähigkeit `net`)
@@ -134,6 +137,9 @@ und lebt bis zum Ende des Laufs. `web.present` zeigt sie in einem Fenster.
 | `web.allowRequest` | sync | `{id, requestId, allow}` | `null` – Antwort auf `web.request` |
 
 `js` läuft im globalen Bereich der Seite. Mit `useCallback` endet der Aufruf erst, wenn die Seite `completion(wert)` aufruft.
+Hat der Nutzer das Fenster geschlossen (`web.present` ist fertig) und tut das Script danach 3 s lang nichts mehr außer
+zu warten (Timer, Abfragen an die Seite), beendet der Kern den Lauf – außer es ist noch ein anderes Fenster offen.
+
 Mit `intercept: true` meldet der Host jede Navigation als Ereignis `web.request {id, requestId, url, method, navigationType}`
 und wartet auf `web.allowRequest` (nach 10 s ohne Antwort: erlauben).
 
@@ -168,7 +174,7 @@ den Namen, damit Widget-Renderer das Symbol selbst (und einfärbbar) darstellen 
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `secret.get` | sync | `{key}` | `{value}`, sonst Fehler `not_found` |
+| `secret.get` | sync | `{key}` | `{value}`, sonst Fehler `not_found` (die Mac-App fragt vorher einmal nach dem Wert und sichert ihn) |
 | `secret.set` | sync | `{key, value}` | `null` |
 | `secret.remove` | sync | `{key}` | `null` |
 | `secret.contains` | sync | `{key}` | `{exists}` |
@@ -186,10 +192,52 @@ den Namen, damit Widget-Renderer das Symbol selbst (und einfärbbar) darstellen 
 | `sys.notifications` | async | `notify` | `{state: "pending"\|"delivered"}` | `{notifications: [Mitteilung + {deliveryDate, nextTriggerDate}]}` (ms oder `null`) |
 | `sys.notifyRemove` | async | `notify` | `{state, ids}` (`ids: null` = alle) | `null` |
 | `sys.photoSave` | async | `photos` | `{data (base64)}` | `null` |
+| `sys.photosLatest` | async | `photosRead` | `{kind: "photo"\|"screenshot", count}` | `{images[] (Base64)}`, neueste zuerst |
+| `sys.photosRemove` | async | `photosRead` | `{kind, count}` | `null`; das System fragt vorher nach |
+| `sys.location` | async | `location` | `{accuracy: "best"\|"tenMeters"\|"hundredMeters"\|"kilometer"\|"threeKilometers"}` | `{latitude, longitude, altitude, horizontalAccuracy, verticalAccuracy}` |
+| `sys.geocode` | async | `location` | `{latitude, longitude, locale}` | `{placemarks[]}` (Felder wie in Scriptable) |
+| `sys.speak` | async | `speech` | `{text}` | `null`, sobald der Text gesprochen ist |
+| `sys.dictate` | async | `speech` | `{locale}` | `{text}`, `text: null` bei Abbruch; braucht eine Oberfläche |
 
 Mitteilung: `{id, title, subtitle, body, sound, badge, threadId, openURL, scriptName, userInfo, actions: [{title, url, destructive}], trigger}`.
 `trigger` ist `null` (sofort), `{type: "date", date (ms)}` oder `{type: "calendar", weekday (1 = Sonntag, null = täglich), hour, minute, repeats}`.
 Beim Antippen öffnet der Host `openURL`, sonst startet er `scriptName` mit der Mitteilung in `args.notification`.
+
+### cal – Kalender und Erinnerungen (Fähigkeit `calendar`)
+
+Beim ersten Aufruf fragt der Host den Nutzer um Erlaubnis (getrennt für Kalender und Erinnerungen); ohne sie kommt `host_error`.
+Schreiben ist synchron, weil `save()`/`remove()` in Scriptable synchron sind. Zeiten in ms.
+
+| Aufruf | Modus | Parameter | Ergebnis |
+|---|---|---|---|
+| `cal.calendars` | async | `{type: "event"\|"reminder"}` | `{calendars: [Kalender], defaultId}` |
+| `cal.saveCalendar` | sync | `{id (null = neu), type, title, color}` | Kalender |
+| `cal.removeCalendar` | sync | `{id}` | `null` |
+| `cal.events` | async | `{start, end, calendarIds (null = alle)}` | `{calendars, events: [Termin]}` (Serientermine einzeln) |
+| `cal.saveEvent` | sync | Termin + `recurrence` | `{id, occurrence}` |
+| `cal.removeEvent` | sync | `{id, occurrence}` | `null` |
+| `cal.reminders` | async | `{status: "all"\|"completed"\|"incomplete", calendarIds}` | `{calendars, reminders: [Erinnerung]}` |
+| `cal.saveReminder` | sync | Erinnerung + `recurrence` | `{id, completionDate, creationDate}` |
+| `cal.removeReminder` | sync | `{id}` | `null` |
+
+Kalender: `{id, type, title, color (Hex), isSubscribed, allowsContentModifications, availabilities[]}`.
+Termin: `{id, title, location, notes, start, end, isAllDay, availability: "busy"\|"free"\|"tentative"\|"unavailable"\|null, timeZone, calendarId, occurrence, attendees: [{isCurrentUser, name, status, type, role}]}`;
+`occurrence` (ms) kennzeichnet einen einzelnen Termin einer Serie, geändert und gelöscht wird nur dieser.
+Erinnerung: `{id, title, notes, isCompleted, priority, due, dueIncludesTime, completionDate, creationDate, calendarId}`.
+`recurrence` ist `null` (unverändert) oder `{clear, add: [{frequency: "daily"\|"weekly"\|"monthly"\|"yearly", interval, daysOfTheWeek?, daysOfTheMonth?, monthsOfTheYear?, weeksOfTheYear?, daysOfTheYear?, setPositions?, endDate? | count?}]}`.
+
+### contacts – Kontakte (Fähigkeit `contacts`)
+
+| Aufruf | Modus | Parameter | Ergebnis |
+|---|---|---|---|
+| `contacts.containers` | async | – | `{containers: [{id, name}], defaultId}` |
+| `contacts.groups` | async | `{containerIds (null = alle)}` | `{groups: [{id, name}]}` |
+| `contacts.list` | async | `{containerIds, groupIds}` (`null` = ohne Einschränkung) | `{contacts: [Kontakt]}` |
+| `contacts.persist` | async | `{changes: [{type, contact?, group?, containerId?}]}` | `{ids}` – vorläufige → endgültige Kennung neuer Einträge |
+
+`type` ist `addContact`, `updateContact`, `deleteContact`, `addGroup`, `updateGroup`, `deleteGroup`, `addMember` oder `removeMember`; alle Änderungen gelten gemeinsam oder gar nicht.
+Kontakt: `{id, namePrefix, givenName, middleName, familyName, nickname, organizationName, departmentName, jobTitle, birthday (ms), image (Base64), emailAddresses[], phoneNumbers[], postalAddresses[], socialProfiles[], urlAddresses[], dates[], available? (geladene Felder)}`;
+Listeneinträge `{identifier, label, localizedLabel, value, …}`, Adressen mit `street, city, state, postalCode, country`, Datumswerte als `date` (ms). Fehlt `image` in einer Änderung, bleibt das Bild.
 
 ### ai – KI über das Abo (Fähigkeit `ai`)
 

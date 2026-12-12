@@ -23,9 +23,9 @@ export const SCRIPTABLE_APIS = {
   DrawContext: 4, LinearGradient: 4, Path: 4, SFSymbol: 4,
   // Phase 5 – Anbindung ans System
   Notification: 5, CallbackURL: 5, Location: 5,
-  // noch nicht eingeplant
-  Calendar: null, CalendarEvent: null, Reminder: null, RecurrenceRule: null, Contact: null,
-  ContactsContainer: null, ContactsGroup: null, Speech: null, Dictation: null,
+  // Phase 9 – Kalender, Kontakte, Sprache
+  Calendar: 9, CalendarEvent: 9, Reminder: 9, RecurrenceRule: 9, Contact: 9,
+  ContactsContainer: 9, ContactsGroup: 9, Speech: 9, Dictation: 9,
 };
 
 // Diese Eigenschaften dürfen ohne Fehler gelesen werden (typeof, String(), Debugger …).

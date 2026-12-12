@@ -63,6 +63,7 @@ export class DrawContext {
   setStrokeColor(color) { this._stroke = color instanceof Color ? color.toJSON() : this._stroke; }
   setLineWidth(width) { this._lineWidth = num(width); }
   setFont(font) { this._font = font instanceof Font ? font.toJSON() : null; }
+  setFontSize(size) { this._font = { ...(this._font ?? Font.systemFont(17).toJSON()), size: num(size) }; }
   setTextColor(color) { this._textColor = color instanceof Color ? color.toJSON() : this._textColor; }
   setTextAlignedLeft() { this._textAlign = 'left'; }
   setTextAlignedCenter() { this._textAlign = 'center'; }

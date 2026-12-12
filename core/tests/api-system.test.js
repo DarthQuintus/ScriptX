@@ -73,9 +73,8 @@ test('Fähigkeit fehlt → UnsupportedError (Notification, CallbackURL, Location
   const { logs } = await run(`
     for (const f of [() => new Notification().schedule(), () => new CallbackURL("a://b").open(), () => Location.current()])
       try { await f(); console.log("kein Fehler") } catch (e) { console.log(e.name) }
-    try { Location.setAccuracyToBest() } catch (e) { console.log(e.name) }
   `, {}, { capabilities: ['fs'] });
-  eq(logs, Array(4).fill('UnsupportedError'));
+  eq(logs, Array(3).fill('UnsupportedError'));
 });
 
 test('URLScheme: Adressen zum Starten und Öffnen, Parameter anhängbar', async () => {

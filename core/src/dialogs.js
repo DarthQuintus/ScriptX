@@ -110,6 +110,14 @@ export function createSafari(bridge, WebView) {
 
 export function createPhotos(bridge) {
   const unsupported = (what) => () => Promise.reject(new UnsupportedError(`Photos.${what}`, bridge.info().platform));
+  const many = (n) => Math.max(1, Math.floor(Number(n) || 1));
+  const latest = async (kind, count) => {
+    const r = await bridge.call('sys.photosLatest', { kind, count: many(count) });
+    const list = r.images.map((b64) => Image._fromBytes(base64Decode(b64))).filter(Boolean);
+    if (!list.length) throw new HostError('not_found', 'Kein Bild in der Fotos-Mediathek.', 'Photos');
+    return list;
+  };
+  const removeLatest = async (kind, count) => { await bridge.call('sys.photosRemove', { kind, count: many(count) }); };
   return {
     /** Auf dem Mac: Bilddatei auswählen. */
     async fromLibrary() {
@@ -123,14 +131,15 @@ export function createPhotos(bridge) {
       await bridge.call('sys.photoSave', { data: base64Encode(imageBytes(image, 'jpeg', 0.95)) });
     },
     fromCamera: unsupported('fromCamera'),
-    latestPhoto: unsupported('latestPhoto'),
-    latestPhotos: unsupported('latestPhotos'),
-    latestScreenshot: unsupported('latestScreenshot'),
-    latestScreenshots: unsupported('latestScreenshots'),
-    removeLatestPhoto: unsupported('removeLatestPhoto'),
-    removeLatestPhotos: unsupported('removeLatestPhotos'),
-    removeLatestScreenshot: unsupported('removeLatestScreenshot'),
-    removeLatestScreenshots: unsupported('removeLatestScreenshots'),
+    latestPhoto: async () => (await latest('photo', 1))[0],
+    latestPhotos: (count) => latest('photo', count),
+    latestScreenshot: async () => (await latest('screenshot', 1))[0],
+    latestScreenshots: (count) => latest('screenshot', count),
+    // Vor dem Löschen fragt macOS selbst nach.
+    removeLatestPhoto: () => removeLatest('photo', 1),
+    removeLatestPhotos: (count) => removeLatest('photo', count),
+    removeLatestScreenshot: () => removeLatest('screenshot', 1),
+    removeLatestScreenshots: (count) => removeLatest('screenshot', count),
   };
 }
 

@@ -62,6 +62,9 @@ sign() {
 
 python3 tools/bundle.py
 cp editor/dist/editor.html hosts/mac/App/editor.html
+# Als .bundle bleibt der Ordner in der App so, wie er ist (Xcode würde die Dateien sonst einzeln ablegen).
+rm -rf hosts/mac/App/Beispiele.bundle
+ditto examples hosts/mac/App/Beispiele.bundle
 
 # CLI
 if [ -z "$RELEASE" ]; then

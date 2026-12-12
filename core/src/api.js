@@ -22,6 +22,9 @@ import { createNotificationClass } from './notification.js';
 import { createCallbackURLClass } from './callbackurl.js';
 import { createAIClass, createScriptXInfo } from './ai.js';
 import { createLocation } from './location.js';
+import { createCalendarClasses } from './calendar.js';
+import { createContactsClasses } from './contacts.js';
+import { createSpeech, createDictation } from './speech.js';
 import { createQuickLook, createDocumentPicker, createShareSheet, createPasteboard, createSafari, createPhotos, createDatePickerClass, createMailClass, createMessageClass } from './dialogs.js';
 
 /**
@@ -37,6 +40,8 @@ export function createApi({ bridge, run, name, args }) {
   let seq = 0;
   const nextId = (prefix) => `${prefix}${++seq}`;
   const WebView = createWebViewClass(bridge, nextId);
+  const Alert = createAlertClass(bridge);
+  const DatePicker = createDatePickerClass(bridge);
   return {
     Point, Size, Rect, Color, Font, UUID, XMLParser, Data, Device,
     DateFormatter: createDateFormatterClass(Device.locale),
@@ -48,7 +53,7 @@ export function createApi({ bridge, run, name, args }) {
     Script: createScriptObject(run, name),
     URLScheme: createURLScheme(name, args && args.queryParameters),
     Image,
-    Alert: createAlertClass(bridge),
+    Alert,
     UITable: createUITableClass(bridge, nextId),
     UITableRow,
     UITableCell,
@@ -59,7 +64,7 @@ export function createApi({ bridge, run, name, args }) {
     Pasteboard: createPasteboard(bridge),
     Safari: createSafari(bridge, WebView),
     Photos: createPhotos(bridge),
-    DatePicker: createDatePickerClass(bridge),
+    DatePicker,
     Mail: createMailClass(bridge),
     Message: createMessageClass(bridge),
     ListWidget: createListWidgetClass(bridge),
@@ -68,6 +73,10 @@ export function createApi({ bridge, run, name, args }) {
     Notification: createNotificationClass(bridge, name, args && args.notification),
     CallbackURL: createCallbackURLClass(bridge),
     Location: createLocation(bridge),
+    ...createCalendarClasses(bridge, { Alert, DatePicker }),
+    ...createContactsClasses(bridge),
+    Speech: createSpeech(bridge),
+    Dictation: createDictation(bridge),
     // nur in ScriptX
     AI: createAIClass(bridge, nextId),
     ScriptX: createScriptXInfo(bridge),

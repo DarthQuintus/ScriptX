@@ -11,14 +11,24 @@ final class AppModel: ObservableObject {
     static let shared = AppModel()
 
     @Published var scripts: [ScriptInfo] = []
+    /// Was das Fenster rechts zeigt; `.editor` ist das Script `selection`.
+    enum Page: Hashable { case scripts, gallery, editor }
+    @Published var page = Page.scripts
     @Published var selection: ScriptInfo.ID?
+    /// Script, dessen Aussehen gerade geändert wird.
+    @Published var lookScript: ScriptInfo?
     @Published var logs: [String: [LogEntry]] = [:]
     @Published var running: Set<String> = []
     @Published var lastResult: [String: RunResult] = [:]
     @Published var loadError: String?
     @Published var isLoading = false
 
-    let roots = ScriptXRoots.standard()
+    @Published private(set) var roots = ScriptXRoots.standard()
+    /// Der Scripts-Ordner fehlt → Startbildschirm zur Auswahl.
+    @Published private(set) var folderMissing = false
+    @Published var showNewScript = false
+    /// Nach dem nächsten Laden auswählen (neu angelegtes Script).
+    private var selectWhenLoaded: String?
     /// Engines laufender Scripts – bleiben bis zum Ende des Laufs erhalten.
     private var engines: [String: ScriptEngine] = [:]
     /// Rückrufe nach dem Ende eines Laufs (z. B. Widget-Vorschau).
@@ -35,10 +45,9 @@ final class AppModel: ObservableObject {
     private(set) var startedByRequest = false
 
     private init() {
-        let roots = roots
         let sink = LogSink()
-        widgets = WidgetScheduler(roots: roots) { request, entry in
-            sink.send(roots.icloud + "/" + request.script + ".js",
+        widgets = WidgetScheduler(roots: .standard()) { request, entry in
+            sink.send(ScriptXRoots.standard().icloud + "/" + request.script + ".js",
                       LogEntry(level: entry.level, text: "[Widget \(request.family)] \(entry.text)", date: entry.date))
         }
         sink.target = self
@@ -50,13 +59,62 @@ final class AppModel: ObservableObject {
         started = true
         reload()
         widgets.start()
+        watchFolder()
+        HotKeyCenter.shared.start()
+    }
+
+    private func watchFolder() {
         watcher = FolderWatcher(path: roots.icloud) { [weak self] in
             MainActor.assumeIsolated {
                 self?.reload()
                 ScriptEditor.shared.filesChanged()
             }
         }
-        HotKeyCenter.shared.start()
+    }
+
+    // MARK: Scripts-Ordner
+
+    /// Wählt den Scripts-Ordner; nil = Scriptable-Ordner in iCloud Drive.
+    func setFolder(_ path: String?) {
+        ScriptXSettings.scriptsFolder = path
+        refreshFolder()
+    }
+
+    /// Einstellung neu einlesen (auch nach „Erneut suchen“).
+    func refreshFolder() {
+        roots = .standard()
+        widgets.setRoots(roots)
+        watchFolder()
+        // Läuft gerade noch ein Laden aus dem alten Ordner, lädt reload() danach noch einmal.
+        reload()
+    }
+
+    /// Eigener Ordner ohne Scriptable, auf Wunsch mit den mitgelieferten Beispielen.
+    func useOwnFolder(_ path: String, examples: Bool) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(atPath: path, withIntermediateDirectories: true)
+        if examples, let source = Bundle.main.url(forResource: "Beispiele", withExtension: "bundle") {
+            // Nie etwas ersetzen, was schon da ist.
+            for name in try fm.contentsOfDirectory(atPath: source.path) where !name.hasPrefix(".") && !fm.fileExists(atPath: path + "/" + name) {
+                try fm.copyItem(atPath: source.path + "/" + name, toPath: path + "/" + name)
+            }
+        }
+        setFolder(path)
+    }
+
+    /// Legt ein Script an, wählt es aus und öffnet den Editor.
+    func createScript(named name: String, template: ScriptTemplate) throws {
+        let path = try template.create(named: name, in: roots.icloud)
+        ScriptTrust.shared.trust(name)
+        selectWhenLoaded = path
+        UserDefaults.standard.set(true, forKey: AppSettings.editorKey)
+        reload()
+    }
+
+    func newScript() {
+        guard !folderMissing else { return }
+        showMainWindow()
+        showNewScript = true
     }
 
     func showMainWindow() {
@@ -72,6 +130,7 @@ final class AppModel: ObservableObject {
             Task { _ = await runScript(named: name, options: RunOptions(queryParameters: parameters)) }
         case .open(let name):
             select(name)
+            page = .editor
             showMainWindow()
         case .callback(let id, let status, let parameters):
             CallbackCenter.shared.handle(id: id, status: status, parameters: parameters)
@@ -98,18 +157,22 @@ final class AppModel: ObservableObject {
     }
 
     /// Startet ein Script nach Namen und wartet auf das Ergebnis.
-    func runScript(named name: String, options: RunOptions = RunOptions()) async -> RunResult {
+    func runScript(named name: String, options: RunOptions = RunOptions(), origin: ScriptTrust.Origin = .external) async -> RunResult {
         startedByRequest = true
         start()
-        guard let path = roots.scriptPath(named: name) else { return RunResult(failure: "Script „\(name)“ nicht gefunden") }
-        guard !running.contains(path) else { return RunResult(failure: "„\(name)“ läuft bereits") }
+        guard let path = roots.scriptPath(named: name) else { return RunResult(failure: String(localized: "Script „\(name)“ nicht gefunden")) }
+        guard !running.contains(path) else { return RunResult(failure: String(localized: "„\(name)“ läuft bereits")) }
+        guard ScriptTrust.shared.mayRun(path: path, origin: origin) else {
+            return RunResult(failure: String(localized: "„\(name)“ wurde nicht gestartet."))
+        }
         return await withCheckedContinuation { done in
             run(path: path, options: options) { done.resume(returning: $0) }
         }
     }
 
+    /// Das gerade geöffnete Script; in der Übersicht und der Galerie keines.
     var selectedScript: ScriptInfo? {
-        scripts.first { $0.id == selection }
+        page == .editor ? scripts.first { $0.id == selection } : nil
     }
 
     func reload() {
@@ -120,13 +183,25 @@ final class AppModel: ObservableObject {
             let result: Result<[ScriptInfo], Error> = Result { try ScriptEngine(roots: roots).listScripts() }
             await MainActor.run {
                 self.isLoading = false
+                // Inzwischen wurde ein anderer Ordner gewählt: Ergebnis verwerfen.
+                if roots != self.roots {
+                    self.reloadAgain = false
+                    self.reload()
+                    return
+                }
+                self.folderMissing = !roots.folderExists
                 switch result {
                 case .success(let list):
                     self.scripts = list
+                    ScriptTrust.shared.seedIfNeeded(list)
                     self.widgets.publishScripts(list)
                     self.loadError = nil
-                    if self.selection == nil || !list.contains(where: { $0.id == self.selection }) {
-                        self.selection = list.first?.id
+                    if let path = self.selectWhenLoaded, list.contains(where: { $0.id == path }) {
+                        self.selection = path
+                        self.page = .editor
+                        self.selectWhenLoaded = nil
+                    } else if self.page == .editor && !list.contains(where: { $0.id == self.selection }) {
+                        self.page = .scripts // gelöscht oder anderer Ordner
                     }
                 case .failure(let error):
                     self.scripts = []
@@ -143,9 +218,10 @@ final class AppModel: ObservableObject {
     func run(_ script: ScriptInfo, options: RunOptions = RunOptions(), then: ((RunResult) -> Void)? = nil) {
         // Aus dem Fenster oder Menü gestartet: erst sichern, damit läuft, was im Editor steht.
         guard ScriptEditor.shared.save(script.path) else {
-            append(script.path, LogEntry(level: .error, text: "Nicht gestartet: Die Änderungen im Editor ließen sich nicht sichern."))
+            append(script.path, LogEntry(level: .error, text: String(localized: "Nicht gestartet: Die Änderungen im Editor ließen sich nicht sichern.")))
             return
         }
+        guard ScriptTrust.shared.mayRun(path: script.path, origin: .user) else { return }
         run(path: script.path, options: options, then: then)
     }
 
@@ -155,7 +231,7 @@ final class AppModel: ObservableObject {
         running.insert(path)
         lastResult[path] = nil
         ScriptEditor.shared.mark(path, line: nil, message: nil)
-        append(path, LogEntry(level: .log, text: "▶︎ \(((path as NSString).lastPathComponent as NSString).deletingPathExtension) gestartet"))
+        append(path, LogEntry(level: .log, text: "▶︎ " + String(localized: "\(((path as NSString).lastPathComponent as NSString).deletingPathExtension) gestartet")))
         do {
             let engine = try ScriptEngine(roots: roots, onLog: { [weak self] entry in
                 Task { @MainActor in self?.append(path, entry) }
@@ -175,7 +251,7 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             guard let json = result.widgetJSON, let tree = try? WidgetTree.decode(Data(json.utf8)) else {
                 if result.ok {
-                    self.append(script.path, LogEntry(level: .warn, text: "Kein Widget gesetzt – im Widget-Modus muss das Script Script.setWidget(…) aufrufen."))
+                    self.append(script.path, LogEntry(level: .warn, text: String(localized: "Kein Widget gesetzt – im Widget-Modus muss das Script Script.setWidget(…) aufrufen.")))
                 }
                 return
             }
@@ -188,7 +264,7 @@ final class AppModel: ObservableObject {
             .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(nsColor: .underPageBackgroundColor)))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: family.size.width + 80, height: family.size.height + 80),
                               styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "\(title) – Widget \(family.title)"
+        window.title = String(localized: "\(title) – Widget \(family.title)")
         window.contentView = view
         window.isReleasedWhenClosed = false
         window.center()
@@ -212,7 +288,12 @@ final class AppModel: ObservableObject {
     }
 
     func openInEditor(_ script: ScriptInfo) {
-        selection = script.id
+        openInEditor(path: script.id)
+    }
+
+    func openInEditor(path: String) {
+        selection = path
+        page = .editor
         UserDefaults.standard.set(true, forKey: AppSettings.editorKey)
         showMainWindow()
     }

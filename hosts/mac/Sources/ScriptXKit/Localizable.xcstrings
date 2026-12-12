@@ -1,0 +1,236 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "Abbrechen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Auf GitHub ist noch keine Version veröffentlicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No version has been published on GitHub yet."
+          }
+        }
+      }
+    },
+    "Datei": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
+    "Datum wählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Date"
+          }
+        }
+      }
+    },
+    "Dauer (Minuten)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration (minutes)"
+          }
+        }
+      }
+    },
+    "Der Name darf nicht mit einem Punkt beginnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name can’t start with a period."
+          }
+        }
+      }
+    },
+    "Der Name ist zu lang.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name is too long."
+          }
+        }
+      }
+    },
+    "Die Antwort von GitHub ist nicht lesbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The response from GitHub can’t be read."
+          }
+        }
+      }
+    },
+    "Die Datei ist kein UTF-8-Text.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not UTF-8 text."
+          }
+        }
+      }
+    },
+    "Die Datei ist keine Schlüssel-Datei von ScriptX.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not a ScriptX key file."
+          }
+        }
+      }
+    },
+    "Die Datei vom iPad ist noch nicht da.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file from the iPad isn’t there yet."
+          }
+        }
+      }
+    },
+    "Die Datei wurde inzwischen außerhalb des Editors geändert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file has been changed outside the editor in the meantime."
+          }
+        }
+      }
+    },
+    "Es gibt schon ein Script „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A script named “%@” already exists."
+          }
+        }
+      }
+    },
+    "Falsches Passwort – oder die Datei ist beschädigt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong password – or the file is damaged."
+          }
+        }
+      }
+    },
+    "Gib dem Script einen Namen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the script a name."
+          }
+        }
+      }
+    },
+    "GitHub antwortet mit Fehler %lld. Später noch einmal versuchen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub responded with error %lld. Please try again later."
+          }
+        }
+      }
+    },
+    "GitHub ist nicht erreichbar: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub can’t be reached: %@"
+          }
+        }
+      }
+    },
+    "Im Namen sind / : und \\ nicht erlaubt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name can’t contain / : or \\."
+          }
+        }
+      }
+    },
+    "Leeres Script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty Script"
+          }
+        }
+      }
+    },
+    "Teilen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share…"
+          }
+        }
+      }
+    },
+    "Uhrzeit wählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Time"
+          }
+        }
+      }
+    },
+    "Widget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget"
+          }
+        }
+      }
+    },
+    "Widget-Vorschau – %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget Preview – %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

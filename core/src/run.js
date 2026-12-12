@@ -3,6 +3,10 @@
 // wenn keine Host-Aufrufe (Netz, Dialoge …) und keine Timer mehr ausstehen – oder Script.complete() kommt.
 import { HostError } from './errors.js';
 
+// Schließt der Nutzer das Fenster einer WebView, ist das Script für ihn zu Ende. Rührt es sich danach so viele
+// Sekunden lang nicht mehr (nur noch Timer oder Abfragen an die geschlossene Seite), wird der Lauf beendet.
+const QUIET_SECONDS_AFTER_CLOSE = 3;
+
 export function createRun(bridge) {
   let pending = 0;
   let timers = 0;
@@ -32,6 +36,32 @@ export function createRun(bridge) {
     );
   }
 
+  let openWindows = 0; // offene Fenster und Dialoge (web.present, ui.*, widget.present)
+  let openWork = 0;    // offene Aufrufe, auf die sich das Warten lohnt (Netz, KI, Dateien …)
+  let activity = 0;    // zählt Aufrufe, die zeigen, dass das Script noch etwas tut
+  let closeWatch = 0;  // gültige Beobachtung nach dem Schließen; jede neue ersetzt die alte
+  const kindOf = (name) => {
+    if (name === 'web.present' || name === 'widget.present' || name.startsWith('ui.')) return 'window';
+    if (name.startsWith('web.') || name === 'sys.sleep' || name === 'log.write') return 'idle';
+    return 'work';
+  };
+
+  async function windowClosed() {
+    const watch = ++closeWatch;
+    let quiet = 0;
+    let seen = activity;
+    while (quiet < QUIET_SECONDS_AFTER_CLOSE) {
+      await bridge.call('sys.sleep', { ms: 1000 });
+      // Ein anderes Fenster ist offen: Dessen Schließen entscheidet neu.
+      if (finished || watch !== closeWatch || openWindows > 0) return;
+      quiet = openWork === 0 && seen === activity ? quiet + 1 : 0;
+      seen = activity;
+    }
+    bridge.callSync('log.write', { level: 'log', text: 'Fenster geschlossen – Script beendet.' });
+    cancelled = true; // Schleifen, die das Schließen nicht bemerken, sollen nicht weiterlaufen
+    finish({ ok: true, reason: 'closed' });
+  }
+
   const cancelledError = () => new HostError('cancelled', 'Script wurde abgebrochen.', 'Script');
 
   // Bridge für das Script: zählt offene Aufrufe; nach dem Abbrechen schlägt jeder Aufruf fehl.
@@ -42,18 +72,24 @@ export function createRun(bridge) {
     on: bridge.on,
     callSync(name, params) {
       if (cancelled && name !== 'log.write') throw cancelledError();
+      if (kindOf(name) === 'work') activity++;
       return bridge.callSync(name, params);
     },
     call(name, params) {
       if (cancelled) return Promise.reject(cancelledError());
       const counts = name !== 'sys.sleep'; // Timer zählen über addTimer
+      const kind = kindOf(name);
       if (counts) pending++;
+      if (kind === 'window') openWindows++;
+      if (kind === 'work') { openWork++; activity++; }
       const done = () => {
         if (counts) pending--;
+        if (kind === 'window') openWindows--;
+        if (kind === 'work') { openWork--; activity++; }
         Promise.resolve().then(checkIdle);
       };
       return bridge.call(name, params).then(
-        (r) => { done(); if (cancelled) throw cancelledError(); return r; },
+        (r) => { done(); if (name === 'web.present') windowClosed().catch(() => {}); if (cancelled) throw cancelledError(); return r; },
         (e) => { done(); throw cancelled ? cancelledError() : e; },
       );
     },

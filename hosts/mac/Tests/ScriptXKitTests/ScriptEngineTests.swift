@@ -68,13 +68,12 @@ final class ScriptEngineTests: XCTestCase {
         XCTAssertTrue(logs.texts[0].hasPrefix("Fehler:3: TypeError"), logs.texts[0])
     }
 
-    func testMissingScriptableAPIGivesClearMessage() throws {
-        try file("Mitteilung.js", "const n = new CalendarEvent()")
+    func testMissingCapabilityGivesClearMessage() throws {
+        try file("Termin.js", "await CalendarEvent.today()")
         let logs = LogCollector()
-        let r = try engine(logs).runAndWait(path: dir + "/Mitteilung.js")
-        XCTAssertEqual(r.errorName, "NotImplementedError")
-        XCTAssertNil(r.errorLine, "Fehler entsteht im Kern, nicht im Script")
-        XCTAssertEqual(logs.texts, ["Mitteilung: NotImplementedError: CalendarEvent ist in ScriptX noch nicht umgesetzt (noch nicht eingeplant)."])
+        let r = try engine(logs).runAndWait(path: dir + "/Termin.js")
+        XCTAssertEqual(r.errorName, "UnsupportedError")
+        XCTAssertTrue(logs.texts.first?.hasPrefix("Termin") == true, logs.texts.joined())
     }
 
     func testAsyncHostCallsRoundTrip() throws {

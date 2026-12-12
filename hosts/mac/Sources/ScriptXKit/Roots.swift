@@ -19,13 +19,25 @@ public struct ScriptXRoots: Sendable, Equatable {
         NSHomeDirectory() + "/Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents"
     }
 
+    /// Ordner für Scripts ohne Scriptable – nur auf diesem Mac.
+    public static var ownFolder: String { NSHomeDirectory() + "/ScriptX" }
+
+    /// Gibt es den Scripts-Ordner (noch)?
+    public var folderExists: Bool {
+        var dir: ObjCBool = false
+        return FileManager.default.fileExists(atPath: icloud, isDirectory: &dir) && dir.boolValue
+    }
+
+    /// Ist es der Scriptable-Ordner in iCloud Drive, den iPhone und iPad mitbenutzen?
+    public var isScriptableFolder: Bool { icloud == Self.clean(Self.scriptableICloudFolder) }
+
     /// Vorrang: Argument → Umgebungsvariable SCRIPTX_ICLOUD → Einstellung „icloudRoot“ → Scriptable-Ordner.
     /// Der Ordner ist bewusst einstellbar (z. B. für Linux mit rclone/Syncthing oder für Tests).
     public static func standard(icloudOverride: String? = nil) -> ScriptXRoots {
         let home = NSHomeDirectory()
         let icloud = icloudOverride
             ?? ProcessInfo.processInfo.environment["SCRIPTX_ICLOUD"]
-            ?? UserDefaults.standard.string(forKey: "icloudRoot")
+            ?? ScriptXSettings.scriptsFolder
             ?? scriptableICloudFolder
         return ScriptXRoots(
             icloud: Self.clean(icloud),

@@ -11,11 +11,13 @@ private let log = Logger(subsystem: "local.scriptx.mac.widget", category: "timel
 struct ScriptWidgetEntry: TimelineEntry {
     let date: Date
     let tree: WidgetTree
+    /// Welches Widget das ist – für Knöpfe und Schalter; nil, solange kein Script gewählt ist.
+    var source: ScriptActionIntent.Source?
 }
 
 struct ScriptWidgetProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> ScriptWidgetEntry {
-        ScriptWidgetEntry(date: Date(), tree: .message("ScriptX", detail: "Scriptable-Scripts als Widget"))
+        ScriptWidgetEntry(date: Date(), tree: .message("ScriptX", detail: String(localized: "Scriptable-Scripts als Widget")))
     }
 
     func snapshot(for configuration: ScriptWidgetIntent, in context: Context) async -> ScriptWidgetEntry {
@@ -33,7 +35,7 @@ struct ScriptWidgetProvider: AppIntentTimelineProvider {
         let fallback = now.addingTimeInterval(15 * 60)
         guard let script = c.script, !script.isEmpty else {
             log.notice("Zeitplan ohne Script")
-            return (ScriptWidgetEntry(date: now, tree: .message("Script wählen", detail: "Widget bearbeiten und ein Script auswählen.")), fallback)
+            return (ScriptWidgetEntry(date: now, tree: .message(String(localized: "Script wählen"), detail: String(localized: "Widget bearbeiten und ein Script auswählen."))), fallback)
         }
         let family = WidgetFamilyName(context.family)?.rawValue ?? "medium"
         let parameter = c.parameter?.isEmpty == true ? nil : c.parameter
@@ -46,13 +48,13 @@ struct ScriptWidgetProvider: AppIntentTimelineProvider {
         let found = store.snapshot(script: script, parameter: parameter, family: family)
         log.notice("Zeitplan \(script, privacy: .public) \(family, privacy: .public): \(found == nil ? "kein Stand" : "Stand vorhanden", privacy: .public)")
         guard let snap = found else {
-            return (ScriptWidgetEntry(date: now, tree: .message(script, detail: "Noch kein Stand – ScriptX öffnen, damit das Script läuft.")), now.addingTimeInterval(5 * 60))
+            return (ScriptWidgetEntry(date: now, tree: .message(script, detail: String(localized: "Noch kein Stand – ScriptX öffnen, damit das Script läuft."))), now.addingTimeInterval(5 * 60))
         }
         let next = min(max(snap.nextUpdate.addingTimeInterval(60), now.addingTimeInterval(5 * 60)), fallback)
         if let tree = snap.decodedTree() {
-            return (ScriptWidgetEntry(date: now, tree: tree), next)
+            return (ScriptWidgetEntry(date: now, tree: tree, source: .init(script: script, parameter: parameter, family: family)), next)
         }
-        return (ScriptWidgetEntry(date: now, tree: .message(script, detail: snap.error ?? "Kein Widget")), next)
+        return (ScriptWidgetEntry(date: now, tree: .message(script, detail: snap.error ?? String(localized: "Kein Widget"))), next)
     }
 }
 
@@ -63,6 +65,7 @@ struct ScriptWidgetView: View {
     var body: some View {
         let family = WidgetFamilyName(widgetFamily) ?? .medium
         WidgetContentView(tree: entry.tree, family: family, rootLink: false)
+            .environment(\.widgetActionBuilder, entry.source.map(ScriptActionIntent.builder))
             .containerBackground(for: .widget) { WidgetBackgroundView(tree: entry.tree, family: family) }
             .widgetURL(entry.tree.url.flatMap { ScriptXLink.url(for: $0) })
     }

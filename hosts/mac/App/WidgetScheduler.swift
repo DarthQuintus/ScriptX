@@ -12,11 +12,23 @@ final class WidgetScheduler: ObservableObject {
     @Published private(set) var snapshots: [WidgetRequest: WidgetStore.Snapshot] = [:]
     @Published private(set) var running: Set<WidgetRequest> = []
 
-    let updater: WidgetUpdater
+    private(set) var updater: WidgetUpdater
     private var timer: Timer?
+    private var actionWatcher: FolderWatcher?
+    /// Antippen im Widget, während es gerade neu berechnet wird.
+    private var waiting: [WidgetRequest: [(URL, WidgetAction?)]] = [:]
+    private let onLog: @Sendable (WidgetRequest, LogEntry) -> Void
 
     init(roots: ScriptXRoots, onLog: @escaping @Sendable (WidgetRequest, LogEntry) -> Void) {
+        self.onLog = onLog
         updater = WidgetUpdater(roots: roots, onLog: onLog)
+    }
+
+    /// Anderer Scripts-Ordner: alle Widgets neu berechnen.
+    func setRoots(_ roots: ScriptXRoots) {
+        guard roots != updater.roots else { return }
+        updater = WidgetUpdater(roots: roots, onLog: onLog)
+        if timer != nil { refreshNow() }
     }
 
     func start() {
@@ -25,6 +37,19 @@ final class WidgetScheduler: ObservableObject {
             Task { @MainActor in self?.tick() }
         }
         tick()
+        let actions = updater.store.actionsDirectory
+        try? FileManager.default.createDirectory(at: actions, withIntermediateDirectories: true)
+        actionWatcher = FolderWatcher(path: actions.path, latency: 0.05, suffix: ".json") { [weak self] in
+            MainActor.assumeIsolated { self?.handleActions() }
+        }
+    }
+
+    /// Knopf oder Schalter in einem Widget: Script mit args.widgetAction laufen lassen.
+    private func handleActions() {
+        for (file, a) in updater.store.claimActions() {
+            let r = WidgetRequest(script: a.script, parameter: a.parameter, family: a.family)
+            if running.contains(r) { waiting[r, default: []].append((file, a.action)) } else { run(r, action: a.action, file: file) }
+        }
     }
 
     /// Script-Liste für die Auswahl beim Bearbeiten eines Widgets.
@@ -63,15 +88,22 @@ final class WidgetScheduler: ObservableObject {
         then(list)
     }
 
-    private func run(_ r: WidgetRequest) {
+    private func run(_ r: WidgetRequest, action: WidgetAction? = nil, file: URL? = nil) {
         guard !running.contains(r) else { return }
         running.insert(r)
         let updater = updater
         Task.detached(priority: .utility) {
-            let snap = updater.update(r)
+            let snap = updater.update(r, action: action)
             await MainActor.run {
                 self.running.remove(r)
                 self.snapshots[r] = snap
+                // Erst jetzt ist der neue Stand da, auf den die Erweiterung wartet.
+                if let file { updater.store.finishAction(file) }
+                if var queue = self.waiting[r], !queue.isEmpty {
+                    let (nextFile, nextAction) = queue.removeFirst()
+                    self.waiting[r] = queue
+                    self.run(r, action: nextAction, file: nextFile)
+                }
                 WidgetUpdater.reloadWidgets()
             }
         }

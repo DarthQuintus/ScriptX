@@ -1,5 +1,6 @@
 import Foundation
 import JavaScriptCore
+import ScriptXWidgetKit
 
 public enum LogLevel: String, Sendable {
     case log, warn, error
@@ -44,6 +45,8 @@ public struct RunOptions: Sendable {
     public var inBackground = false
     /// Mitteilung, aus der das Script gestartet wurde (JSON, → args.notification).
     public var notificationJSON: String?
+    /// Bedienelement eines Widgets wurde benutzt (→ args.widgetAction).
+    public var widgetAction: WidgetAction?
 
     public init(queryParameters: [String: String] = [:], widgetParameter: String? = nil,
                 shortcutParameter: String? = nil, widgetFamily: String? = nil) {
@@ -61,6 +64,11 @@ public struct RunOptions: Sendable {
         }
         if !fileURLs.isEmpty { args["fileURLs"] = fileURLs }
         if let notificationJSON, let n = Self.parse(notificationJSON) { args["notification"] = n }
+        if let widgetAction {
+            var a: [String: Any] = ["id": widgetAction.id]
+            if let on = widgetAction.isOn { a["isOn"] = on }
+            args["widgetAction"] = a
+        }
         var config: [String: Any] = [:]
         if inBackground { config = ["runsInApp": false, "runsWithSiri": true] }
         if let widgetFamily { config = ["runsInApp": false, "runsInWidget": true, "widgetFamily": widgetFamily] }
@@ -140,14 +148,16 @@ public final class ScriptEngine: @unchecked Sendable {
     /// - Parameter ui: Fenster und Dialoge (Standard: AppKit). nil = ohne Oberfläche, z. B. für reine Hintergrund-Läufe.
     public convenience init(roots: ScriptXRoots, ui: UIHostFactory? = MacUIHost.factory,
                             onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
-        try self.init(roots: roots, secrets: KeychainSecretStore(), ui: ui, notifier: NotificationServices.standard(), onLog: onLog)
+        try self.init(roots: roots, secrets: KeychainSecretStore(), ui: ui, notifier: NotificationServices.standard(),
+                      system: MacSystemServices(), onLog: onLog)
     }
 
     init(roots: ScriptXRoots, secrets: SecretStore, ui: UIHostFactory? = nil,
          notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared, ai: AIHost = AIHost(),
-         onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
+         system: SystemServices? = nil, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
         self.roots = roots
-        self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, notifier: notifier, callbacks: callbacks, ai: ai, onLog: onLog)
+        self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, notifier: notifier, callbacks: callbacks, ai: ai,
+                                  system: system, onLog: onLog)
         roots.createOwnDirectories()
         host.onEvent = { [weak self] message in
             self?.queue.async { _ = self?.messageHandler?.call(withArguments: [message]) }
@@ -218,6 +228,7 @@ public final class ScriptEngine: @unchecked Sendable {
     /// Die Engine hält sich selbst am Leben, bis der Lauf fertig ist.
     public func run(path: String, options: RunOptions = RunOptions(),
                     completion: @escaping @Sendable (RunResult) -> Void) {
+        host.ai.scriptName = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
         queue.async {
             self.lastException = nil
             let promise = self.api?.invokeMethod("runFileJSON", withArguments: [path, options.json()])

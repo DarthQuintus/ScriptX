@@ -8,6 +8,7 @@
   <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 DarthQuintus · Apache License 2.0</string>
   <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
   <key>CFBundleDevelopmentRegion</key><string>de</string>
   <key>LSMinimumSystemVersion</key><string>$(MACOSX_DEPLOYMENT_TARGET)</string>
@@ -22,5 +23,13 @@
     </dict>
   </array>
   <key>NSPhotoLibraryAddUsageDescription</key><string>Scripts können Bilder mit Photos.save() in der Fotos-Mediathek sichern.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>Scripts können mit Photos.latestPhoto() die neuesten Bilder lesen.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Scripts können deine Termine anzeigen und eintragen.</string>
+  <key>NSRemindersFullAccessUsageDescription</key><string>Scripts können deine Erinnerungen anzeigen und eintragen.</string>
+  <key>NSContactsUsageDescription</key><string>Scripts können deine Kontakte anzeigen und ändern.</string>
+  <key>NSLocationUsageDescription</key><string>Scripts können deinen Standort verwenden, zum Beispiel für das Wetter.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Scripts können deinen Standort verwenden, zum Beispiel für das Wetter.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Scripts können diktierten Text aufnehmen.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Scripts können Gesprochenes in Text umwandeln.</string>
 </dict>
 </plist>

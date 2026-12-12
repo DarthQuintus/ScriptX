@@ -4,7 +4,6 @@ import { Data } from './data.js';
 import { Image, imageBytes } from './image.js';
 import { utf8Encode, base64Encode } from './encoding.js';
 import { HostError } from './errors.js';
-import { NotImplementedError } from './stubs.js';
 import { basename, dirname, joinPath, normalize } from './paths.js';
 
 const UTI_BY_EXT = {
@@ -20,6 +19,9 @@ export function createFileManagerClass(bridge) {
   let roots = null;
   const getRoots = () => roots || (roots = bridge.callSync('fs.roots'));
   const stat = (path) => bridge.callSync('fs.stat', { path: String(path) });
+
+  const bookmarks = () => bridge.callSync('fs.bookmarks').bookmarks;
+  const xattr = (path, action, name = null, value = null) => bridge.callSync('fs.xattr', { path: String(path), action, name: name === null ? null : String(name), value });
 
   class FileManager {
     constructor(kind) {
@@ -110,17 +112,28 @@ export function createFileManagerClass(bridge) {
     isFileDownloaded(filePath) { const s = stat(filePath); return s.exists && s.downloaded !== false; }
     async downloadFileFromiCloud(filePath) { await bridge.call('fs.download', { path: String(filePath) }); }
 
-    // Lesezeichen und Tags: auf dem Mac (noch) ohne Gegenstück
-    bookmarkExists() { return false; }
-    allFileBookmarks() { return []; }
-    bookmarkedPath(name) { throw new HostError('not_found', `Lesezeichen nicht gefunden: ${name}`, 'FileManager.bookmarkedPath'); }
-    allTags() { return []; }
-    addTag() { throw new NotImplementedError('FileManager.addTag', null); }
-    removeTag() { throw new NotImplementedError('FileManager.removeTag', null); }
-    readExtendedAttribute() { return null; }
-    writeExtendedAttribute() { throw new NotImplementedError('FileManager.writeExtendedAttribute', null); }
-    removeExtendedAttribute() { throw new NotImplementedError('FileManager.removeExtendedAttribute', null); }
-    allExtendedAttributes() { return []; }
+    // Lesezeichen (in ScriptX: Einstellungen › Lesezeichen)
+    allFileBookmarks() { return bookmarks().map((b) => ({ name: b.name, source: 'host' })); }
+    bookmarkExists(name) { return bookmarks().some((b) => b.name === String(name)); }
+    bookmarkedPath(name) {
+      const b = bookmarks().find((x) => x.name === String(name));
+      if (!b) throw new HostError('not_found', `Lesezeichen nicht gefunden: ${name}`, 'FileManager.bookmarkedPath');
+      return b.path;
+    }
+
+    // Tags und erweiterte Attribute
+    allTags(filePath) { return bridge.callSync('fs.tags', { path: String(filePath), set: null }).tags; }
+    addTag(filePath, tag) {
+      const tags = this.allTags(filePath);
+      if (!tags.includes(String(tag))) bridge.callSync('fs.tags', { path: String(filePath), set: [...tags, String(tag)] });
+    }
+    removeTag(filePath, tag) {
+      bridge.callSync('fs.tags', { path: String(filePath), set: this.allTags(filePath).filter((t) => t !== String(tag)) });
+    }
+    allExtendedAttributes(filePath) { return xattr(filePath, 'list').names; }
+    readExtendedAttribute(filePath, name) { return xattr(filePath, 'get', name).value; }
+    writeExtendedAttribute(filePath, value, name) { xattr(filePath, 'set', name, String(value)); }
+    removeExtendedAttribute(filePath, name) { xattr(filePath, 'remove', name); }
   }
   return FileManager;
 }

@@ -45,8 +45,21 @@ protocol AIProvider: Sendable {
     func ask(_ request: AIRequest, onText: @escaping @Sendable (String) -> Void, done: @escaping @Sendable (AIResult) -> Void) -> AITask
 }
 
+/// Rückfrage, bevor ein Script die KI nutzt – Anfragen laufen über das Abo des Nutzers.
+public enum AIPermission {
+    /// Setzt die App; nil = ohne Rückfrage (CLI: dort startet der Nutzer das Script selbst).
+    /// `done` genau einmal, auf beliebigem Thread; true = erlaubt.
+    public nonisolated(unsafe) static var ask: (@Sendable (_ script: String, _ done: @escaping @Sendable (Bool) -> Void) -> Void)?
+}
+
 /// Setzt ai.* um und kennt die laufenden Anfragen eines Script-Laufs.
 final class AIHost: @unchecked Sendable {
+    /// Name des laufenden Scripts (für die Rückfrage); setzt die Engine.
+    var scriptName: String? {
+        get { lock.withLock { _scriptName } }
+        set { lock.withLock { _scriptName = newValue } }
+    }
+    private var _scriptName: String?
     private let providers: [AIProvider]
     private let lock = NSLock()
     private var tasks: [String: AITask] = [:]
@@ -80,7 +93,30 @@ final class AIHost: @unchecked Sendable {
             guard let type = $0["mediaType"] as? String, let data = $0["data"] as? String else { return nil }
             return AIRequest.Image(mediaType: type, data: data)
         }
+        let ready = request
         lock.withLock { _ = starting.insert(id) }
+        guard let consent = AIPermission.ask, let script = scriptName else {
+            start(provider, request, id: id, emit: emit, done: done)
+            return
+        }
+        consent(script) { [weak self] allowed in
+            guard let self else { return }
+            // Inzwischen abgebrochen (Lauf zu Ende)? Dann nichts mehr starten.
+            guard self.lock.withLock({ self.starting.contains(id) }) else {
+                done(.failure(WireError("cancelled", "KI-Anfrage abgebrochen")))
+                return
+            }
+            guard allowed else {
+                self.lock.withLock { _ = self.starting.remove(id) }
+                done(.failure(WireError("cancelled", "KI für „\(script)“ nicht erlaubt. Erlauben: beim nächsten Lauf zustimmen oder in den Einstellungen von ScriptX.")))
+                return
+            }
+            self.start(provider, ready, id: id, emit: emit, done: done)
+        }
+    }
+
+    private func start(_ provider: AIProvider, _ request: AIRequest, id: String, emit: @escaping @Sendable (String, [String: Any]) -> Void,
+                       done: @escaping @Sendable (AIResult) -> Void) {
         let task = provider.ask(request, onText: { emit("ai.delta", ["id": id, "text": $0]) }, done: { [weak self] result in
             self?.lock.withLock {
                 self?.starting.remove(id)

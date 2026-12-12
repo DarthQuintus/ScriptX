@@ -1,6 +1,32 @@
 import Foundation
 import Security
 
+/// Rückfrage, wenn ein Script einen Schlüssel liest, den es auf diesem Mac noch nicht gibt.
+public enum SecretPrompt {
+    /// Setzt die App; nil = keine Rückfrage (CLI). `done` genau einmal mit dem eingegebenen Wert oder nil.
+    public nonisolated(unsafe) static var ask: (@Sendable (_ script: String, _ key: String, _ done: @escaping @Sendable (String?) -> Void) -> Void)?
+
+    /// Blockiert den Script-Lauf bis zur Antwort (Keychain.get ist synchron). Nie auf dem Haupt-Thread.
+    static func request(script: String, key: String) -> String? {
+        guard let ask, !Thread.isMainThread else { return nil }
+        let box = SecretBox()
+        let done = DispatchSemaphore(value: 0)
+        ask(script, key) { value in box.value = value; done.signal() }
+        done.wait()
+        return box.value
+    }
+}
+
+private final class SecretBox: @unchecked Sendable { var value: String? }
+
+/// Schlüsselbund von ScriptX für die App (Einstellungen, Übertragung vom iPad).
+public enum ScriptXKeychain {
+    public static func keys() throws -> [String] { try KeychainSecretStore().keys() }
+    public static func get(_ key: String) throws -> String? { try KeychainSecretStore().get(key) }
+    public static func set(_ key: String, _ value: String) throws { try KeychainSecretStore().set(key, value) }
+    public static func remove(_ key: String) throws { try KeychainSecretStore().remove(key) }
+}
+
 /// secret.* der Host-Schnittstelle (Scriptable: Keychain).
 protocol SecretStore: Sendable {
     func get(_ key: String) throws -> String?
@@ -42,6 +68,17 @@ struct KeychainSecretStore: SecretStore {
         } else if status != errSecSuccess {
             throw Self.error(status, "speichern")
         }
+    }
+
+    /// Namen aller Einträge (ohne Werte zu lesen – dabei fragt macOS nicht nach).
+    func keys() throws -> [String] {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll]
+        var out: CFTypeRef?
+        let status = SecItemCopyMatching(q as CFDictionary, &out)
+        if status == errSecItemNotFound { return [] }
+        guard status == errSecSuccess, let items = out as? [[String: Any]] else { throw Self.error(status, "lesen") }
+        return items.compactMap { $0[kSecAttrAccount as String] as? String }.sorted()
     }
 
     func remove(_ key: String) throws {

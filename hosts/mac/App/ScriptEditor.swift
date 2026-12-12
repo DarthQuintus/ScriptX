@@ -75,7 +75,7 @@ final class ScriptEditor: NSObject, ObservableObject {
         } catch ScriptDocument.DocumentError.conflict {
             return false // der Hinweisbalken zeigt den Konflikt
         } catch {
-            errors[path] = "Sichern fehlgeschlagen: " + error.localizedDescription
+            errors[path] = String(localized: "Sichern fehlgeschlagen: \(error.localizedDescription)")
             return false
         }
     }
@@ -199,8 +199,8 @@ struct EditorPane: View {
     var body: some View {
         VStack(spacing: 0) {
             if let conflict = editor.documents[path]?.conflict {
-                banner(conflict == .changed ? "Das Script wurde außerhalb geändert, hier gibt es ungesicherte Änderungen."
-                                            : "Das Script wurde gelöscht, hier gibt es ungesicherte Änderungen.") {
+                banner(conflict == .changed ? String(localized: "Das Script wurde außerhalb geändert, hier gibt es ungesicherte Änderungen.")
+                                            : String(localized: "Das Script wurde gelöscht, hier gibt es ungesicherte Änderungen.")) {
                     if conflict == .changed {
                         Button("Geänderte Datei laden") { editor.useDisk(path) }
                     } else {
