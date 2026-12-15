@@ -108,4 +108,5 @@ test('TypeScript-Typen: types/scriptable.d.ts ist aktuell (sonst tools/build-typ
   ok(dts.includes('  static fromFile(filePath?: string): Image;'));
   ok(dts.includes('  setMenuBar(menu?: any): void;'));
   ok(dts.includes('declare function importModule(name?: string): any;'));
+  ok(/declare function btoa\(.*\): string;/.test(dts) && /declare function atob\(.*\): string;/.test(dts));
 });

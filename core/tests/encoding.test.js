@@ -1,5 +1,5 @@
-import { test, eq, throws } from './harness.js';
-import { utf8Encode, utf8Decode, base64Encode, base64Decode } from '../src/encoding.js';
+import { test, eq, ok, throws } from './harness.js';
+import { utf8Encode, utf8Decode, base64Encode, base64Decode, binaryToBase64, base64ToBinary } from '../src/encoding.js';
 
 const bytes = (b) => Array.from(b);
 
@@ -36,4 +36,16 @@ test('Base64: alle Bytewerte, URL-sicher, Leerraum', () => {
   eq(bytes(base64Decode('-_8')), [0xfb, 0xff]);
   eq(utf8Decode(base64Decode('Zm9v\nYmFy')), 'foobar');
   throws(() => base64Decode('Zm9v*'));
+});
+
+test('btoa/atob: wie im Browser', () => {
+  eq(binaryToBase64('user:pass'), 'dXNlcjpwYXNz');
+  eq(binaryToBase64('ü'), '/A=='); // Latin-1, nicht UTF-8
+  eq([binaryToBase64(''), binaryToBase64(12), binaryToBase64(null)], ['', 'MTI=', 'bnVsbA==']);
+  eq([base64ToBinary('dXNl\ncjpwYXNz'), base64ToBinary('/A'), base64ToBinary('/A==')], ['user:pass', 'ü', 'ü']);
+  const long = Array.from({ length: 20000 }, (_, i) => String.fromCharCode(i % 256)).join('');
+  ok(base64ToBinary(binaryToBase64(long)) === long);
+  const name = (fn) => { try { fn(); return null; } catch (e) { return e.name; } };
+  eq(name(() => binaryToBase64('€')), 'InvalidCharacterError');
+  for (const bad of ['Zm9v*', 'Z', 'Zg=', 'Zg===', '=', '-_8=']) eq(name(() => base64ToBinary(bad)), 'InvalidCharacterError', bad);
 });

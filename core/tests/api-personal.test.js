@@ -159,6 +159,13 @@ test('args, config und console: neue Mitglieder', async () => {
   eq(logs, ['2 a,b x true {} true', 'a', 'b', 'c', 'd']);
 });
 
+test('btoa und atob sind global, auch in Modulen und überschreibbar', async () => {
+  const { logs } = await run(`
+    console.log(btoa("user:pass"), atob("dXNlcjpwYXNz"), importModule("b64").x)
+    { const btoa = () => "eigenes"; console.log(btoa()) }`, { files: { '/icloud/b64.js': 'module.exports = { x: btoa("a") }' } });
+  eq(logs, ['dXNlcjpwYXNz user:pass YQ==', 'eigenes']);
+});
+
 test('Widgets: Fortschritt, Knöpfe, Schalter, Aktion, durchsichtiger Hintergrund', async () => {
   const { r, logs } = await run(`
     const w = new ListWidget(); w.backgroundStyle = "transparent"

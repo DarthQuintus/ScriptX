@@ -80,6 +80,8 @@ export const MESSAGES_EN = {
   'Unbekannter Host-Fehler': 'Unknown host error',
   'Ungültiges Attribut in <{0}>': 'Invalid attribute in <{0}>',
   'Ungültiges Base64': 'Invalid Base64',
+  'atob: Ungültiges Base64': 'atob: Invalid Base64',
+  'btoa: Der Text enthält Zeichen außerhalb von Latin-1. Für beliebigen Text Data.fromString(text).toBase64String() verwenden.': 'btoa: The string contains characters outside of Latin-1. For arbitrary text use Data.fromString(text).toBase64String().',
   'Ungültiges Tag': 'Invalid tag',
   'Verarbeitungsanweisung nicht beendet': 'Unterminated processing instruction',
   'Weiter': 'Continue',

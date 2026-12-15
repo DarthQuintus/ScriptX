@@ -83,3 +83,32 @@ export function base64Decode(str) {
   }
   return out;
 }
+
+function invalidCharacter(text) {
+  const e = new Error(text);
+  e.name = 'InvalidCharacterError'; // wie die DOMException im Browser
+  return e;
+}
+
+/** Globales btoa() wie im Browser: jedes Zeichen ist ein Byte, Zeichen über U+00FF sind ein Fehler. */
+export function binaryToBase64(value) {
+  const str = String(value);
+  const bytes = new Uint8Array(str.length);
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    if (c > 0xff) throw invalidCharacter(msg('btoa: Der Text enthält Zeichen außerhalb von Latin-1. Für beliebigen Text Data.fromString(text).toBase64String() verwenden.'));
+    bytes[i] = c;
+  }
+  return base64Encode(bytes);
+}
+
+/** Globales atob() wie im Browser: strenger als base64Decode (keine URL-sichere Variante, Auffüllung muss stimmen). */
+export function base64ToBinary(value) {
+  let str = String(value).replace(/[\t\n\f\r ]/g, '');
+  if (str.length % 4 === 0) str = str.replace(/={1,2}$/, '');
+  if (/[^A-Za-z0-9+/]/.test(str) || str.length % 4 === 1) throw invalidCharacter(msg('atob: Ungültiges Base64'));
+  const bytes = base64Decode(str);
+  const parts = [];
+  for (let i = 0; i < bytes.length; i += 4096) parts.push(String.fromCharCode(...bytes.subarray(i, i + 4096)));
+  return parts.join('');
+}

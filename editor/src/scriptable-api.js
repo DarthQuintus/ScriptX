@@ -733,4 +733,8 @@ hidden TextField
 `;
 
 /** Globale Funktionen. */
-export const GLOBAL_FUNCTIONS = [{ name: 'importModule', params: 'name', returns: null }];
+export const GLOBAL_FUNCTIONS = [
+  { name: 'importModule', params: 'name', returns: null },
+  { name: 'btoa', params: 'text', returns: 'string' },
+  { name: 'atob', params: 'base64', returns: 'string' },
+];

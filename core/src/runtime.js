@@ -1,5 +1,5 @@
 // Script-Wrapper: führt ein Scriptable-Script aus wie Scriptable selbst –
-// als async-Funktion (top-level await), mit den Globals console, args, config, module, importModule
+// als async-Funktion (top-level await), mit den Globals console, args, config, module, importModule, btoa, atob
 // und Platzhaltern für noch fehlende Scriptable-Klassen.
 import { createModuleLoader, scriptLineOf } from './modules.js';
 import { createStubs } from './stubs.js';
@@ -8,6 +8,7 @@ import { createRun } from './run.js';
 import { basename, dirname } from './paths.js';
 import { widgetTree } from './widget.js';
 import { menuBarFromWidget } from './menubar.js';
+import { binaryToBase64, base64ToBinary } from './encoding.js';
 import { msg, setMessageLanguage } from './messages.js';
 
 const AsyncFunction = (async () => {}).constructor;
@@ -86,7 +87,7 @@ export async function runScript(source, { bridge, name = 'Script', dir = null, a
   fullArgs.length = fullArgs.all.length;
   const fullConfig = { ...DEFAULT_CONFIG, ...config };
   if (fullConfig.runsInWidget && String(fullConfig.widgetFamily).startsWith('accessory')) fullConfig.runsInAccessoryWidget = true;
-  const scope = { console, log: console.log, logWarning: console.warn, logError: console.error, args: fullArgs, config: fullConfig, module };
+  const scope = { console, log: console.log, logWarning: console.warn, logError: console.error, args: fullArgs, config: fullConfig, module, btoa: binaryToBase64, atob: base64ToBinary };
   if (bridge.supports('fs')) {
     const searchRoot = bridge.callSync('fs.roots').icloud;
     scope.importModule = createModuleLoader(run.bridge, { searchRoot }).importModuleFrom(dir || searchRoot);

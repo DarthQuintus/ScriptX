@@ -983,3 +983,5 @@ interface TextField {
 }
 
 declare function importModule(name?: string): any;
+declare function btoa(text?: string): string;
+declare function atob(base64?: any): string;
