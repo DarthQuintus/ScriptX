@@ -104,7 +104,7 @@ Tipp: Frag mit einem `Alert` nach, bevor ein Werkzeug etwas ändert.
 ## 4. Ein Script in der Menüleiste zeigen
 
 Rechtsklick auf eine Kachel › **Automatisch ausführen …** › **In der Menüleiste zeigen**. ScriptX lässt das Script dann regelmäßig laufen und
-zeigt das Ergebnis als Eintrag in der Menüleiste. Vollständig: `examples/Menüleiste.js`.
+zeigt das Ergebnis als Eintrag in der Menüleiste. Vollständig: `examples/Menueleiste.js`.
 
 ```js
 if (typeof ScriptX !== "undefined" && config.runsInMenuBar) {

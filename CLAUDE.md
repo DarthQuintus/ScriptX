@@ -97,6 +97,7 @@ Node/Bun sind nicht installiert; Kern-Tests laufen mit dem macOS-eigenen `jsc`
 - Lizenz Apache-2.0 (`LICENSE`, `NOTICE`). Neue oder aktualisierte Editor-Pakete in `THIRD-PARTY-NOTICES.md` eintragen (`tools/check-notices.py` prüft das);
   was die App selbst übers Netz lädt, in `docs/privacy.md` und `docs/datenschutz.md` nachtragen. Über-Fenster: `hosts/mac/App/Credits.html`.
 - Signatur: Xcode baut immer ad hoc, `build-mac.sh` signiert danach mit `codesign` (Zertifikat aus dem Schlüsselbund, sonst ad hoc).
+  Dateinamen in der App (auch `examples/`) nur ASCII: Das Archivprogramm kodiert Umlaute um, die Signatur wird ungültig („ScriptX ist beschädigt“).
   Keine Berechtigungen verwenden, die ein Bereitstellungsprofil brauchen (App Groups, iCloud, Push): Profile des persönlichen Teams laufen nach 7 Tagen ab.
 - Synchron bleibt, was in Scriptable synchron ist (z. B. `fm.readString`, `Keychain.get`).
 - Kein `TextEncoder`/`atob`/`console`/`setTimeout` im Kern voraussetzen – JSContext hat das nicht.

@@ -101,6 +101,15 @@ if [ -n "$RELEASE" ]; then
   strip -rSTx "$STAGE/Contents/MacOS/ScriptX" "$STAGE/Contents/PlugIns/ScriptXWidget.appex/Contents/MacOS/ScriptXWidget" 2>/dev/null
 fi
 
+# Nur ASCII-Dateinamen in der App: Das Archivprogramm von macOS legt Umlaute beim Entpacken anders kodiert ab (ü → u + Trema),
+# danach passt die Signatur nicht mehr und macOS meldet „ScriptX ist beschädigt“.
+NONASCII="$(cd "$STAGE" && find . | LC_ALL=C grep '[^ -~]' || true)"
+if [ -n "$NONASCII" ]; then
+  echo "Dateinamen mit Umlauten oder Sonderzeichen in der App (bitte umbenennen, z. B. ü → ue):" >&2
+  echo "$NONASCII" >&2
+  exit 1
+fi
+
 # Von innen nach außen signieren: erst die Erweiterung, dann die App.
 sign "$STAGE/Contents/PlugIns/ScriptXWidget.appex" --entitlements hosts/mac/Support/ScriptXWidget.entitlements
 if [ -n "$RELEASE" ]; then
@@ -120,12 +129,27 @@ unregister_copies() {
   rm -rf "$STAGE"
 }
 
+# Packt $STAGE nach $1, ohne macOS-Zusatzdaten: Sonst stehen „._“-Dateien im Archiv, die manche Entpacker in die App legen
+# (Signatur ungültig). Danach wie ein fremder Entpacker auspacken und die Signatur prüfen.
+pack() {
+  ditto -c -k --norsrc --noextattr --noqtn --keepParent "$STAGE" "$1"
+  CHECK="$ROOT/build/zip-check"
+  rm -rf "$CHECK"
+  mkdir -p "$CHECK"
+  if ! unzip -q "$1" -d "$CHECK" || ! codesign --verify --deep --strict --verbose=2 "$CHECK/ScriptX.app"; then
+    rm -rf "$CHECK" "$1"
+    echo "Die App aus dem ZIP hat keine gültige Signatur – ZIP verworfen." >&2
+    exit 1
+  fi
+  rm -rf "$CHECK"
+}
+
 if [ -n "$RELEASE" ]; then
   VERSION="$(defaults read "$STAGE/Contents/Info" CFBundleShortVersionString)"
   ZIP="$ROOT/build/ScriptX-$VERSION.zip"
   rm -f "$ZIP"
   if [ "$SIGN" = - ]; then
-    ditto -c -k --keepParent "$STAGE" "$ZIP"
+    pack "$ZIP"
     unregister_copies
     echo "Nicht notarisiert (ad hoc signiert), nur zum Testen: $ZIP"
     exit 0
@@ -139,7 +163,7 @@ if [ -n "$RELEASE" ]; then
   rm -f "$UPLOAD"
   xcrun stapler staple "$STAGE"
   spctl --assess --type execute --verbose "$STAGE"
-  ditto -c -k --keepParent "$STAGE" "$ZIP"
+  pack "$ZIP"
   unregister_copies
   echo "Fertig: $ZIP"
   exit 0

@@ -62,7 +62,7 @@ Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später�
 
 ## Noch vom Nutzer auszuprobieren
 
-- Abschnitt 8: `Menüleiste.js` (in `examples/`, sonst über Ablage › „Script importieren …“) über Rechtsklick › „Automatisch ausführen …“ in die Menüleiste;
+- Abschnitt 8: `Menueleiste.js` (in `examples/`, sonst über Ablage › „Script importieren …“) über Rechtsklick › „Automatisch ausführen …“ in die Menüleiste;
   Zeitplan mit „Nächster Lauf“; Typen in VS Code (Einstellungen › Ordner); Teilen-Menü und Export, die Datei auf dem iPad in Scriptable öffnen.
 - 2b: App mit `-AppleLanguages "(en)"` starten – Fehlermeldungen im Script englisch.
 - Abschnitt 7: Menü „Gelöschte Scripts“ (Werkzeugleiste in „Alle Scripts“) → Wiederherstellen.
@@ -95,7 +95,7 @@ Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später�
 | Typen | `editor/src/dts.js` → `types/scriptable.d.ts`, `types/jsconfig.json` (`tools/build-types.sh`, `tools/gen-types.mjs`) | `VSCodeTypes` (Einstellungen › Ordner); `build-mac.sh` kopiert als `App/scriptable.dts` und `App/scriptx-jsconfig.json` (nicht im Git) | `editor/tests/complete.test.js` (Datei aktuell?) |
 | Teilen/Import | `ScriptPackage` (`export`, `read`, `freeName`) | `ScriptSharing` (`ShareLink` mit `SharedScript`, Exportieren, Ablage › „Script importieren …“ ⇧⌘I, Dateien aufs Dock-Symbol über `AppDelegate`), `IconStore.pngData`/`setPNG`; `CFBundleDocumentTypes` für JavaScript (Rang „Alternate“) | `ScriptPackageTests` |
 
-Beispiel: `examples/Menüleiste.js` (Zähler mit Aktionen; ohne Menüleiste als Widget). Formate: `docs/host-api.md` › „Menüleiste und Zeitpläne“.
+Beispiel: `examples/Menueleiste.js` (Zähler mit Aktionen; ohne Menüleiste als Widget). Formate: `docs/host-api.md` › „Menüleiste und Zeitpläne“.
 
 ### Entscheidungen und Grenzen
 

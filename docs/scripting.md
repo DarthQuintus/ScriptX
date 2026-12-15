@@ -104,7 +104,7 @@ Tip: ask with an `Alert` before your tool changes anything.
 ## 4. Show a script in the menu bar
 
 Right-click a tile › **Run Automatically…** › **Show in Menu Bar**. ScriptX then runs the script regularly and shows its result as an item
-in the menu bar. Full example: `examples/Menüleiste.js`.
+in the menu bar. Full example: `examples/Menueleiste.js`.
 
 ```js
 if (typeof ScriptX !== "undefined" && config.runsInMenuBar) {
