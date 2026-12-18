@@ -33,6 +33,12 @@ final class WidgetScheduler: ObservableObject {
 
     func start() {
         guard timer == nil else { return }
+        // Nach einem Update zeigt die noch laufende alte Erweiterung nichts mehr an.
+        Task.detached(priority: .utility) {
+            guard StaleWidgetExtension.terminate() else { return }
+            try? await Task.sleep(for: .seconds(1))
+            await MainActor.run { WidgetUpdater.reloadWidgets() }
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }

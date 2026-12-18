@@ -51,6 +51,8 @@ Scriptable-Ordner in iCloud Drive.
   Beides läuft über `AppModel.runAutomatically` – nur vertraute Scripts, nie eine Rückfrage aus dem Zeitgeber.
 - Teilen/Import: `ScriptPackage` (ScriptXKit, Zeile `// scriptx-share: {…}` für Kachelfarbe und Symbol) ↔ `ScriptSharing` (App).
   TypeScript-Typen: `editor/src/dts.js` → `types/` (`tools/build-types.sh`, Test prüft Aktualität), `build-mac.sh` kopiert sie als `App/scriptable.dts`.
+- Nach einem Update beendet `StaleWidgetExtension` (ScriptXKit, beim Start aus `WidgetScheduler`) die noch laufende alte Widget-Erweiterung;
+  macOS lehnt deren Anzeigen sonst ab und alle Widgets bleiben leer. Erkannt an der Signatur (Programm auf der Platte passt nicht mehr zum laufenden).
 - Widget-Aktionen: `ScriptActionIntent` (Erweiterung) → `WidgetStore.postAction` → `WidgetScheduler.handleActions` (App) → `args.widgetAction`.
 - KI (Plan: [docs/ki-plan.md](docs/ki-plan.md)): `core/src/ai.js` (`AI`, `ScriptX`) → `ai.*` → `AIHost` → `ClaudeCodeProvider` (startet `claude -p`)
   bzw. `CodexProvider` (`codex exec --json`, Anbieter `chatgpt`); Prozess und Abbruch gemeinsam in `AIProcessTask` (`AIProcess.swift`).
