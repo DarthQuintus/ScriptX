@@ -89,6 +89,7 @@ erneuert die Widgets auf dem Schreibtisch.
 
 Die Übersicht „Alle Scripts“ (⌘1) zeigt Kacheln: Klick startet, der Stift öffnet den Editor. Kacheln lassen sich ziehen und in Abschnitte
 ordnen (Rechtsklick › „Verschieben nach“, Werkzeugleiste „Anordnen“); die Anordnung liegt je Ordner in den Einstellungen (`ScriptLayout`).
+Die Abschnitte stehen auch in der Seitenleiste; ein Klick zeigt nur deren Scripts. Die Suche sitzt in der Werkzeugleiste.
 ⌘2 öffnet die Galerie, ⌘3 „Zuletzt gelöscht“.
 
 Im Editor blendet ⌘E die Code-Ansicht ein und aus. Er schlägt Scriptable-Befehle vor (beim Tippen, sonst ⌥Esc), sucht mit ⌘F und markiert nach einem

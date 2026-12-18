@@ -1,6 +1,6 @@
 # Plan: ScriptX für breite Nutzung abrunden
 
-Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später“ (Homebrew-Cask, Barrierefreiheit, Menüleisten-Kacheln nach der Anordnung). Jeder Abschnitt endet mit Tests, Bau und Rückmeldung an den Nutzer.
+Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später“ (Homebrew-Cask, Barrierefreiheit). Jeder Abschnitt endet mit Tests, Bau und Rückmeldung an den Nutzer.
 
 ## Entscheidungen des Nutzers
 
@@ -10,7 +10,7 @@ Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später�
   daneben (`README.de.md`, `*.de.md`, `datenschutz.md`, `entwicklung.md`). Andere Systemsprachen bekommen die App und Fehlermeldungen auf Englisch.
   Interne Pläne und Code-Kommentare bleiben deutsch.
 - **Updates:** nur von Hand („Nach Updates suchen“ in den Einstellungen und im App-Menü), Abgleich mit GitHub Releases, Link zur neuesten ZIP. Kein Sparkle.
-- **Später:** Homebrew-Cask, Barrierefreiheit (VoiceOver, Tastatur, Dynamic Type); Menüleisten-Ansicht „Kacheln“ folgt der Anordnung der App (Abschnitte, Reihenfolge).
+- **Später:** Homebrew-Cask, Barrierefreiheit (VoiceOver, Tastatur, Dynamic Type).
 - **Schlüsselbund:** nachfragen, wenn ein Schlüssel fehlt, **und** einmalige verschlüsselte Übertragung vom iPad.
 - **KI:** Jeder Nutzer braucht sein eigenes, angemeldetes Claude Code; ScriptX gibt nie Zugangsdaten weiter. Vor der ersten KI-Nutzung je Script fragt ScriptX nach.
   Offen (Nutzer prüft selbst): Erlauben Anthropics Bedingungen diese Einbindung, wenn andere ScriptX nutzen? (auch in [ki-plan.md](ki-plan.md))
@@ -30,7 +30,7 @@ Stand: 2026-12-12 · Abschnitte 1–9 und 2b fertig; offen nur noch „später�
 | 2b ✅ | Fehlermeldungen für Script-Autoren übersetzt: Kern über `msg()` (`core/src/messages.js`, Sprache aus `host.info().languages`, `messages.test.js` prüft Vollständigkeit), `WireError` nimmt `String.LocalizationValue` (String Catalog von ScriptXKit; fertige Texte mit `raw:`). Abbrechen erkennt der Host am Feld `cancelled`, nicht mehr am Text. `tools/test.sh` schlägt fehl, wenn Englisch fehlt | fertig |
 | 9 ✅ | Übersicht anordnen: Kacheln ziehen wie auf dem Home-Bildschirm, eigene benannte Abschnitte (anlegen, umbenennen, auf-/zuklappen, verschieben, sortieren, auflösen), Kontextmenü „Verschieben nach“, Werkzeugleiste „Anordnen“. `ScriptLayout` (ScriptXKit, nur Namen, je Ordner in UserDefaults `scriptLayouts`), `AppModel.changeLayout`, `ScriptGrid` | fertig, vom Nutzer bestätigt (2026-12-12) |
 | – | Homebrew-Cask, Barrierefreiheit | später (Nutzerwunsch) |
-| – | Menüleiste im Stil „Kacheln“ (`MenuBarTiles` in `SettingsView.swift`) zeigt die Scripts in der Anordnung der App: Reihenfolge und Abschnitte aus `AppModel.layout` | später (Nutzerwunsch 2026-12-12) |
+| ✅ | Menü und Kacheln am Menüleisten-Symbol (`MenuBarMenu`, `MenuBarTiles` in `SettingsView.swift`) zeigen die Scripts in der Anordnung der App: Reihenfolge und Abschnitte aus `AppModel.arrangedGroups` (`ScriptLayout.groups`); zugeklappte Abschnitte sind dort sichtbar | fertig (2026-12-18) |
 
 ## Übersetzungen (Abschnitt 2)
 

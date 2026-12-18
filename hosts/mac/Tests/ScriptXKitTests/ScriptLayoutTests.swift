@@ -67,6 +67,16 @@ final class ScriptLayoutTests: XCTestCase {
         XCTAssertEqual(layout.sections.map(\.id), [zwei])
     }
 
+    func testGruppenFuerDieMenueleiste() {
+        let layout = ScriptLayout(loose: ["C", "Fehlt", "A"], sections: [
+            .init(title: "Zu", scripts: ["E", "B"], collapsed: true), .init(title: "Leer"), .init(title: "Auf", scripts: ["D"])])
+        let groups = layout.groups(["A", "B", "C", "D", "E", "Neu"])
+        XCTAssertEqual(groups.map(\.title), [nil, "Zu", "Auf"])
+        XCTAssertEqual(groups.map(\.scripts), [["C", "A", "Neu"], ["E", "B"], ["D"]])
+        XCTAssertEqual(ScriptLayout().groups(["A", "B"]).map(\.scripts), [["A", "B"]])
+        XCTAssertTrue(layout.groups([]).isEmpty)
+    }
+
     func testUmbenennenUndLoeschen() {
         var layout = ScriptLayout(loose: ["A"], sections: [.init(title: "S", scripts: ["B", "C"])])
         layout.rename(script: "B", to: "Neu")

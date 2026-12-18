@@ -358,16 +358,6 @@
         }
       }
     },
-    "Alle Scripts (⌘1)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All Scripts (⌘1)"
-          }
-        }
-      }
-    },
     "Alle Töne werden zum Standardton. Script-Ansichten in Mitteilungen (runsInNotification) gibt es nicht.": {
       "localizations": {
         "en": {
@@ -4469,16 +4459,6 @@
         }
       }
     },
-    "Zurück zu allen Scripts": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to All Scripts"
-          }
-        }
-      }
-    },
     "Zurücksetzen": {
       "localizations": {
         "en": {
@@ -4761,6 +4741,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” was not started: the script is not trusted yet – run it once by hand."
+          }
+        }
+      }
+    },
+    "Abschnitte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sections"
+          }
+        }
+      }
+    },
+    "Zurück zur Übersicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Overview"
+          }
+        }
+      }
+    },
+    "Leer – Scripts über Rechtsklick › „Verschieben nach“ einordnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty – right-click a script and choose “Move To” to add it"
           }
         }
       }

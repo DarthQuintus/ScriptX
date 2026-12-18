@@ -10,6 +10,16 @@ struct ContentView: View {
             if model.folderMissing { WelcomeView() } else { scripts }
         }
         .sheet(isPresented: $model.showNewScript) { NewScriptSheet() }
+        .alert(model.sectionPrompt?.section == nil ? String(localized: "Neuer Abschnitt") : String(localized: "Abschnitt umbenennen"),
+               isPresented: Binding(get: { model.sectionPrompt != nil }, set: { if !$0 { model.sectionPrompt = nil } }),
+               presenting: model.sectionPrompt) { p in
+            TextField("Name", text: $model.sectionTitle)
+            Button(p.section == nil ? String(localized: "Anlegen") : String(localized: "Umbenennen")) { model.finishSectionPrompt(p) }
+                .keyboardShortcut(.defaultAction)
+            Button("Abbrechen", role: .cancel) {}
+        } message: { p in
+            if let script = p.script { Text("„\(script)“ kommt in den neuen Abschnitt.") }
+        }
     }
 
     private var scripts: some View {
@@ -51,6 +61,7 @@ struct Sidebar: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
+        let sections = model.layout.arranged(model.scripts.map(\.name)).sections
         // Beim Bearbeiten ist nichts ausgewählt: Ein Klick auf eine schon ausgewählte Zeile würde nicht gemeldet.
         List(selection: Binding(get: { model.page == .editor ? nil : model.page }, set: { if let p = $0 { model.page = p } })) {
             Section {
@@ -59,6 +70,16 @@ struct Sidebar: View {
                 Label("Zuletzt gelöscht", systemImage: "trash").tag(AppModel.Page.deleted)
             } header: {
                 Text(model.roots.isScriptableFolder ? "iCloud · Scriptable" : (model.roots.icloud as NSString).lastPathComponent)
+            }
+            // Eigene Abschnitte wie die Ordner in der Kurzbefehle-App
+            if !sections.isEmpty {
+                Section("Abschnitte") {
+                    ForEach(sections) { section in
+                        Label(section.title, systemImage: "folder").badge(section.scripts.count)
+                            .tag(AppModel.Page.section(section.id))
+                            .contextMenu { SectionMenuItems(section: section) }
+                    }
+                }
             }
         }
     }
@@ -119,8 +140,8 @@ struct ScriptDetail: View {
         .navigationTitle(script.name)
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button { model.page = .scripts } label: { Label("Zurück zu allen Scripts", systemImage: "chevron.left") }
-                    .help("Alle Scripts (⌘1)")
+                Button { model.page = model.overviewPage } label: { Label("Zurück zur Übersicht", systemImage: "chevron.left") }
+                    .help("Zurück zur Übersicht")
             }
         }
     }

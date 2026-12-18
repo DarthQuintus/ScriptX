@@ -1,21 +1,31 @@
 import ScriptXKit
 import SwiftUI
 
-/// „Alle Scripts“: Kacheln wie in Scriptable. Ein Klick startet das Script, der Stift oben rechts öffnet es.
+/// „Alle Scripts“ oder ein einzelner Abschnitt: Kacheln wie in Scriptable. Ein Klick startet das Script, der Stift oben rechts öffnet es.
 /// Reihenfolge und Abschnitte legt der Nutzer selbst fest: Kacheln ziehen wie auf dem Home-Bildschirm (`ScriptLayout`).
 struct ScriptGrid: View {
     @EnvironmentObject var model: AppModel
     @State private var search = ""
     /// Script, dessen Kachel gerade gezogen wird.
     @State private var dragging: String?
-    @State private var prompt: SectionPrompt?
-    @State private var promptTitle = ""
+
+    /// Vorhandene Scripts in der Anordnung des Nutzers.
+    private var layout: ScriptLayout { model.layout.arranged(model.scripts.map(\.name)) }
+
+    /// Gewählter Abschnitt; nil = alle Scripts.
+    private var section: ScriptLayout.Section? {
+        guard case .section(let id) = model.page else { return nil }
+        return layout.sections.first { $0.id == id }
+    }
+
+    private var title: String { section?.title ?? String(localized: "Alle Scripts") }
 
     private var searching: Bool { !search.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    private var found: [ScriptInfo] {
+    /// Treffer der Suche – in einem Abschnitt nur dessen Scripts.
+    private var found: [String] {
         let s = search.trimmingCharacters(in: .whitespaces)
-        return s.isEmpty ? model.scripts : model.scripts.filter { $0.name.localizedStandardContains(s) }
+        return (section?.scripts ?? model.scripts.map(\.name)).filter { $0.localizedStandardContains(s) }
     }
 
     var body: some View {
@@ -35,8 +45,10 @@ struct ScriptGrid: View {
                 grid
             }
         }
-        .navigationTitle("Alle Scripts")
+        .navigationTitle(title)
         .modifier(HidesToolbarTitle())
+        .searchable(text: $search, placement: .toolbar, prompt: Text("Scripts suchen"))
+        .onChange(of: model.page) { search = "" }
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { AppSettings.openSettings() } label: { Label("Einstellungen", systemImage: "gearshape") }
@@ -52,8 +64,13 @@ struct ScriptGrid: View {
             }
             ToolbarItem {
                 Menu {
-                    Button("Neuer Abschnitt …") { askForSection(SectionPrompt()) }
-                    Button("Scripts ohne Abschnitt nach Name sortieren") { model.changeLayout { $0.sortByName(nil) } }
+                    Button("Neuer Abschnitt …") { model.askForSection(SectionPrompt()) }
+                    if let section {
+                        Divider()
+                        SectionMenuItems(section: section)
+                    } else {
+                        Button("Scripts ohne Abschnitt nach Name sortieren") { model.changeLayout { $0.sortByName(nil) } }
+                    }
                 } label: {
                     Label("Anordnen", systemImage: "square.grid.2x2")
                 }
@@ -64,24 +81,20 @@ struct ScriptGrid: View {
                     .help("Neues Script (⌘N)")
             }
         }
-        .alert(prompt?.section == nil ? String(localized: "Neuer Abschnitt") : String(localized: "Abschnitt umbenennen"),
-               isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }), presenting: prompt) { p in
-            TextField("Name", text: $promptTitle)
-            Button(p.section == nil ? String(localized: "Anlegen") : String(localized: "Umbenennen")) { finish(p) }
-                .keyboardShortcut(.defaultAction)
-            Button("Abbrechen", role: .cancel) {}
-        } message: { p in
-            if let script = p.script { Text("„\(script)“ kommt in den neuen Abschnitt.") }
-        }
     }
 
     private var grid: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Alle Scripts").font(.largeTitle.bold())
-                SearchField(text: $search, prompt: String(localized: "Scripts suchen"))
+                Text(title).font(.largeTitle.bold())
                 if searching {
-                    tiles(found.map(\.name), reorder: false)
+                    tiles(found, reorder: false)
+                } else if let section {
+                    if section.scripts.isEmpty {
+                        DropPlaceholder(text: String(localized: "Leer – Scripts über Rechtsklick › „Verschieben nach“ einordnen"))
+                    } else {
+                        tiles(section.scripts, reorder: true)
+                    }
                 } else {
                     arrangedTiles
                 }
@@ -101,14 +114,14 @@ struct ScriptGrid: View {
                 } actions: {
                     Button("Neues Script …") { model.newScript() }
                 }
-            } else if found.isEmpty && !model.scripts.isEmpty {
+            } else if searching && found.isEmpty && !model.scripts.isEmpty {
                 ContentUnavailableView.search(text: search)
             }
         }
     }
 
     @ViewBuilder private var arrangedTiles: some View {
-        let layout = model.layout.arranged(model.scripts.map(\.name))
+        let layout = layout
         // Scripts ohne Abschnitt: oben, ohne Überschrift. Ist die Gruppe leer, zeigt sie sich nur beim Ziehen als Ablage.
         if !layout.loose.isEmpty {
             tiles(layout.loose, reorder: true)
@@ -119,11 +132,7 @@ struct ScriptGrid: View {
         }
         ForEach(layout.sections) { section in
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(section: section, isFirst: section.id == layout.sections.first?.id,
-                              isLast: section.id == layout.sections.last?.id) {
-                    promptTitle = section.title
-                    prompt = SectionPrompt(section: section.id)
-                }
+                SectionHeader(section: section)
                 if !section.collapsed {
                     if section.scripts.isEmpty {
                         DropPlaceholder(text: String(localized: "Leer – Kacheln hierher ziehen oder über „Verschieben nach“ einordnen"))
@@ -145,31 +154,15 @@ struct ScriptGrid: View {
                 if let script = byName[name] {
                     ScriptTile(script: script, arrangement: TileArrangement(
                         reorder: reorder, dragging: $dragging,
-                        newSection: { askForSection(SectionPrompt(script: $0)) }))
+                        newSection: { model.askForSection(SectionPrompt(script: $0)) }))
                 }
             }
         }
     }
-
-    private func askForSection(_ p: SectionPrompt) {
-        promptTitle = ""
-        prompt = p
-    }
-
-    private func finish(_ p: SectionPrompt) {
-        let title = promptTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let id = p.section {
-            if !title.isEmpty { model.changeLayout { $0.rename(id, to: title) } }
-        } else {
-            let name = title.isEmpty ? String(localized: "Neuer Abschnitt") : title
-            withAnimation { model.changeLayout { $0.addSection(title: name, with: p.script.map { [$0] } ?? []) } }
-        }
-        prompt = nil
-    }
 }
 
 /// Abschnitt anlegen (ohne `section`), optional gleich mit einem Script, oder umbenennen.
-private struct SectionPrompt: Identifiable {
+struct SectionPrompt: Identifiable {
     let id = UUID()
     var section: UUID?
     var script: String?
@@ -179,9 +172,6 @@ private struct SectionPrompt: Identifiable {
 private struct SectionHeader: View {
     @EnvironmentObject var model: AppModel
     let section: ScriptLayout.Section
-    let isFirst: Bool
-    let isLast: Bool
-    let rename: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -203,18 +193,27 @@ private struct SectionHeader: View {
             .accessibilityLabel(section.title)
             .accessibilityValue(section.collapsed ? String(localized: "zugeklappt") : String(localized: "aufgeklappt"))
             Spacer()
-            Menu { items } label: { Image(systemName: "ellipsis.circle") }
+            Menu { SectionMenuItems(section: section) } label: { Image(systemName: "ellipsis.circle") }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .help("Abschnitt bearbeiten")
                 .accessibilityLabel("Abschnitt „\(section.title)“ bearbeiten")
         }
-        .contextMenu { items }
+        .contextMenu { SectionMenuItems(section: section) }
     }
+}
 
-    @ViewBuilder private var items: some View {
-        Button("Umbenennen …", action: rename)
+/// Menü eines Abschnitts – an der Überschrift, in der Seitenleiste und unter „Anordnen“.
+struct SectionMenuItems: View {
+    @EnvironmentObject var model: AppModel
+    let section: ScriptLayout.Section
+
+    private var isFirst: Bool { model.layout.sections.first?.id == section.id }
+    private var isLast: Bool { model.layout.sections.last?.id == section.id }
+
+    var body: some View {
+        Button("Umbenennen …") { model.askForSection(SectionPrompt(section: section.id)) }
         Button("Nach oben") { withAnimation { model.changeLayout { $0.moveSection(section.id, by: -1) } } }.disabled(isFirst)
         Button("Nach unten") { withAnimation { model.changeLayout { $0.moveSection(section.id, by: 1) } } }.disabled(isLast)
         Button("Nach Name sortieren") { withAnimation { model.changeLayout { $0.sortByName(section.id) } } }

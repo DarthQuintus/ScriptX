@@ -12,8 +12,21 @@ final class AppModel: ObservableObject {
 
     @Published var scripts: [ScriptInfo] = []
     /// Was das Fenster rechts zeigt; `.editor` ist das Script `selection`.
-    enum Page: Hashable { case scripts, gallery, deleted, editor }
-    @Published var page = Page.scripts
+    /// `.section` ist die Übersicht, beschränkt auf einen eigenen Abschnitt (Seitenleiste).
+    enum Page: Hashable { case scripts, section(UUID), gallery, deleted, editor }
+    @Published var page = Page.scripts {
+        didSet {
+            switch page {
+            case .scripts, .section: overviewPage = page
+            case .gallery, .deleted, .editor: break
+            }
+        }
+    }
+    /// Zuletzt gezeigte Übersicht (alle Scripts oder ein Abschnitt) – dorthin führt „Zurück“ aus dem Editor.
+    private(set) var overviewPage = Page.scripts
+    /// Abschnitt, der gerade angelegt oder umbenannt wird, und der Name im Eingabefeld.
+    @Published var sectionPrompt: SectionPrompt?
+    @Published var sectionTitle = ""
     @Published var selection: ScriptInfo.ID?
     /// Script, dessen Aussehen gerade geändert wird.
     @Published var lookScript: ScriptInfo?
@@ -103,6 +116,7 @@ final class AppModel: ObservableObject {
     func refreshFolder() {
         roots = .standard()
         layout = ScriptLayoutStore.load(folder: roots.icloud)
+        leaveMissingSection()
         widgets.setRoots(roots)
         watchFolder()
         // Läuft gerade noch ein Laden aus dem alten Ordner, lädt reload() danach noch einmal.
@@ -234,7 +248,7 @@ final class AppModel: ObservableObject {
                         self.page = .editor
                         self.selectWhenLoaded = nil
                     } else if self.page == .editor && !list.contains(where: { $0.id == self.selection }) {
-                        self.page = .scripts // gelöscht oder anderer Ordner
+                        self.page = self.overviewPage // gelöscht oder anderer Ordner
                     }
                 case .failure(let error):
                     self.scripts = []
@@ -351,7 +365,7 @@ final class AppModel: ObservableObject {
         lastResult[path] = nil
         if selection == path {
             selection = nil
-            if page == .editor { page = .scripts }
+            if page == .editor { page = overviewPage }
         }
         scripts.removeAll { $0.path == path }
         reload()
@@ -411,6 +425,12 @@ final class AppModel: ObservableObject {
 
     // MARK: Anordnung
 
+    /// Scripts in der Anordnung der Übersicht – für die Menüleiste (Menü und Kacheln).
+    var arrangedGroups: [(group: ScriptLayout.Group, scripts: [ScriptInfo])] {
+        let byName = Dictionary(scripts.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        return layout.groups(scripts.map(\.name)).map { ($0, $0.scripts.compactMap { byName[$0] }) }
+    }
+
     /// Ändert die Anordnung der Übersicht und merkt sie sich für diesen Ordner.
     func changeLayout(_ change: (inout ScriptLayout) -> Void) {
         var copy = layout.including(scripts.map(\.name))
@@ -418,6 +438,30 @@ final class AppModel: ObservableObject {
         guard copy != layout else { return }
         layout = copy
         ScriptLayoutStore.save(copy, folder: roots.icloud)
+        leaveMissingSection()
+    }
+
+    /// Abschnitt aufgelöst oder anderer Ordner: zurück zu allen Scripts.
+    private func leaveMissingSection() {
+        guard case .section(let id) = overviewPage, !layout.sections.contains(where: { $0.id == id }) else { return }
+        if page == overviewPage { page = .scripts } else { overviewPage = .scripts }
+    }
+
+    /// Fragt nach dem Namen eines neuen oder vorhandenen Abschnitts (Eingabe in `ContentView`).
+    func askForSection(_ prompt: SectionPrompt) {
+        sectionTitle = prompt.section.flatMap { id in layout.sections.first { $0.id == id }?.title } ?? ""
+        sectionPrompt = prompt
+    }
+
+    func finishSectionPrompt(_ prompt: SectionPrompt) {
+        let title = sectionTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let id = prompt.section {
+            if !title.isEmpty { changeLayout { $0.rename(id, to: title) } }
+        } else {
+            let name = title.isEmpty ? String(localized: "Neuer Abschnitt") : title
+            withAnimation { changeLayout { $0.addSection(title: name, with: prompt.script.map { [$0] } ?? []) } }
+        }
+        sectionPrompt = nil
     }
 
     // MARK: Gelöschte Scripts

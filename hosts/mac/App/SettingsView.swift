@@ -842,7 +842,28 @@ struct MenuBarMenu: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        ForEach(model.scripts) { script in
+        // Anordnung wie in der Übersicht
+        ForEach(model.arrangedGroups, id: \.group.id) { group, scripts in
+            if let title = group.title {
+                Section(title) { entries(scripts) }
+            } else {
+                entries(scripts)
+            }
+        }
+        Divider()
+        Button("Widgets aktualisieren") { model.widgets.refreshNow() }
+        Button("ScriptX öffnen") { model.showMainWindow() }
+        Button("Einstellungen …") {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+            openSettings()
+        }
+        Divider()
+        Button("ScriptX beenden") { NSApp.terminate(nil) }
+    }
+
+    private func entries(_ scripts: [ScriptInfo]) -> some View {
+        ForEach(scripts) { script in
             if model.running.contains(script.path) {
                 Button { model.stop(script) } label: {
                     Label("\(script.name) stoppen", systemImage: "stop.circle")
@@ -860,16 +881,6 @@ struct MenuBarMenu: View {
                 }
             }
         }
-        Divider()
-        Button("Widgets aktualisieren") { model.widgets.refreshNow() }
-        Button("ScriptX öffnen") { model.showMainWindow() }
-        Button("Einstellungen …") {
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-            openSettings()
-        }
-        Divider()
-        Button("ScriptX beenden") { NSApp.terminate(nil) }
     }
 }
 
@@ -898,7 +909,19 @@ struct MenuBarTiles: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: Self.columns, spacing: 8) {
-                        ForEach(model.scripts) { MiniTile(script: $0) }
+                        // Anordnung wie in der Übersicht
+                        ForEach(model.arrangedGroups, id: \.group.id) { group, scripts in
+                            Section {
+                                ForEach(scripts) { MiniTile(script: $0) }
+                            } header: {
+                                if let title = group.title {
+                                    Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.top, 4)
+                                        .accessibilityAddTraits(.isHeader)
+                                }
+                            }
+                        }
                     }
                     .padding(12)
                 }

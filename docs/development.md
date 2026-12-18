@@ -82,6 +82,7 @@ In the app, Script › Widget Preview shows a script's widget in every size.
 
 The “All Scripts” overview (⌘1) shows tiles: a click runs the script, the pencil opens the editor. Tiles can be dragged and grouped into sections
 (right-click › “Move To”, toolbar “Arrange”); the arrangement is stored per folder in the settings (`ScriptLayout`).
+Sections also appear in the sidebar; a click shows only their scripts. The search field is in the toolbar.
 ⌘2 opens the gallery, ⌘3 “Recently Deleted”.
 
 In the editor, ⌘E shows or hides the code. It suggests the Scriptable API (as you type, otherwise ⌥Esc), searches with ⌘F and marks the line

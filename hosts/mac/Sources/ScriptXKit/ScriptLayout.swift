@@ -37,6 +37,21 @@ public struct ScriptLayout: Codable, Equatable, Sendable {
         return result
     }
 
+    /// Gruppe für Ansichten ohne Bearbeiten (Menüleiste); `title` nil = Scripts ohne Abschnitt.
+    public struct Group: Equatable, Identifiable, Sendable {
+        public let id: UUID?
+        public let title: String?
+        public let scripts: [String]
+    }
+
+    /// Reihenfolge der Übersicht ohne leere Gruppen. Zugeklappte Abschnitte sind mit dabei:
+    /// Die Menüleiste kann nicht aufklappen, ihre Scripts wären dort sonst nicht erreichbar.
+    public func groups(_ names: [String]) -> [Group] {
+        let a = arranged(names)
+        return ([Group(id: nil, title: nil, scripts: a.loose)] + a.sections.map { Group(id: $0.id, title: $0.title, scripts: $0.scripts) })
+            .filter { !$0.scripts.isEmpty }
+    }
+
     /// Wie gespeichert, nur kommen Scripts, die noch nirgends stehen, ans Ende der Scripts ohne Abschnitt –
     /// vor dem Verschieben, damit auch neue Scripts einen festen Platz haben.
     public func including(_ names: [String]) -> ScriptLayout {
