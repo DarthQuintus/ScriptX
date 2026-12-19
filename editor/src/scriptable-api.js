@@ -177,6 +177,13 @@ class AITools(name)
   open()
   close()
 
+class MCPClient(server)
+  server: string
+  listTools(): Promise<object[]>
+  callTool(name, args): Promise<object>
+  close()
+  static servers(): Promise<string[]>
+
 class Alert()
   title: string
   message: string

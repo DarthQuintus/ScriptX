@@ -69,7 +69,7 @@ Datei-Handles übergeben (Erweiterung v1.1, noch offen).
 | `host.info` | sync | – | `{apiVersion, platform, hostVersion, capabilities[], locale, languages[], darkMode, firstWeekday (1 = Sonntag), device}` |
 | `log.write` | sync | `{level: "log"\|"warn"\|"error", text, line?}` – `line`: Zeile im Script bei einem Fehler, der dort entstand | `null` |
 
-Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `photosRead`, `widgets`, `ai`, `tools`, `calendar`, `contacts`, `location`, `speech`.
+Fähigkeiten: `fs`, `net`, `ui`, `web`, `secret`, `clipboard`, `images`, `notify`, `callback`, `photos`, `photosRead`, `widgets`, `ai`, `tools`, `mcp`, `calendar`, `contacts`, `location`, `speech`.
 
 `device` (für `Device`, alle Felder optional):
 `{name, model, systemName, systemVersion, kind: "mac"|"pad"|"phone"|"pc", screen: {width, height, scale}, battery: {level, state: "full"|"charging"|"discharging"}}`.
@@ -284,6 +284,22 @@ eingetragen in der Claude-App, in Claude Code oder Codex). Der Host meldet sie d
 
 Werkzeugnamen: Buchstaben, Ziffern, `_` und `-`, höchstens 64 Zeichen. Am Ende des Laufs schließt der Host alle Werkzeuge.
 Aufrufe beendet der Host mit Fehler, wenn 5 Minuten lang weder Antwort noch Fortschritt kommt.
+
+### mcp – fremde MCP-Server (Fähigkeit `mcp`, nur ScriptX)
+
+Ein Script nutzt Werkzeuge von MCP-Servern (`MCPClient`), die der Nutzer im Host eingetragen hat (Mac: Einstellungen › KI). Ein Script kann
+keine Server eintragen und keine Befehle angeben, nur einen Namen. Vor der ersten Nutzung fragt der Host je Script und Server nach.
+Der Host startet den Server als Unterprozess (stdio), je Lauf und Server höchstens einmal, und beendet ihn am Ende des Laufs.
+
+| Aufruf | Modus | Parameter | Ergebnis |
+|---|---|---|---|
+| `mcp.servers` | async | – | `{servers: [Name]}` |
+| `mcp.listTools` | async | `{server}` | `{tools}` im MCP-Format (`name, description, inputSchema, annotations`) |
+| `mcp.callTool` | async | `{server, tool, arguments}` | `{content, structuredContent, isError}` im MCP-Format |
+| `mcp.close` | sync | `{server}` | `null`; beendet den Server, offene Aufrufe enden mit `cancelled` |
+
+Fehler: `not_found` (Server nicht eingetragen), `cancelled` (nicht erlaubt oder Lauf beendet), sonst `host_error` (startet nicht, antwortet nicht,
+meldet einen Protokollfehler). Ein Aufruf wartet höchstens 5 Minuten, der Start höchstens 2 (manche Server lädt `npx` erst herunter).
 
 ### widget
 

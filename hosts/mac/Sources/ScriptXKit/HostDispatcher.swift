@@ -33,7 +33,7 @@ final class HostDispatcher: @unchecked Sendable {
 
     /// Fähigkeiten, die dieser Host kann. Wächst mit jeder Phase.
     var capabilities: [String] {
-        var caps = ["fs", "net", "secret", "clipboard", "images", "widgets", "ai", "tools"]
+        var caps = ["fs", "net", "secret", "clipboard", "images", "widgets", "ai", "tools", "mcp"]
         if ui != nil { caps += ["ui", "web"] }
         if notifier != nil { caps.append("notify") }
         if callbacks.isActive { caps.append("callback") }
@@ -59,11 +59,14 @@ final class HostDispatcher: @unchecked Sendable {
     let ai: AIHost
     /// Werkzeuge des Scripts für KI-Apps (MCP).
     let tools: AIToolsHost
+    /// Fremde MCP-Server, die das Script nutzt.
+    let mcp: MCPClientHost
     /// Ereignisse an den Kern; setzt die Engine.
     var onEvent: @Sendable (String) -> Void = { _ in }
 
     init(roots: ScriptXRoots, secrets: SecretStore = KeychainSecretStore(), ui: UIHostFactory? = nil,
          notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared, ai: AIHost = AIHost(), tools: AIToolsHost = AIToolsHost(),
+         mcp: MCPClientHost = MCPClientHost(),
          system: SystemServices? = nil, onLog: @escaping @Sendable (LogEntry) -> Void) {
         self.roots = roots
         self.secrets = secrets
@@ -72,6 +75,8 @@ final class HostDispatcher: @unchecked Sendable {
         self.ai = ai
         self.tools = tools
         tools.onLog = onLog
+        self.mcp = mcp
+        mcp.onLog = onLog
         self.system = system
         self.device = DeviceInfo.current()
         self.onLog = onLog
@@ -85,11 +90,12 @@ final class HostDispatcher: @unchecked Sendable {
         onEvent(Self.encode(["event": event, "data": data]))
     }
 
-    /// Ende eines Laufs: Fenster schließen, laufende KI-Anfragen beenden.
+    /// Ende eines Laufs: Fenster schließen, laufende KI-Anfragen und gestartete MCP-Server beenden.
     func endRun() {
         ui?.closeAll()
         ai.cancelAll()
         tools.closeAll()
+        mcp.endRun()
         system?.endRun()
     }
 
@@ -209,6 +215,9 @@ final class HostDispatcher: @unchecked Sendable {
         case "tools.result":
             tools.result(p)
             return nil
+        case "mcp.close":
+            mcp.close(try str(p, "server"))
+            return nil
         case "ai.cancel":
             ai.cancel(try str(p, "id"))
             return nil
@@ -265,6 +274,8 @@ final class HostDispatcher: @unchecked Sendable {
         case "tools.wait":
             guard let id = p["id"] as? String else { done(.failure(WireError("invalid_params", "id fehlt"))); return }
             tools.wait(id, done: done)
+        case "mcp.servers", "mcp.listTools", "mcp.callTool":
+            mcp.call(name, p, done: done)
         case "ai.providers", "ai.ask":
             ai.call(name, p, emit: { [weak self] event, data in self?.emit(event, data) }, done: done)
         case "sys.photoSave":

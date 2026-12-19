@@ -5,6 +5,7 @@ public enum ScriptXSettings {
     public static let folderKey = "icloudRoot"
     public static let bookmarksKey = "fileBookmarks"
     public static let httpExceptionsKey = "httpExceptions"
+    static let mcpServersKey = "mcpServers"
     static let appID = "local.scriptx.mac"
 
     /// In der App die eigenen Einstellungen, im Terminal die der App.
@@ -28,6 +29,12 @@ public enum ScriptXSettings {
     public static var httpExceptions: [String] {
         get { (store.stringArray(forKey: httpExceptionsKey) ?? []).compactMap(PlainHTTP.normalize) }
         set { store.set(Array(Set(newValue.compactMap(PlainHTTP.normalize))).sorted(), forKey: httpExceptionsKey) }
+    }
+
+    /// MCP-Server für Scripts (`MCPClient`). Trägt nur der Nutzer ein (Einstellungen › KI); geändert wird über `MCPServers`.
+    static var mcpServers: [MCPServerConfig] {
+        get { (store.array(forKey: mcpServersKey) as? [[String: Any]] ?? []).compactMap(MCPServerConfig.init) }
+        set { store.set(newValue.map(\.dictionary), forKey: mcpServersKey) }
     }
 
     /// Domain aus einer Eingabe („http://www.beispiel.de/seite“ → „beispiel.de“); nil = keine Domain.

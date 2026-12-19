@@ -148,9 +148,20 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
   `tools.cancel`; MCP `notifications/progress` und `notifications/cancelled`). `ToolCall` trägt Antwort, Fortschritt und Abbruch; Fortschritt verlängert die 5 Minuten.
 - Namen gelten, solange der MCP-Server läuft (`MCPServer.exposedName`): Ein Name zeigt nie auf ein anderes Script.
 - Socket-Protokoll zusätzlich: `{"op":"app", tool, script?, arguments}`, `{"op":"cancel", call}`; mit `"wantsProgress": true` kommen Zeilen `{"progress": …}` vor der Antwort.
-- Eingebaute Werkzeuge (`scriptx_…`) und Scripts auf Abruf: `ToolCatalog`, `AppTools`, `ToolScripts`, `AIRequests`. Nicht umgesetzt: ScriptX als MCP-Client.
+- Eingebaute Werkzeuge (`scriptx_…`) und Scripts auf Abruf: `ToolCatalog`, `AppTools`, `ToolScripts`, `AIRequests`. ScriptX als MCP-Client: siehe K4c.
 - Geprüft mit abgetrennter Test-Kopie der App und eigenem MCP-Client (Start bei Bedarf, Lauf mit Fehlerzeile, Widget-Bild, Vorschlag übernehmen/ablehnen/abbrechen).
-  In der Claude-App noch nicht geprüft. Hilfsprogramme, die Apps ohne Fenster beenden, schließen ScriptX auch; der nächste Aufruf startet es neu.
+- Am 2026-12-19 aus einer Claude-Sitzung (Code-Bereich der Claude-App) geprüft: Auflisten, Lesen, Nachschlagen, Konsole, Widget-Vorschau; ein Pfad als
+  Name (`../…`) wird abgelehnt. Danach ergänzt: `scriptx_api_reference` liefert zu `AI`/`AITools` den Abschnitt der Anleitung mit.
+  Dort noch offen: `scriptx_run_script`, `scriptx_propose_script`, Werkzeuge auf Abruf.
+- Hilfsprogramme, die Apps ohne Fenster beenden, schließen ScriptX auch; der nächste Aufruf startet es neu.
+
+**MCP-Client 2026-12-19** (K4c, klein gehalten – Entscheidung des Nutzers):
+- `new MCPClient("name")`: `listTools()`, `callTool(name, args)` → `{text, images, data}`, `close()`, `MCPClient.servers()`; Host-Aufrufe `mcp.*`, Fähigkeit `mcp`.
+- Nur lokale Server (stdio), eingetragen vom Nutzer (Einstellungen › KI › MCP-Server für Scripts: Name, Befehl ohne Shell, Umgebungsvariablen mit Werten im Schlüsselbund).
+  Freigabe je Script und Server; sie verfällt, wenn sich der Befehl ändert oder der Server entfernt wird. In der CLI ohne Rückfrage (wie bei `AI`).
+- Nicht umgesetzt: Server im Netz (HTTP, Anmeldung), Ressourcen, Prompts, Fortschritt, `list_changed`, Freigabe einzelner Werkzeuge.
+- Geprüft mit nachgebautem Server (`MCPClientTests`) und in einer Test-Kopie der App mit `scriptx mcp` als Server: eintragen, prüfen, Rückfrage, Aufruf, Freigabe unter Sicherheit.
+  Noch offen: ein fremder Server (z. B. über `npx`) und Umgebungsvariablen mit echtem Schlüsselbund.
 
 **Geprüft am 2026-12-12 in Claude Code** (`claude mcp add`): `notizen_lesen` lieferte die Liste; `notiz_vorschlagen` zeigte den Alert,
 der Nutzer übernahm, die Notiz stand danach in der Liste. Werkzeuge, die erst während der Sitzung kamen, übernahm Claude Code (`list_changed`).

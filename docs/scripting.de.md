@@ -139,7 +139,28 @@ Unter **Einstellungen › KI › Scripts mit der KI schreiben** schaltest du Wer
 Dann z. B.: „Schreib mir ein Widget mit dem nächsten Feiertag und prüf, ob es läuft.“ Der vorige Stand bleibt im Versionsverlauf.
 Die KI-App bekommt den Quelltext deiner Scripts: Schlüssel gehören in den Schlüsselbund, nicht ins Script.
 
-## 4. Ein Script in der Menüleiste zeigen
+## 4. Werkzeuge anderer MCP-Server nutzen
+
+Dein Script kann auch selbst Werkzeuge aufrufen: von MCP-Servern, die du unter **Einstellungen › KI › MCP-Server für Scripts** einträgst.
+Dort gibst du Name, Befehl (aus der Anleitung des Servers, z. B. `npx -y @modelcontextprotocol/server-github`) und nötige Umgebungsvariablen an.
+„Prüfen“ startet den Server und zeigt, ob er antwortet. Ein Script kennt nur den Namen; eintragen kann es keine Server.
+
+```js
+const github = new MCPClient("github")
+const tools = await github.listTools()      // [{name, description, parameters, readOnly, destructive}]
+const r = await github.callTool("search_repositories", { query: "scriptable widget" })
+console.log(r.text)                         // r.images: [Image], r.data: strukturierte Daten oder null
+```
+
+- Vor der ersten Nutzung fragt ScriptX je Script und Server einmal nach, nach einer Änderung des Befehls wieder. Danach darf das Script alle
+  Werkzeuge des Servers aufrufen. Entziehen: **Einstellungen › Sicherheit**.
+- Fehler tragen `e.code`: `not_found` (Server nicht eingetragen), `cancelled` (nicht erlaubt), `tool_error` (das Werkzeug meldet einen Fehler,
+  Text in `e.message`), `host_error` (Server startet oder antwortet nicht).
+- Der Server startet beim ersten Aufruf und endet mit dem Lauf (früher mit `github.close()`). Im Widget heißt das: Er startet bei jeder Aktualisierung neu.
+- `await MCPClient.servers()` nennt die eingetragenen Namen, `ScriptX.supports("mcp")` sagt, ob diese Fassung es kann.
+- Es gehen nur Server, die als Programm auf deinem Mac laufen (stdio), keine Adressen im Netz. Die Werte der Variablen liegen im Schlüsselbund, Scripts können sie nicht lesen.
+
+## 5. Ein Script in der Menüleiste zeigen
 
 Rechtsklick auf eine Kachel › **Automatisch ausführen …** › **In der Menüleiste zeigen**. ScriptX lässt das Script dann regelmäßig laufen und
 zeigt das Ergebnis als Eintrag in der Menüleiste. Vollständig: `examples/Menueleiste.js`.
@@ -165,7 +186,7 @@ Ein Eintrag kann außerdem `checked`, `disabled` und eigene `items` (Untermenü)
 erneut mit diesem Wert in `args.menuBarAction`. **Kein `setMenuBar`?** Setzt das Script stattdessen ein Widget (`Script.setWidget`), baut ScriptX
 den Eintrag daraus: Der erste Text wird zum Titel, weitere Texte und Daten kommen ins Menü. Die meisten Widget-Scripts funktionieren also so, wie sie sind.
 
-## 5. Nach Zeitplan ausführen
+## 6. Nach Zeitplan ausführen
 
 Rechtsklick auf eine Kachel › **Automatisch ausführen …** und einen Zeitplan anlegen: alle paar Minuten, täglich zu einer Uhrzeit (auf Wunsch an
 bestimmten Wochentagen), beim Start von ScriptX oder wenn der Mac aufwacht. Das Script erfährt, warum es läuft:
@@ -179,7 +200,7 @@ if (config.runsOnSchedule) {
 Zeitpläne laufen nur, solange ScriptX läuft (in den Einstellungen „Bei der Anmeldung starten“ einschalten). Ein verpasster Abstand wird einmal
 nachgeholt, ein verpasster täglicher Lauf nicht. Wer eine Menüleiste oder einen Zeitplan einrichtet, vertraut dem Script damit; ScriptX fragt nie aus einem Zeitgeber nach.
 
-## 6. Knöpfe, Schalter und Fortschritt in Widgets
+## 7. Knöpfe, Schalter und Fortschritt in Widgets
 
 Schreibtisch-Widgets in ScriptX reagieren auf Klicks. Ein Klick lässt das Script erneut als Widget laufen, mit `args.widgetAction`,
 und zeigt dann das neue Ergebnis. Diese Befehle gibt es in Scriptable nicht – darum absichern:
@@ -203,7 +224,7 @@ Script.setWidget(w)
 Auch ein ganzer Stack lässt sich anklicken: `stack.setAction("Beschreibung für VoiceOver", { id: "oeffnen" })`.
 Knöpfe wirken nur, solange ScriptX läuft.
 
-## 7. Gut zu wissen
+## 8. Gut zu wissen
 
 - **Was auf dem Mac anders ist** (Schlüsselbund, Mitteilungen, Kurzbefehle, Dialoge): Hilfe › „Was ist auf dem Mac anders?“ in der App.
 - **Links auf Scripts:** `URLScheme.forRunningScript()` liefert eine `scriptx://`-Adresse. Vorhandene `scriptable:///run/…`-Links lenkt ScriptX auf sich um.

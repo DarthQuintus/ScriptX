@@ -38,6 +38,17 @@ public struct APIReference: Sendable {
         return words.first { !kinds.contains($0) } ?? ""
     }
 
+    /// Klassen, die es nur in ScriptX gibt: Ihre Typen allein (`add(tool?: any)`) reichen nicht, um sie zu benutzen.
+    private static let extras: Set<String> = ["AI", "AITools", "MCPClient"]
+
+    /// Abschnitte der Anleitung („## …“), die eine solche Klasse im Beispiel anlegen.
+    private func guideSections(for name: String) -> [String] {
+        guard Self.extras.contains(name), let guide else { return [] }
+        return ("\n" + guide).components(separatedBy: "\n## ").dropFirst()
+            .filter { $0.contains("new \(name)(") }
+            .map { "## " + $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
     public func lookup(_ query: String?) -> String {
         let q = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if q.isEmpty { return blocks.map(\.name).joined(separator: ", ") }
@@ -47,7 +58,9 @@ public struct APIReference: Sendable {
         }
         // „ListWidget.addText“ und „new Alert()“ wie getippt annehmen
         let words = q.split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "_") }).map { $0.lowercased() }.filter { $0 != "new" }
-        if words.count == 1, let exact = blocks.first(where: { $0.name.lowercased() == words[0] }) { return exact.lines.joined(separator: "\n") }
+        if words.count == 1, let exact = blocks.first(where: { $0.name.lowercased() == words[0] }) {
+            return ([exact.lines.joined(separator: "\n")] + guideSections(for: exact.name)).joined(separator: "\n\n")
+        }
         var out: [String] = []
         for b in blocks {
             let inName = b.name.lowercased()

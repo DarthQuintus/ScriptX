@@ -69,6 +69,7 @@ const parent = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
  * @param {(state, params) => Promise|void} [opts.onPresentWeb]  dito für web.present
  * @param {(url:string)=>object|Error} [opts.callback]  Antwort-Parameter (oder Fehler) für sys.callbackURL
  * @param {(params, emit:(text:string)=>void, cancelled:Promise) => Promise<object>|object|Error} [opts.ai]  Antwort (oder Fehler) für ai.ask; `emit.tool(name, args)` ruft ein Werkzeug des Scripts auf
+ * @param {Record<string,{tools:object[], call:(tool:string, args:object)=>object}>} [opts.mcpServers]  eingetragene MCP-Server (mcp.*)
  * @param {string[]} [opts.missingSymbols]  SF-Symbol-Namen, die img.symbol nicht kennt
  */
 export function createMockHost(opts = {}) {
@@ -123,6 +124,12 @@ export function createMockHost(opts = {}) {
     clock: 0, // virtuelle Zeit für sys.sleep
     sleepers: [],
   };
+
+  function mcpServer(name) {
+    const server = opts.mcpServers?.[name];
+    if (!server) throw new WireError('not_found', `MCP-Server nicht eingetragen: ${name}`);
+    return server;
+  }
 
   function mkdirp(p) {
     const parts = p.split('/').filter(Boolean);
@@ -595,6 +602,11 @@ export function createMockHost(opts = {}) {
       if (state.toolServers.get(id)?.closed) resolve(null);
       else state.toolWaiters.set(id, () => resolve(null));
     }),
+
+    'mcp.servers': async () => ({ servers: Object.keys(opts.mcpServers ?? {}) }),
+    'mcp.listTools': async ({ server }) => ({ tools: mcpServer(server).tools }),
+    'mcp.callTool': async ({ server, tool, arguments: args }) => ({ content: [], isError: false, ...mcpServer(server).call(tool, args) }),
+    'mcp.close': () => null,
 
     'widget.present': async (params) => {
       state.presented.push({ kind: 'widget', ...params });

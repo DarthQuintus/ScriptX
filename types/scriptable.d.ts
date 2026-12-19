@@ -224,6 +224,15 @@ declare class AITools {
   close(): void;
 }
 
+declare class MCPClient {
+  constructor(server?: any);
+  server: string;
+  listTools(): Promise<any[]>;
+  callTool(name?: string, args?: any): Promise<any>;
+  close(): void;
+  static servers(): Promise<string[]>;
+}
+
 declare class Alert {
   constructor();
   title: string;

@@ -45,6 +45,11 @@ Schalter auch Namen und Quelltexte deiner Scripts (samt fest eingetragener Schl�
 Freigabe. Bei einem Aufruf startet ScriptX dafür nötigenfalls im Hintergrund. „In Claude eintragen“ ändert die Datei
 `~/Library/Application Support/Claude/claude_desktop_config.json` (vorher als `….scriptx-backup` gesichert) und sonst nichts.
 
+**MCP-Server für Scripts:** Trägst du unter Einstellungen › KI eigene MCP-Server ein (anfangs keine), startet ScriptX diese Programme, wenn ein von dir
+freigegebenes Script sie nutzt oder du „Prüfen“ klickst. ScriptX spricht nur mit dem Programm auf deinem Mac; was der Server ins Internet schickt oder
+herunterlädt (`npx` lädt z. B. Pakete von npm), bestimmt er selbst. Name und Befehl stehen in den Einstellungen, die Werte der Umgebungsvariablen im
+Schlüsselbund (Dienst „ScriptX MCP“); der Server bekommt sie beim Start, Scripts nicht.
+
 ## Wo ScriptX Daten ablegt
 
 - Deine Scripts: im gewählten Ordner, meist dem Scriptable-Ordner in iCloud Drive.

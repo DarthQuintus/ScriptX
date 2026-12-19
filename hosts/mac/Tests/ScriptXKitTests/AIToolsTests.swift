@@ -307,6 +307,15 @@ final class AIToolsTests: XCTestCase {
         XCTAssertTrue(api.lookup("importModule").contains("declare function importModule"))
         XCTAssertTrue(api.lookup("ScriptX").hasSuffix("Anleitung"))
         XCTAssertFalse(api.lookup("gibtesnicht").contains("declare"))
+        // Zu den eigenen Klassen von ScriptX gehört der Abschnitt der Anleitung, zu den übrigen nicht.
+        let guide = try String(contentsOf: root.appendingPathComponent("docs/scripting.md"), encoding: .utf8)
+        let full = APIReference(types: try String(contentsOf: root.appendingPathComponent("types/scriptable.d.ts"), encoding: .utf8), guide: guide)
+        XCTAssertTrue(full.lookup("AITools").hasPrefix("declare class AITools {"))
+        XCTAssertTrue(full.lookup("AITools").contains("## 3. Offer tools"))
+        XCTAssertFalse(full.lookup("AITools").contains("## 2. Ask an AI"))
+        XCTAssertTrue(full.lookup("AI").contains("## 2. Ask an AI"))
+        XCTAssertTrue(full.lookup("MCPClient").contains("## 4. Use tools of other MCP servers"))
+        XCTAssertFalse(full.lookup("ListWidget").contains("## "))
     }
 
     func testClaudeConfigEntryKeepsOtherSettings() throws {

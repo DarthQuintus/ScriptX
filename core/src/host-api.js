@@ -7,7 +7,7 @@
 
 export const HOST_API_VERSION = 1;
 
-export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'photosRead', 'widgets', 'ai', 'tools', 'calendar', 'contacts', 'location', 'speech'];
+export const CAPABILITIES = ['fs', 'net', 'ui', 'web', 'secret', 'clipboard', 'images', 'notify', 'callback', 'photos', 'photosRead', 'widgets', 'ai', 'tools', 'mcp', 'calendar', 'contacts', 'location', 'speech'];
 
 export const HOST_CALLS = {
   // meta
@@ -97,6 +97,11 @@ export const HOST_CALLS = {
   'tools.result':      { mode: 'sync',  cap: 'tools' },
   'tools.progress':    { mode: 'sync',  cap: 'tools' },
   'tools.wait':        { mode: 'async', cap: 'tools' },
+  // Fremde MCP-Server, die der Nutzer eingetragen hat
+  'mcp.servers':       { mode: 'async', cap: 'mcp' },
+  'mcp.listTools':     { mode: 'async', cap: 'mcp' },
+  'mcp.callTool':      { mode: 'async', cap: 'mcp' },
+  'mcp.close':         { mode: 'sync',  cap: 'mcp' },
   // Widgets (Vorschau im Fenster; den Baum für den Schreibtisch liefert das Lauf-Ergebnis)
   'widget.present':    { mode: 'async', cap: 'ui' },
 };

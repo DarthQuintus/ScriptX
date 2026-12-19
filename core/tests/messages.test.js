@@ -6,7 +6,7 @@ import { runScript } from '../src/runtime.js';
 
 // Alle Kern-Dateien, die msg('…') verwenden (messages.js selbst nicht).
 const FILES = ['ai', 'aitools', 'bridge', 'calendar', 'contacts', 'data', 'dialogs', 'drawing', 'encoding', 'errors', 'filemanager', 'image',
-  'keychain', 'menubar', 'modules', 'notification', 'request', 'run', 'runtime', 'speech', 'stubs', 'uitable', 'widget', 'xmlparser'];
+  'keychain', 'mcpclient', 'menubar', 'modules', 'notification', 'request', 'run', 'runtime', 'speech', 'stubs', 'uitable', 'widget', 'xmlparser'];
 const placeholders = (s) => (s.match(/\{\d+\}/g) || []).sort().join();
 
 test('Meldungen: jeder msg()-Text hat eine englische Fassung mit denselben Platzhaltern', async () => {

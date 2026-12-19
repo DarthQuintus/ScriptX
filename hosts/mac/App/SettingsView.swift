@@ -285,6 +285,28 @@ private struct SecuritySettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
+                if trust.mcpAllowed.isEmpty {
+                    Text("Noch kein Script darf einen MCP-Server nutzen.").foregroundStyle(.secondary)
+                }
+                ForEach(trust.mcpAllowed.keys.sorted(), id: \.self) { name in
+                    ForEach(trust.mcpAllowed[name] ?? [], id: \.self) { server in
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(name)
+                                Text(server).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Entziehen") { trust.setMCP(false, server: server, for: name) }
+                        }
+                    }
+                }
+            } header: {
+                Text("MCP-Server erlaubt für")
+            } footer: {
+                Text("Diese Scripts dürfen alle Werkzeuge des genannten Servers aufrufen. Änderst du den Server, fragt ScriptX wieder nach.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
                 ForEach(httpDomains, id: \.self) { domain in
                     HStack {
                         Text(domain)
@@ -317,7 +339,7 @@ private struct SecuritySettings: View {
         .confirmationDialog("Rückfragen zurücksetzen?", isPresented: $confirmReset) {
             Button("Zurücksetzen", role: .destructive) { trust.reset() }
         } message: {
-            Text("ScriptX fragt dann bei jedem Script wieder nach, bevor es von außen startet oder die KI nutzt.")
+            Text("ScriptX fragt dann bei jedem Script wieder nach, bevor es von außen startet, die KI oder einen MCP-Server nutzt.")
         }
     }
 }
@@ -342,6 +364,7 @@ private struct AISettings: View {
             }
             MCPSection()
             BuiltinToolsSection(tools: .shared)
+            MCPServersSection()
         }
         .formStyle(.grouped)
     }

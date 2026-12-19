@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         CallbackCenter.shared.isActive = true
         ScriptTrust.installAIPermission()
+        ScriptTrust.installMCPPermission()
         Secrets.install()
         MacNotificationService.shared.activate { [weak self] tap in self?.model.handle(tap) }
     }

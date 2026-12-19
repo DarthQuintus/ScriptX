@@ -611,12 +611,126 @@
         }
       }
     },
+    "Der Befehl des MCP-Servers „%@“ ist unvollständig.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The command of the MCP server “%@” is incomplete."
+          }
+        }
+      }
+    },
+    "Der Befehl fehlt oder ein Anführungszeichen ist nicht geschlossen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The command is missing or a quotation mark is not closed."
+          }
+        }
+      }
+    },
+    "Der MCP-Server „%@“ hat nach %lld Sekunden nicht geantwortet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Der MCP-Server „%1$@“ hat nach %2$lld Sekunden nicht geantwortet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The MCP server “%@” did not answer within %lld seconds."
+          }
+        }
+      }
+    },
+    "Der MCP-Server „%@“ hat sich beendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The MCP server “%@” has quit."
+          }
+        }
+      }
+    },
+    "Der MCP-Server „%@“ hat sich beendet: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Der MCP-Server „%1$@“ hat sich beendet: %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The MCP server “%@” has quit: %@"
+          }
+        }
+      }
+    },
+    "Der MCP-Server „%@“ ist nicht eingetragen (Einstellungen › KI › MCP-Server für Scripts).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The MCP server “%@” has not been added (Settings › AI › MCP servers for scripts)."
+          }
+        }
+      }
+    },
+    "Der MCP-Server „%@“ lässt sich nicht starten: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Der MCP-Server „%1$@“ lässt sich nicht starten: %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The MCP server “%@” could not be started: %@"
+          }
+        }
+      }
+    },
+    "Der MCP-Server „%@“ spricht eine unbekannte Protokollfassung (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Der MCP-Server „%1$@“ spricht eine unbekannte Protokollfassung (%2$@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The MCP server “%@” uses an unknown protocol version (%@)."
+          }
+        }
+      }
+    },
     "Der Name darf nicht mit einem Punkt beginnen.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The name can’t start with a period."
+          }
+        }
+      }
+    },
+    "Der Name darf nur Buchstaben, Ziffern, Leerzeichen, Punkt, _ und - enthalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name may only contain letters, digits, spaces, periods, _ and -."
           }
         }
       }
@@ -647,6 +761,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Could not determine the location: %@"
+          }
+        }
+      }
+    },
+    "Der Wert für „%@“ fehlt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The value for “%@” is missing."
           }
         }
       }
@@ -881,6 +1005,16 @@
         }
       }
     },
+    "Es gibt schon einen Server „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is already a server named “%@”."
+          }
+        }
+      }
+    },
     "Existiert schon: %@": {
       "localizations": {
         "en": {
@@ -937,6 +1071,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Runs a script and returns result, console and errors with line numbers. ScriptX asks the user the first time and after every change to the script. If the script is still running after timeout seconds, it keeps running; scriptx_read_console then returns the console."
+          }
+        }
+      }
+    },
+    "Für den MCP-Server „%@“ fehlt der Wert von „%@“ (Einstellungen › KI).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Für den MCP-Server „%1$@“ fehlt der Wert von „%2$@“ (Einstellungen › KI)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The value of “%2$@” is missing for the MCP server “%1$@” (Settings › AI)."
           }
         }
       }
@@ -1301,6 +1451,38 @@
         }
       }
     },
+    "MCP-Server „%@“ für „%@“ nicht erlaubt. Erlauben: beim nächsten Lauf zustimmen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "MCP-Server „%1$@“ für „%2$@“ nicht erlaubt. Erlauben: beim nächsten Lauf zustimmen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP server “%@” is not allowed for “%@”. To allow it, agree on the next run."
+          }
+        }
+      }
+    },
+    "MCP-Server „%@“: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "MCP-Server „%1$@“: %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP server “%@”: %@"
+          }
+        }
+      }
+    },
     "Mikrofon": {
       "localizations": {
         "en": {
@@ -1477,6 +1659,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Path must be absolute: %@"
+          }
+        }
+      }
+    },
+    "Programm „%@“ für den MCP-Server „%@“ nicht gefunden. Trage in den Einstellungen den vollen Pfad ein.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Programm „%1$@“ für den MCP-Server „%2$@“ nicht gefunden. Trage in den Einstellungen den vollen Pfad ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program “%@” for the MCP server “%@” not found. Enter the full path in the settings."
           }
         }
       }
@@ -1809,6 +2007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unencrypted requests (HTTP) to %@ are blocked. Add an exception: Settings › Security. (%@)"
+          }
+        }
+      }
+    },
+    "Verbindung zum MCP-Server „%@“ beendet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection to the MCP server “%@” closed"
           }
         }
       }
@@ -2165,6 +2373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens your browser: sign in with your ChatGPT account, not with an API key. OpenAI does not explicitly permit other apps to use Codex; ScriptX only starts your own Codex with your own sign-in."
+          }
+        }
+      }
+    },
+    "„%@“ ist kein gültiger Variablenname.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is not a valid variable name."
           }
         }
       }

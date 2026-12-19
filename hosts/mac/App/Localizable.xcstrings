@@ -710,6 +710,26 @@
         }
       }
     },
+    "Bearbeiten …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit…"
+          }
+        }
+      }
+    },
+    "Befehl": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command"
+          }
+        }
+      }
+    },
     "Bei der Anmeldung starten": {
       "localizations": {
         "en": {
@@ -776,6 +796,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ready – subscription: %@"
+          }
+        }
+      }
+    },
+    "Bereit, %lld Werkzeuge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready, %lld tools"
           }
         }
       }
@@ -912,6 +942,16 @@
         }
       }
     },
+    "Das Script kann dann alle Werkzeuge dieses Servers ohne weitere Rückfrage aufrufen, auch solche, die etwas ändern oder löschen. Gestartet wird: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script can then call all tools of this server without asking again, including ones that change or delete something. This is started: %@"
+          }
+        }
+      }
+    },
     "Das Script lag in einem anderen Scripts-Ordner.": {
       "localizations": {
         "en": {
@@ -1008,6 +1048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your Scriptable scripts run in ScriptX unchanged. A few things work differently on the Mac – or not at all."
+          }
+        }
+      }
+    },
+    "Den Befehl nennt die Anleitung des Servers. ScriptX startet ihn ohne Shell; Variablen wie $HOME und Verkettungen gehen nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server's instructions tell you the command. ScriptX starts it without a shell; variables such as $HOME and chained commands don't work."
           }
         }
       }
@@ -1292,6 +1342,16 @@
         }
       }
     },
+    "Diese Scripts dürfen alle Werkzeuge des genannten Servers aufrufen. Änderst du den Server, fragt ScriptX wieder nach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These scripts may call all tools of the server shown. If you change the server, ScriptX asks again."
+          }
+        }
+      }
+    },
     "Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.": {
       "localizations": {
         "en": {
@@ -1506,6 +1566,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "A copy stays in ScriptX’s version history on this Mac."
+          }
+        }
+      }
+    },
+    "Eine Variable kommt doppelt vor.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A variable appears twice."
           }
         }
       }
@@ -1900,6 +1970,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Runs a Scriptable script in ScriptX and returns the text from Script.setShortcutOutput()."
+          }
+        }
+      }
+    },
+    "Für Schlüssel und Einstellungen des Servers. Die Werte liegen im Schlüsselbund; Scripts können sie nicht lesen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For keys and settings of the server. The values are kept in the keychain; scripts cannot read them."
           }
         }
       }
@@ -2780,6 +2860,36 @@
         }
       }
     },
+    "MCP-Server erlaubt für": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP servers allowed for"
+          }
+        }
+      }
+    },
+    "MCP-Server für Scripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP servers for scripts"
+          }
+        }
+      }
+    },
+    "MCP-Server nutzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use MCP servers"
+          }
+        }
+      }
+    },
     "Medien": {
       "extractionState": "manual",
       "localizations": {
@@ -2848,6 +2958,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "With AITools, a running script offers functions that, for example, the Claude app can call (Settings › AI › Tools for AI apps)."
+          }
+        }
+      }
+    },
+    "Mit MCPClient ruft ein Script Werkzeuge von MCP-Servern auf, die du unter Einstellungen › KI einträgst. ScriptX fragt je Script und Server einmal nach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With MCPClient a script calls tools of MCP servers you add under Settings › AI. ScriptX asks once per script and server."
           }
         }
       }
@@ -3184,6 +3304,16 @@
         }
       }
     },
+    "Noch kein Script darf einen MCP-Server nutzen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No script may use an MCP server yet."
+          }
+        }
+      }
+    },
     "Noch keine Datei vom iPad.": {
       "localizations": {
         "en": {
@@ -3436,6 +3566,16 @@
         }
       }
     },
+    "Prüfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        }
+      }
+    },
     "Quelltext anhängen (kann Schlüssel oder persönliche Daten enthalten)": {
       "localizations": {
         "en": {
@@ -3681,12 +3821,12 @@
         }
       }
     },
-    "ScriptX fragt dann bei jedem Script wieder nach, bevor es von außen startet oder die KI nutzt.": {
+    "ScriptX fragt dann bei jedem Script wieder nach, bevor es von außen startet, die KI oder einen MCP-Server nutzt.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ScriptX will then ask again for every script before it is started from outside or uses AI."
+            "value": "ScriptX then asks again for every script before it starts from outside or uses AI or an MCP server."
           }
         }
       }
@@ -4007,6 +4147,16 @@
         }
       }
     },
+    "Scripts rufen mit new MCPClient(\"Name\") Werkzeuge dieser Server auf; ScriptX fragt je Script und Server einmal nach. Ein Server ist ein Programm mit deinen Rechten auf diesem Mac: Trage nur Server ein, denen du vertraust.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts call tools of these servers with new MCPClient(\"Name\"); ScriptX asks once per script and server. A server is a program with your permissions on this Mac: only add servers you trust."
+          }
+        }
+      }
+    },
     "Scripts suchen": {
       "localizations": {
         "en": {
@@ -4063,6 +4213,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scripts Folder Not Readable"
+          }
+        }
+      }
+    },
+    "Server entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove server"
+          }
+        }
+      }
+    },
+    "Server entfernen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove server?"
+          }
+        }
+      }
+    },
+    "Server hinzufügen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Server…"
           }
         }
       }
@@ -4176,6 +4356,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Run it in Scriptable on iPhone or iPad and choose a password. It finds your scripts’ keys and puts them, encrypted, into the folder."
+          }
+        }
+      }
+    },
+    "Startet den Server – beim ersten Mal kann das dauern …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting the server – this can take a while the first time…"
           }
         }
       }
@@ -4472,6 +4662,16 @@
         }
       }
     },
+    "Umgebungsvariablen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environment variables"
+          }
+        }
+      }
+    },
     "Unbekannte Widget-Größe: %@": {
       "localizations": {
         "en": {
@@ -4528,6 +4728,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "VS Code and Other Editors"
+          }
+        }
+      }
+    },
+    "Variable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variable"
+          }
+        }
+      }
+    },
+    "Variable entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove variable"
+          }
+        }
+      }
+    },
+    "Variable hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Variable"
           }
         }
       }
@@ -5125,6 +5355,16 @@
         }
       }
     },
+    "unverändert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unchanged"
+          }
+        }
+      }
+    },
     "verwendet": {
       "localizations": {
         "en": {
@@ -5363,6 +5603,22 @@
         }
       }
     },
+    "„%@“ möchte den MCP-Server „%@“ nutzen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "„%1$@“ möchte den MCP-Server „%2$@“ nutzen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” wants to use the MCP server “%@”."
+          }
+        }
+      }
+    },
     "„%@“ möchte die KI fragen.": {
       "localizations": {
         "en": {
@@ -5389,6 +5645,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” no longer offers tools on demand."
+          }
+        }
+      }
+    },
+    "„%@“ und seine Werte im Schlüsselbund werden gelöscht. Scripts können ihn dann nicht mehr nutzen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” and its values in the keychain will be deleted. Scripts can then no longer use it."
           }
         }
       }

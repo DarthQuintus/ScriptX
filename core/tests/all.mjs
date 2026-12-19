@@ -16,6 +16,7 @@ import './api-system.test.js';
 import './api-personal.test.js';
 import './api-ai.test.js';
 import './api-aitools.test.js';
+import './api-mcpclient.test.js';
 import '../../editor/tests/complete.test.js';
 
 await run();

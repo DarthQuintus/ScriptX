@@ -18,6 +18,7 @@ final class ScriptTrust: ObservableObject {
     private static let trustedKey = "trustedScripts"
     private static let aiKey = "aiAllowedScripts"
     private static let aiRunKey = "aiRunApproved"
+    private static let mcpKey = "mcpAllowedServers"
     private static let seededKey = "trustSeeded"
     private let defaults = UserDefaults.standard
 
@@ -26,12 +27,16 @@ final class ScriptTrust: ObservableObject {
     /// Fassungen (SHA-256 des Quelltexts), die eine KI-App ohne Rückfrage ausführen darf, je Script eine. Anders als `trusted`
     /// gilt das nicht für den Namen: Nach jeder Änderung fragt ScriptX wieder.
     @Published private(set) var aiRunnable: [String: String]
+    /// MCP-Server, die ein Script nutzen darf: Script → Namen der Server
+    @Published private(set) var mcpAllowed: [String: [String]]
+    private var pendingMCP: [String: [@Sendable (Bool) -> Void]] = [:]
     /// Offene KI-Rückfragen je Script: weitere Anfragen warten auf dieselbe Antwort.
     private var pendingAI: [String: [@Sendable (Bool) -> Void]] = [:]
 
     private init() {
         trusted = Set(defaults.stringArray(forKey: Self.trustedKey) ?? [])
         aiAllowed = Set(defaults.stringArray(forKey: Self.aiKey) ?? [])
+        mcpAllowed = defaults.dictionary(forKey: Self.mcpKey) as? [String: [String]] ?? [:]
         aiRunnable = defaults.dictionary(forKey: Self.aiRunKey) as? [String: String] ?? [:]
     }
 
@@ -53,7 +58,8 @@ final class ScriptTrust: ObservableObject {
         let wasTrusted = trusted.remove(name) != nil
         let hadAI = aiAllowed.remove(name) != nil
         let hadRun = aiRunnable.removeValue(forKey: name) != nil
-        if wasTrusted || hadAI || hadRun { save() }
+        let hadMCP = mcpAllowed.removeValue(forKey: name) != nil
+        if wasTrusted || hadAI || hadRun || hadMCP { save() }
     }
 
     /// Alle merken vergessen: Danach fragt ScriptX bei jedem Script von außen und vor jeder KI-Nutzung erneut.
@@ -61,6 +67,7 @@ final class ScriptTrust: ObservableObject {
         trusted = []
         aiAllowed = []
         aiRunnable = [:]
+        mcpAllowed = [:]
         save()
     }
 
@@ -76,7 +83,24 @@ final class ScriptTrust: ObservableObject {
         save()
     }
 
+    func setMCP(_ allowed: Bool, server: String, for name: String) {
+        var servers = Set(mcpAllowed[name] ?? [])
+        if allowed { servers.insert(server) } else { servers.remove(server) }
+        mcpAllowed[name] = servers.isEmpty ? nil : servers.sorted()
+        save()
+    }
+
+    /// Server geändert oder entfernt: Die Freigaben galten für den alten Befehl.
+    func forgetMCPServer(_ server: String) {
+        mcpAllowed = mcpAllowed.compactMapValues { servers in
+            let left = servers.filter { $0 != server }
+            return left.isEmpty ? nil : left
+        }
+        save()
+    }
+
     private func save() {
+        defaults.set(mcpAllowed, forKey: Self.mcpKey)
         defaults.set(aiRunnable, forKey: Self.aiRunKey)
         defaults.set(trusted.sorted(), forKey: Self.trustedKey)
         defaults.set(aiAllowed.sorted(), forKey: Self.aiKey)
@@ -144,6 +168,31 @@ final class ScriptTrust: ObservableObject {
         let allowed = alert.runModal() == .alertFirstButtonReturn
         if allowed { setAI(true, for: script) }
         let waiting = pendingAI.removeValue(forKey: script) ?? []
+        waiting.forEach { $0(allowed) }
+    }
+
+    // MARK: MCP-Server
+
+    static func installMCPPermission() {
+        MCPPermission.ask = { script, server, command, done in
+            Task { @MainActor in ScriptTrust.shared.askMCP(script, server: server, command: command, done) }
+        }
+    }
+
+    private func askMCP(_ script: String, server: String, command: String, _ done: @escaping @Sendable (Bool) -> Void) {
+        if mcpAllowed[script]?.contains(server) == true { done(true); return }
+        let key = script + "\u{0}" + server
+        if pendingMCP[key] != nil { pendingMCP[key]?.append(done); return }
+        pendingMCP[key] = [done]
+        let alert = NSAlert()
+        alert.messageText = String(localized: "„\(script)“ möchte den MCP-Server „\(server)“ nutzen.")
+        alert.informativeText = String(localized: "Das Script kann dann alle Werkzeuge dieses Servers ohne weitere Rückfrage aufrufen, auch solche, die etwas ändern oder löschen. Gestartet wird: \(command)")
+        alert.addButton(withTitle: String(localized: "Erlauben"))
+        alert.addButton(withTitle: String(localized: "Nicht erlauben"))
+        NSApp.activate(ignoringOtherApps: true)
+        let allowed = alert.runModal() == .alertFirstButtonReturn
+        if allowed { setMCP(true, server: server, for: script) }
+        let waiting = pendingMCP.removeValue(forKey: key) ?? []
         waiting.forEach { $0(allowed) }
     }
 }

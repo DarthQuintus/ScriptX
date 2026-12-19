@@ -181,11 +181,11 @@ public final class ScriptEngine: @unchecked Sendable {
 
     init(roots: ScriptXRoots, secrets: SecretStore, ui: UIHostFactory? = nil,
          notifier: NotificationService? = nil, callbacks: CallbackCenter = .shared, ai: AIHost = AIHost(),
-         tools: AIToolsHost = AIToolsHost(),
+         tools: AIToolsHost = AIToolsHost(), mcp: MCPClientHost = MCPClientHost(),
          system: SystemServices? = nil, onLog: @escaping @Sendable (LogEntry) -> Void = { _ in }) throws {
         self.roots = roots
         self.host = HostDispatcher(roots: roots, secrets: secrets, ui: ui, notifier: notifier, callbacks: callbacks, ai: ai,
-                                  tools: tools, system: system, onLog: onLog)
+                                  tools: tools, mcp: mcp, system: system, onLog: onLog)
         roots.createOwnDirectories()
         host.onEvent = { [weak self] message in
             self?.queue.async { _ = self?.messageHandler?.call(withArguments: [message]) }
@@ -258,6 +258,7 @@ public final class ScriptEngine: @unchecked Sendable {
                     completion: @escaping @Sendable (RunResult) -> Void) {
         host.ai.scriptName = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
         host.tools.scriptName = host.ai.scriptName ?? ""
+        host.mcp.startRun(script: host.ai.scriptName ?? "")
         queue.async {
             self.lastException = nil
             let promise = self.api?.invokeMethod("runFileJSON", withArguments: [path, options.json()])

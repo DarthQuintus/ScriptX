@@ -22,6 +22,7 @@ import { createNotificationClass } from './notification.js';
 import { createCallbackURLClass } from './callbackurl.js';
 import { createAIClass, createScriptXInfo } from './ai.js';
 import { createAIToolsClass } from './aitools.js';
+import { createMCPClientClass } from './mcpclient.js';
 import { createLocation } from './location.js';
 import { createCalendarClasses } from './calendar.js';
 import { createContactsClasses } from './contacts.js';
@@ -81,6 +82,7 @@ export function createApi({ bridge, run, name, args }) {
     // nur in ScriptX
     AI: createAIClass(bridge, nextId),
     AITools: createAIToolsClass(bridge, nextId, name),
+    MCPClient: createMCPClientClass(bridge),
     ScriptX: createScriptXInfo(bridge, run),
   };
 }

@@ -139,7 +139,28 @@ Under **Settings › AI › Write scripts with AI** you can turn on tools that S
 Then ask, for example: “Write me a widget with the next public holiday and check that it runs.” The previous version stays in the version history.
 The AI app gets the source code of your scripts: keys belong in the keychain, not in the script.
 
-## 4. Show a script in the menu bar
+## 4. Use tools of other MCP servers
+
+Your script can also call tools itself: those of MCP servers you add under **Settings › AI › MCP servers for scripts**.
+Enter a name, the command (from the server's instructions, e.g. `npx -y @modelcontextprotocol/server-github`) and any environment variables it needs.
+“Check” starts the server and shows whether it answers. A script only knows the name; it cannot add servers.
+
+```js
+const github = new MCPClient("github")
+const tools = await github.listTools()      // [{name, description, parameters, readOnly, destructive}]
+const r = await github.callTool("search_repositories", { query: "scriptable widget" })
+console.log(r.text)                         // r.images: [Image], r.data: structured data or null
+```
+
+- Before the first use, ScriptX asks once per script and server, and again after the command changes. From then on the script may call all
+  tools of that server. Revoke it under **Settings › Security**.
+- Errors carry `e.code`: `not_found` (server not added), `cancelled` (not allowed), `tool_error` (the tool reports an error, text in
+  `e.message`), `host_error` (the server does not start or answer).
+- The server starts with the first call and ends with the run (earlier with `github.close()`). In a widget this means it starts anew on every refresh.
+- `await MCPClient.servers()` lists the names you added; `ScriptX.supports("mcp")` tells whether this version can do it.
+- Only servers that run as a program on your Mac (stdio) work, not addresses on the network. The values of the variables are in the keychain; scripts cannot read them.
+
+## 5. Show a script in the menu bar
 
 Right-click a tile › **Run Automatically…** › **Show in Menu Bar**. ScriptX then runs the script regularly and shows its result as an item
 in the menu bar. Full example: `examples/Menueleiste.js`.
@@ -165,7 +186,7 @@ An item can also have `checked`, `disabled` and its own `items` (submenu). Choos
 `args.menuBarAction` set to that value. **No `setMenuBar`?** If the script sets a widget instead (`Script.setWidget`), ScriptX builds the menu bar
 item from the widget: the first text becomes the title, the other texts and dates go into the menu. So most widget scripts work as they are.
 
-## 5. Run on a schedule
+## 6. Run on a schedule
 
 Right-click a tile › **Run Automatically…** and add a schedule: every few minutes, daily at a set time (optionally on certain weekdays),
 when ScriptX starts or when the Mac wakes up. The script can tell why it runs:
@@ -179,7 +200,7 @@ if (config.runsOnSchedule) {
 Schedules only run while ScriptX is running (turn on “Open at Login” in the settings). A missed interval is caught up once, a missed daily run isn't.
 Setting up a menu bar item or schedule counts as trusting the script; ScriptX never asks from a timer.
 
-## 6. Buttons, switches and progress in widgets
+## 7. Buttons, switches and progress in widgets
 
 Desktop widgets in ScriptX can react to clicks. Clicking a button runs the script again as a widget with `args.widgetAction` set,
 then shows the new result. These methods don't exist in Scriptable, so guard them:
@@ -203,7 +224,7 @@ Script.setWidget(w)
 A whole stack can be clickable, too: `stack.setAction("Description for VoiceOver", { id: "open" })`.
 Buttons only work while ScriptX is running.
 
-## 7. Good to know
+## 8. Good to know
 
 - **Things that work differently on the Mac** (keychain, notifications, Shortcuts, dialogs): Help › “What’s Different on the Mac?” in the app.
 - **Links to scripts:** `URLScheme.forRunningScript()` returns a `scriptx://` link. Existing `scriptable:///run/…` links are redirected to ScriptX.

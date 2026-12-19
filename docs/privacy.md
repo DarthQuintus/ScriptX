@@ -44,6 +44,11 @@ If you turn on “Write scripts with AI” (off at first), the app also gets, de
 written in them), console output and widget pictures; scripts are only run and changed with your approval. A call starts ScriptX in the background if needed.
 “Add to Claude” changes the file `~/Library/Application Support/Claude/claude_desktop_config.json` (backed up first as `….scriptx-backup`) and nothing else.
 
+**MCP servers for scripts:** If you add your own MCP servers under Settings › AI (none at first), ScriptX starts these programs when a script you
+allowed uses them or when you click “Check”. ScriptX only talks to the program on your Mac; what the server sends to the internet or downloads (`npx`,
+for example, loads packages from npm) is up to the server. Name and command are stored in the settings, the values of environment variables in the
+keychain (service “ScriptX MCP”); the server gets them at start, scripts do not.
+
 ## Where ScriptX stores data
 
 - Your scripts: in the chosen folder, usually the Scriptable folder in iCloud Drive.

@@ -70,6 +70,9 @@ Scriptable-Ordner in iCloud Drive.
   Eingebaute Werkzeuge (`BuiltinTool`: lesen/ausführen/vorschlagen, je Gruppe ein Schalter, anfangs aus) und Scripts auf Abruf stehen in `ToolCatalog`
   (`MCP/catalog.json`, nur zur Anzeige); ausgeführt werden sie in der App (`AppTools`, `ToolScripts`), die der MCP-Server bei Bedarf startet (`--for-tools`).
   Start durch die KI nur für freigegebene Fassungen (`ScriptTrust.mayAIRun`, Hash des Quelltexts), Schreiben nur nach Zustimmung (`AIRequests`, `LineDiff`).
+  MCP-Client: `core/src/mcpclient.js` (`MCPClient`, Host-Gruppe `mcp.*`) → `MCPClientHost` (je Lauf und Server ein Unterprozess, `MCPConnection`) ←
+  `MCPServers` (Liste in UserDefaults `mcpServers`, Werte der Variablen im Schlüsselbund-Dienst „ScriptX MCP“, für Scripts nicht lesbar). Eintragen nur der Nutzer
+  (`MCPServersSection`), Freigabe je Script und Server (`MCPPermission`, `ScriptTrust.mcpAllowed`). Tests `MCPClientTests` mit nachgebautem Server.
   Nur Abo-Modelle oder lokale KI: nie API-Schlüssel nutzen oder weiterreichen, der KI (`AI`) keine Werkzeuge des Systems geben
   (nur die, die das Script selbst in `ai.tools` mitgibt, und nur an Anbieter mit `supportsTools`). Tests mit nachgebautem `claude`/`codex`/Ollama-Dienst bzw. Anbieter (`AITests`, `CodexTests`, `OllamaTests`, `AppleAITests`), keine echten Anfragen.
 - `editor/` – Editor-Seite (CodeMirror): `src/editor.js`, `src/complete.js` (Vervollständigung, reines JS), `src/scriptable-api.js` (API-Liste).
