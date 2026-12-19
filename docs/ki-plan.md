@@ -161,7 +161,10 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
   Freigabe je Script und Server; sie verfällt, wenn sich der Befehl ändert oder der Server entfernt wird. In der CLI ohne Rückfrage (wie bei `AI`).
 - Nicht umgesetzt: Server im Netz (HTTP, Anmeldung), Ressourcen, Prompts, Fortschritt, `list_changed`, Freigabe einzelner Werkzeuge.
 - Geprüft mit nachgebautem Server (`MCPClientTests`) und in einer Test-Kopie der App mit `scriptx mcp` als Server: eintragen, prüfen, Rückfrage, Aufruf, Freigabe unter Sicherheit.
-  Noch offen: ein fremder Server (z. B. über `npx`) und Umgebungsvariablen mit echtem Schlüsselbund.
+- Getestet mit einem fremden Programm und vom Nutzer abgeschlossen (2026-12-19): SolidCraft als MCP-Server, Anwendungsfall
+  [usecases/mcp-solidcraft.md](usecases/mcp-solidcraft.md). In der App: Server eingetragen, Freigabe erteilt, Werkzeug `batch` aufgerufen.
+  Ganzer Ablauf mit Dateien und Bild nur über die CLI (`--no-ui`); die Fenster der überarbeiteten Fassung von `Sortierkasten.js` sind nicht geprüft.
+  Nicht geprüft: Server über `npx` und Umgebungsvariablen mit echtem Schlüsselbund.
 
 **Geprüft am 2026-12-12 in Claude Code** (`claude mcp add`): `notizen_lesen` lieferte die Liste; `notiz_vorschlagen` zeigte den Alert,
 der Nutzer übernahm, die Notiz stand danach in der Liste. Werkzeuge, die erst während der Sitzung kamen, übernahm Claude Code (`list_changed`).
