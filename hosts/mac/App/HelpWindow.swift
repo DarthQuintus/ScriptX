@@ -79,8 +79,8 @@ struct MacDifferencesView: View {
 
                     group("Nur in ScriptX", symbol: "sparkles", color: .purple) {
                         item("KI im Script", "Mit der Klasse AI fragt ein Script eine KI: Claude oder ChatGPT über dein eigenes Abo, lokal Ollama oder Apple Intelligence. Einrichten unter Einstellungen › KI; vor der ersten Nutzung fragt ScriptX nach.")
-                        item("Werkzeuge für KI-Apps", "Mit AITools bietet ein laufendes Script Funktionen an, die z. B. die Claude-App aufrufen kann (Einstellungen › KI › Werkzeuge für KI-Apps).")
-                        item("MCP-Server nutzen", "Mit MCPClient ruft ein Script Werkzeuge von MCP-Servern auf, die du unter Einstellungen › KI einträgst. ScriptX fragt je Script und Server einmal nach.")
+                        item("Werkzeuge für KI-Apps", "Mit AITools bietet ein laufendes Script Funktionen, Inhalte und fertige Anfragen an, die z. B. die Claude-App nutzen kann (Einstellungen › KI › Werkzeuge für KI-Apps).")
+                        item("MCP-Server nutzen", "Mit MCPClient nutzt ein Script Werkzeuge, Ressourcen und Prompts von MCP-Servern, die du unter Einstellungen › KI einträgst. ScriptX fragt je Script und Server einmal nach.")
                         item("Scripts mit der KI schreiben", "Auf Wunsch liest eine KI-App wie Claude deine Scripts, führt sie aus und schlägt Änderungen vor. Über Ausführen und Sichern entscheidest du (Einstellungen › KI).")
                         item("Menüleiste und Zeitpläne", "Rechtsklick auf eine Kachel › Automatisch ausführen: als eigener Eintrag in der Menüleiste (ScriptX.setMenuBar) oder nach Zeitplan (config.runsOnSchedule).")
                         item("Knöpfe in Widgets", "addButton, addToggle und addProgress machen Schreibtisch-Widgets bedienbar. Ein Klick startet das Script mit args.widgetAction.")

@@ -186,7 +186,7 @@ final class ScriptTrust: ObservableObject {
         pendingMCP[key] = [done]
         let alert = NSAlert()
         alert.messageText = String(localized: "„\(script)“ möchte den MCP-Server „\(server)“ nutzen.")
-        alert.informativeText = String(localized: "Das Script kann dann alle Werkzeuge dieses Servers ohne weitere Rückfrage aufrufen, auch solche, die etwas ändern oder löschen. Gestartet wird: \(command)")
+        alert.informativeText = String(localized: "Das Script kann dann ohne weitere Rückfrage alles lesen, was dieser Server anbietet, und alle seine Werkzeuge aufrufen, auch solche, die etwas ändern oder löschen. Gestartet wird: \(command)")
         alert.addButton(withTitle: String(localized: "Erlauben"))
         alert.addButton(withTitle: String(localized: "Nicht erlauben"))
         NSApp.activate(ignoringOtherApps: true)

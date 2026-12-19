@@ -4,24 +4,24 @@ import Foundation
 /// Die App schreibt die Liste neben die Sockets, `scriptx mcp` liest sie – auch wenn ScriptX noch gar nicht läuft.
 /// Sie dient nur der Anzeige: Ob ein Aufruf erlaubt ist, prüft die App bei jedem Aufruf selbst.
 public struct ToolCatalog {
-    /// Werkzeuge eines Scripts im MCP-Format, wie es sie beim letzten Lauf angeboten hat.
+    /// Angebot eines Scripts, wie es beim letzten Lauf war.
     public struct Script {
         public var script: String
         public var name: String
-        public var tools: [[String: Any]]
+        public var offer: ToolOffer
 
-        public init(script: String, name: String, tools: [[String: Any]]) {
+        public init(script: String, name: String, offer: ToolOffer) {
             self.script = script
             self.name = name
-            self.tools = tools
+            self.offer = offer
         }
 
         public init?(_ o: [String: Any]) {
-            guard let script = o["script"] as? String, let tools = o["tools"] as? [[String: Any]] else { return nil }
-            self.init(script: script, name: o["name"] as? String ?? script, tools: tools)
+            guard let script = o["script"] as? String else { return nil }
+            self.init(script: script, name: o["name"] as? String ?? script, offer: ToolOffer(o))
         }
 
-        public var dictionary: [String: Any] { ["script": script, "name": name, "tools": tools] }
+        public var dictionary: [String: Any] { offer.dictionary.merging(["script": script, "name": name]) { $1 } }
     }
 
     public var builtin: Set<BuiltinTool.Group>

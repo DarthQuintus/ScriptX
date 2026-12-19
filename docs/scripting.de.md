@@ -133,7 +133,31 @@ tools.add({
 })
 ```
 
-**Auf Abruf:** Rechtsklick auf die Kachel › **Automatisch ausführen …** › **Werkzeuge auf Abruf bereitstellen**. Die KI-App sieht die Werkzeuge dann immer,
+**Ressourcen und Prompts:** Neben Werkzeugen kann ein Script Inhalte zum Anhängen (Ressourcen) und fertige Anfragen (Prompts) anbieten:
+
+```js
+tools.addResource({
+  name: "notizen",
+  title: "Alle Notizen",               // Anzeige im Menü
+  description: "Die aktuelle Liste",
+  mimeType: "text/markdown",           // freiwillig; Text, Image, Data oder ein Objekt (geht als JSON hinaus)
+  read: () => notizen.join("\n"),      // läuft erst, wenn die KI-App fragt; darf async sein
+})
+tools.addPrompt({
+  name: "woche",
+  title: "Woche planen",
+  arguments: [{ name: "woche", description: "z. B. KW 52", required: true }],
+  run: ({ woche }) => `Plane ${woche} mit diesen Notizen:\n${notizen.join("\n")}`,
+})
+```
+
+- `run` eines Prompts liefert Text oder eine Liste wie `[{ role: "user", content: "…" }, { role: "assistant", content: "…" }]`. Die Werte der
+  Argumente sind immer Text. `read(call)` und `run(args, call)` bekommen dasselbe `call` wie Werkzeuge.
+- Claude-App: Beides steht im **+**-Menü beim Connector ScriptX; eine Ressource hängst du selbst an. Claude Code: `@` für Ressourcen (Claude kann sie
+  auch von sich aus lesen), `/` für Prompts, z. B. `/mcp__scriptx__woche 52`. Was Claude selbst holen soll, ist als Werkzeug besser aufgehoben.
+- Die Adresse einer Ressource vergibt ScriptX: `script://<Script>/<Name>`. Entfernen mit `removeResource(name)` und `removePrompt(name)`.
+
+**Auf Abruf:** Rechtsklick auf die Kachel › **Automatisch ausführen …** › **Werkzeuge auf Abruf bereitstellen**. Die KI-App sieht Werkzeuge, Ressourcen und Prompts dann immer,
 und ScriptX startet das Script erst beim Aufruf (`config.runsForTools` ist dann `true`). Nach 2 Minuten ohne Aufruf schließt ScriptX die
 Werkzeuge wieder; was bleiben soll, gehört also in eine Datei oder den Schlüsselbund. Rufe `open()` auch in diesem Fall auf und zeige beim Start keine Fenster.
 
@@ -163,9 +187,23 @@ const r = await github.callTool("search_repositories", { query: "scriptable widg
 console.log(r.text)                         // r.images: [Image], r.data: strukturierte Daten oder null
 ```
 
+Ressourcen (Inhalte) und Prompts (fertige Anfragen) eines Servers gehen genauso:
+
+```js
+const dateien = await github.listResources()       // [{uri, name, title, description, mimeType}]
+const datei = await github.readResource(dateien[0].uri)
+console.log(datei.text)                             // datei.images: [Image], datei.contents: [{uri, mimeType, text, data}]
+const prompts = await github.listPrompts()          // [{name, title, description, arguments}]
+const p = await github.getPrompt("review", { pr: "12" })
+console.log(p.text)                                 // p.messages: [{role, text, images}]; z. B. weiter an new AI().ask(p.text)
+```
+
+Manche Server nennen nur Muster wie `file:///{path}`: `listResourceTemplates()` liefert sie als `uriTemplate`; den Platzhalter ersetzt du selbst und
+gibst die Adresse an `readResource`. Bietet ein Server nichts davon an, sind die Listen leer.
+
 - Vor der ersten Nutzung fragt ScriptX je Script und Server einmal nach, nach einer Änderung des Befehls wieder. Danach darf das Script alle
-  Werkzeuge des Servers aufrufen. Entziehen: **Einstellungen › Sicherheit**.
-- Fehler tragen `e.code`: `not_found` (Server nicht eingetragen), `cancelled` (nicht erlaubt), `tool_error` (das Werkzeug meldet einen Fehler,
+  Werkzeuge des Servers aufrufen und alle Ressourcen und Prompts lesen. Entziehen: **Einstellungen › Sicherheit**.
+- Fehler tragen `e.code`: `not_found` (Server nicht eingetragen oder keine Ressource unter dieser Adresse), `cancelled` (nicht erlaubt), `tool_error` (das Werkzeug meldet einen Fehler,
   Text in `e.message`), `host_error` (Server startet oder antwortet nicht).
 - Ein Aufruf schlägt fehl, wenn 5 Minuten lang weder Antwort noch Fortschritt kommt. Lange Aufrufe verfolgst du mit
   `callTool(name, args, { onProgress: (p) => console.log(p.progress, p.total, p.message) })`; `total` und `message` können `null` sein, und nicht jeder Server meldet Fortschritt.

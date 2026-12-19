@@ -116,7 +116,7 @@ welche Fassung gilt. Im Menü „Script“ lässt sich das Script in VS Code (fa
 Scripts fragen eine KI über `new AI()` (nur in ScriptX; in Scriptable prüfen mit `typeof ScriptX`). Anbieter: Claude Code (Claude-Abo), Codex
 (ChatGPT-Konto), Ollama (lokal) und Apple Intelligence (ab macOS 26, auch mit Werkzeugen des Scripts). Keine API-Schlüssel.
 Einstellungen › KI zeigt Zustand, fehlende Schritte und eine Probeanfrage. `scriptx mcp` ist ein MCP-Server, über den KI-Apps (z. B. die
-Claude-App) Werkzeuge von Scripts (`AITools`) und eingebaute Werkzeuge der App (`BuiltinTool`, anfangs aus) aufrufen; Einstellungen › KI trägt ihn ein. Umgekehrt nutzen Scripts mit `MCPClient` fremde MCP-Server (`MCPClientHost`), die der Nutzer dort einträgt. Wie Scripts das nutzen: [scripting.de.md](scripting.de.md), Entwurf: [ki-plan.md](ki-plan.md).
+Claude-App) Werkzeuge, Ressourcen und Prompts von Scripts (`AITools`) und eingebaute Werkzeuge der App (`BuiltinTool`, anfangs aus) nutzen; Einstellungen › KI trägt ihn ein. Umgekehrt nutzen Scripts mit `MCPClient` fremde MCP-Server (`MCPClientHost`), die der Nutzer dort einträgt. Wie Scripts das nutzen: [scripting.de.md](scripting.de.md), Entwurf: [ki-plan.md](ki-plan.md).
 
 ## Tests
 

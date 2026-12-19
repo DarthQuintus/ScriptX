@@ -105,7 +105,7 @@ The Script menu also opens the script in VS Code (if installed) or the default a
 ## AI
 
 Scripts ask an AI with `new AI()` (ScriptX only); providers are Claude Code, Codex, Ollama and Apple Intelligence – no API keys.
-`scriptx mcp` is an MCP server through which AI apps call tools of scripts (`AITools`) and the built-in tools of the app (`BuiltinTool`, off by default); Settings › AI adds it to the Claude app.
+`scriptx mcp` is an MCP server through which AI apps use tools, resources and prompts of scripts (`AITools`) and the built-in tools of the app (`BuiltinTool`, off by default); Settings › AI adds it to the Claude app.
 Conversely, scripts use other MCP servers through `MCPClient` (`MCPClientHost`); only the user can add them there.
 How scripts use this: [scripting.md](scripting.md). Design and decisions (German): [ki-plan.md](ki-plan.md).
 

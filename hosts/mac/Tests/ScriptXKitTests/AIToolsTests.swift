@@ -50,10 +50,10 @@ final class AIToolsTests: XCTestCase {
 
     func testRegistryAndMCPServer() throws {
         let registry = ToolRegistry(directory: socketDir)
-        try registry.add(id: "A", name: "Kcal", tools: [["name": "heute", "description": "Kalorien", "inputSchema": ["type": "object"]]]) { call in
+        try registry.add(id: "A", name: "Kcal", offer: ToolOffer(tools: [["name": "heute", "description": "Kalorien", "inputSchema": ["type": "object"]]])) { call in
             call.finish(text: "\(call.tool) \(call.arguments["x"] ?? "-")")
         }
-        try registry.add(id: "B", name: "Zweites", tools: [["name": "heute", "description": "", "inputSchema": ["type": "object"]]]) { call in
+        try registry.add(id: "B", name: "Zweites", offer: ToolOffer(tools: [["name": "heute", "description": "", "inputSchema": ["type": "object"]]])) { call in
             call.finish(text: "B")
         }
         XCTAssertTrue(FileManager.default.fileExists(atPath: registry.socketPath))
@@ -65,7 +65,7 @@ final class AIToolsTests: XCTestCase {
         XCTAssertEqual(((result?["capabilities"] as? [String: Any])?["tools"] as? [String: Any])?["listChanged"] as? Bool, true)
         client.notify("notifications/initialized")
         XCTAssertNotNil(client.request(2, "ping")?["result"])
-        XCTAssertEqual((client.request(3, "resources/list")?["error"] as? [String: Any])?["code"] as? Int, -32601)
+        XCTAssertEqual((client.request(3, "completion/complete")?["error"] as? [String: Any])?["code"] as? Int, -32601)
 
         let tools = ((client.request(4, "tools/list")?["result"] as? [String: Any])?["tools"] as? [[String: Any]]) ?? []
         XCTAssertEqual(tools.map { $0["name"] as? String }, ["heute", "heute_2"])
@@ -94,7 +94,7 @@ final class AIToolsTests: XCTestCase {
     /// Neue Protokollfassung (2026-07-28): ohne `initialize`, Änderungen über `subscriptions/listen`.
     func testModernProtocol() throws {
         let registry = ToolRegistry(directory: socketDir)
-        try registry.add(id: "A", name: "Kcal", tools: [["name": "heute", "inputSchema": ["type": "object"], "outputSchema": ["type": "object"]]]) { call in
+        try registry.add(id: "A", name: "Kcal", offer: ToolOffer(tools: [["name": "heute", "inputSchema": ["type": "object"], "outputSchema": ["type": "object"]]])) { call in
             call.finish(["content": [], "isError": false, "structuredContent": ["kcal": 5]])
         }
         defer { registry.remove(id: "A") }
@@ -123,7 +123,7 @@ final class AIToolsTests: XCTestCase {
 
         // Eine Änderung vor dem Abo geht nicht verloren.
         func changes() -> [[String: Any]] { client.lock.withLock { client.lines.filter { $0["method"] as? String == "notifications/tools/list_changed" } } }
-        registry.update(id: "A", tools: [["name": "morgen", "inputSchema": ["type": "object"]]])
+        registry.update(id: "A", offer: ToolOffer(tools: [["name": "morgen", "inputSchema": ["type": "object"]]]))
         client.server.checkForChanges()
         XCTAssertEqual(changes().count, 0)
         XCTAssertNil(client.request(7, "subscriptions/listen", meta().merging(["notifications": ["toolsListChanged": true]]) { $1 }, timeout: 0.1))
@@ -136,13 +136,110 @@ final class AIToolsTests: XCTestCase {
 
         // Abgemeldet: keine Meldung mehr, auch keine Antwort am Ende.
         client.server.handle(line: #"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}"#)
-        registry.update(id: "A", tools: [])
+        registry.update(id: "A", offer: ToolOffer(tools: []))
         client.server.checkForChanges()
         XCTAssertEqual(changes().count, 1)
         XCTAssertNil(client.request(8, "subscriptions/listen", meta(), timeout: 0.1))
         client.server.endSubscriptions()
         XCTAssertEqual(client.lock.withLock { client.lines.compactMap { $0["result"] == nil ? nil : $0["id"] as? Int }.suffix(1) }, [8])
         XCTAssertFalse(client.lock.withLock { client.lines.contains { $0["id"] as? Int == 7 } })
+    }
+
+    /// Ressourcen und Prompts eines echten Scripts, in der alten und der neuen Protokollfassung.
+    func testResourcesAndPrompts() throws {
+        let registry = ToolRegistry(directory: socketDir)
+        let path = dir + "/Meine Notizen.js"
+        try """
+        const tools = new AITools()
+        tools.addResource({ name: "notizen", title: "Notizen", mimeType: "text/markdown", read: () => "- Milch" })
+        tools.addResource({ name: "kaputt", read: () => { throw new Error("geht nicht") } })
+        tools.addPrompt({ name: "plan", description: "Plant", arguments: [{ name: "woche", required: true }], run: ({ woche }) => "Plane " + woche })
+        tools.add({ name: "mehr", run: () => { tools.addPrompt({ name: "neu", run: () => "x" }); return "ok" } })
+        tools.add({ name: "ende", run: () => { Timer.schedule(50, false, () => tools.close()); return "ok" } })
+        tools.open()
+        """.write(toFile: path, atomically: true, encoding: .utf8)
+        let logs = LogCollector()
+        let roots = ScriptXRoots(icloud: dir, local: dir + "/_l", cache: dir + "/_c", temp: dir + "/_t")
+        let engine = try ScriptEngine(roots: roots, secrets: MemorySecretStore(), tools: AIToolsHost(registry: registry), onLog: logs.add)
+        let finished = expectation(description: "Lauf zu Ende")
+        engine.run(path: path) { _ in finished.fulfill() }
+        for _ in 0..<100 where !registry.isOpen(script: "Meine Notizen") { Thread.sleep(forTimeInterval: 0.05) }
+
+        let modern: [String: Any] = ["io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": [String: Any]()]
+        for meta in [nil, modern] {
+            let client = Client(directory: socketDir)
+            var id = 0
+            func ask(_ method: String, _ params: [String: Any] = [:]) -> [String: Any] {
+                id += 1
+                return client.request(id, method, meta.map { params.merging(["_meta": $0]) { $1 } } ?? params) ?? [:]
+            }
+            func result(_ method: String, _ params: [String: Any] = [:]) -> [String: Any] { ask(method, params)["result"] as? [String: Any] ?? [:] }
+            func code(_ method: String, _ params: [String: Any]) -> Int? { (ask(method, params)["error"] as? [String: Any])?["code"] as? Int }
+
+            let start = meta == nil ? result("initialize", ["protocolVersion": "2025-11-25"]) : result("server/discover")
+            XCTAssertEqual(Set((start["capabilities"] as? [String: Any] ?? [:]).keys), ["tools", "resources", "prompts"])
+            let list = result("resources/list")
+            let resources = list["resources"] as? [[String: Any]] ?? []
+            XCTAssertEqual(resources.map { $0["uri"] as? String }, ["script://Meine%20Notizen/notizen", "script://Meine%20Notizen/kaputt"])
+            XCTAssertEqual(resources[0]["title"] as? String, "Notizen")
+            XCTAssertNil(resources[1]["title"])
+            XCTAssertNil(resources[1]["mimeType"])
+            XCTAssertEqual((result("resources/templates/list")["resourceTemplates"] as? [Any])?.count, 0)
+            let read = result("resources/read", ["uri": "script://Meine%20Notizen/notizen"])
+            XCTAssertEqual(read["contents"] as? [[String: String]], [["uri": "script://Meine%20Notizen/notizen", "mimeType": "text/markdown", "text": "- Milch"]])
+            XCTAssertEqual(code("resources/read", ["uri": "script://x/y"]), meta == nil ? -32002 : -32602)
+            XCTAssertEqual(code("resources/read", ["uri": "script://Meine%20Notizen/kaputt"]), -32603)
+
+            let prompt = (result("prompts/list")["prompts"] as? [[String: Any]])?.first
+            XCTAssertEqual((prompt?["arguments"] as? [[String: Any]])?.first?["required"] as? Bool, true)
+            let got = result("prompts/get", ["name": "plan", "arguments": ["woche": "KW 52"]])
+            XCTAssertEqual(((got["messages"] as? [[String: Any]])?.first?["content"] as? [String: Any])?["text"] as? String, "Plane KW 52")
+            XCTAssertEqual(code("prompts/get", ["name": "plan"]), -32602)
+            XCTAssertEqual(code("prompts/get", ["name": "fehlt"]), -32602)
+
+            // Zwischenspeicher-Hinweise verlangt die neue Fassung bei Listen und Ressourcen, nicht bei Prompts.
+            XCTAssertEqual(list["ttlMs"] as? Int, meta == nil ? nil : 0)
+            XCTAssertEqual(read["cacheScope"] as? String, meta == nil ? nil : "private")
+            XCTAssertEqual(got["resultType"] as? String, meta == nil ? nil : "complete")
+            XCTAssertNil(got["ttlMs"])
+
+            guard meta != nil else { continue }
+            // Nur bestellte Listen melden: Der neue Prompt geht hinaus, die Ressourcen blieben gleich.
+            _ = result("tools/list")
+            _ = client.request(50, "subscriptions/listen", ["_meta": modern, "notifications": ["promptsListChanged": true, "resourcesListChanged": true]], timeout: 0.1)
+            _ = result("tools/call", ["name": "mehr"])
+            client.server.checkForChanges()
+            XCTAssertEqual(client.lock.withLock { client.lines.compactMap { $0["method"] as? String } },
+                           ["notifications/subscriptions/acknowledged", "notifications/prompts/list_changed"])
+            _ = result("tools/call", ["name": "ende"])
+        }
+        wait(for: [finished], timeout: 10)
+        XCTAssertTrue(logs.texts.contains { $0.contains("notizen") }, "Zugriff steht in der Konsole: \(logs.texts)")
+    }
+
+    /// Ressourcen auf Abruf: aus dem Katalog gelistet, beim Lesen startet die App; die Adressen zweier Scripts stören sich nicht.
+    func testCatalogOffersResources() throws {
+        let registry = ToolRegistry(directory: socketDir)
+        let offer = ToolOffer(resources: [["name": "heute"]], prompts: [["name": "plan"]])
+        let catalog = ToolCatalog(scripts: ["A/B", "Kcal"].map { .init(script: $0, name: $0, offer: offer) })
+        try catalog.write(directory: socketDir)
+        XCTAssertEqual(ToolCatalog.read(directory: socketDir).scripts.map { $0.offer.names(.prompt) }, [["plan"], ["plan"]])
+        let client = Client(directory: socketDir)
+        client.server = MCPServer(directory: socketDir, launchApp: {
+            try? registry.setAppTools { call in
+                call.finish(["contents": [["mimeType": "text/plain", "text": "\(call.kind) \(call.script ?? "-") \(call.tool)"]]])
+            }
+        }) { line in
+            let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+            client.lock.withLock { client.lines.append(obj ?? [:]) }
+        }
+        let list = (client.request(1, "resources/list")?["result"] as? [String: Any])?["resources"] as? [[String: Any]]
+        XCTAssertEqual(list?.map { $0["uri"] as? String }, ["script://A%2FB/heute", "script://Kcal/heute"])
+        let prompts = (client.request(2, "prompts/list")?["result"] as? [String: Any])?["prompts"] as? [[String: Any]]
+        XCTAssertEqual(prompts?.map { $0["name"] as? String }, ["plan", "plan_2"])
+        let read = client.request(3, "resources/read", ["uri": "script://Kcal/heute"])?["result"] as? [String: Any]
+        XCTAssertEqual((read?["contents"] as? [[String: Any]])?.first?["text"] as? String, "resource Kcal heute")
+        try registry.setAppTools(nil)
     }
 
     func testStaleSocketIsRemoved() throws {
@@ -235,21 +332,21 @@ final class AIToolsTests: XCTestCase {
     func testNamesStayWithTheirScript() throws {
         let registry = ToolRegistry(directory: socketDir)
         let tool: [[String: Any]] = [["name": "heute"]]
-        try registry.add(id: "1", script: "Mitte", name: "Mitte", tools: tool) { $0.finish(text: "Mitte") }
+        try registry.add(id: "1", script: "Mitte", name: "Mitte", offer: ToolOffer(tools: tool)) { $0.finish(text: "Mitte") }
         let client = Client(directory: socketDir)
         XCTAssertEqual(toolNames(client, 1), ["heute"])
         // Ein Script, das in der Reihenfolge davor liegt, nimmt den Namen nicht weg.
-        try registry.add(id: "2", script: "Anfang", name: "Anfang", tools: tool) { $0.finish(text: "Anfang") }
+        try registry.add(id: "2", script: "Anfang", name: "Anfang", offer: ToolOffer(tools: tool)) { $0.finish(text: "Anfang") }
         XCTAssertEqual(Set(toolNames(client, 2)), ["heute", "heute_2"])
         XCTAssertEqual(text(client.request(3, "tools/call", ["name": "heute"])), "Mitte")
         // Auch nach seinem Ende zeigt der Name nicht auf das andere Script; nach einem Neustart ist er wieder da.
         registry.remove(id: "1")
         XCTAssertEqual(toolNames(client, 4), ["heute_2"])
         XCTAssertEqual((client.request(5, "tools/call", ["name": "heute"])?["result"] as? [String: Any])?["isError"] as? Bool, true)
-        try registry.add(id: "3", script: "Mitte", name: "Mitte", tools: tool) { $0.finish(text: "Mitte neu") }
+        try registry.add(id: "3", script: "Mitte", name: "Mitte", offer: ToolOffer(tools: tool)) { $0.finish(text: "Mitte neu") }
         XCTAssertEqual(text(client.request(6, "tools/call", ["name": "heute"])), "Mitte neu")
         // Dasselbe Script zweimal: zwei Namen.
-        try registry.add(id: "4", script: "Mitte", name: "Mitte", tools: tool) { $0.finish(text: "zweiter Lauf") }
+        try registry.add(id: "4", script: "Mitte", name: "Mitte", offer: ToolOffer(tools: tool)) { $0.finish(text: "zweiter Lauf") }
         XCTAssertEqual(Set(toolNames(client, 7)).count, 3)
         ["2", "3", "4"].forEach(registry.remove)
     }
@@ -302,7 +399,7 @@ final class AIToolsTests: XCTestCase {
         let registry = ToolRegistry(directory: socketDir)
         let client = Client(directory: socketDir)
         XCTAssertEqual(toolNames(client, 1), [])
-        try ToolCatalog(builtin: [.read], scripts: [.init(script: "Kcal", name: "Kcal", tools: [["name": "heute"], ["name": "scriptx_read_script"]])])
+        try ToolCatalog(builtin: [.read], scripts: [.init(script: "Kcal", name: "Kcal", offer: ToolOffer(tools: [["name": "heute"], ["name": "scriptx_read_script"]]))])
             .write(directory: socketDir)
         let launches = LogCollector()
         client.server = MCPServer(directory: socketDir, launchApp: {
@@ -318,7 +415,7 @@ final class AIToolsTests: XCTestCase {
         XCTAssertEqual(text(client.request(4, "tools/call", ["name": "scriptx_list_scripts"])), "App: scriptx_list_scripts")
         XCTAssertEqual(launches.texts, ["start"], "läuft die App schon, wird sie nicht noch einmal gestartet")
         // Läuft das Script, geht der Aufruf direkt dorthin – unter demselben Namen.
-        try registry.add(id: "1", script: "Kcal", name: "Kcal", tools: [["name": "heute"]]) { $0.finish(text: "direkt") }
+        try registry.add(id: "1", script: "Kcal", name: "Kcal", offer: ToolOffer(tools: [["name": "heute"]])) { $0.finish(text: "direkt") }
         _ = client.server.refresh()
         XCTAssertEqual(text(client.request(5, "tools/call", ["name": "heute"])), "direkt")
         // Endet es unbemerkt, startet derselbe Aufruf es wieder.

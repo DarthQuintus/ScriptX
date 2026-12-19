@@ -218,8 +218,14 @@ declare class AITools {
   name: string;
   tools: string[];
   isOpen: boolean;
+  resources: string[];
+  prompts: string[];
   add(tool?: any): AITools;
   remove(name?: string): void;
+  addResource(resource?: any): AITools;
+  removeResource(name?: string): void;
+  addPrompt(prompt?: string): AITools;
+  removePrompt(name?: string): void;
   open(): void;
   close(): void;
 }
@@ -229,6 +235,11 @@ declare class MCPClient {
   server: string;
   listTools(): Promise<any[]>;
   callTool(name?: string, args?: any, options?: any): Promise<any>;
+  listResources(): Promise<any[]>;
+  listResourceTemplates(): Promise<any[]>;
+  readResource(uri?: any): Promise<any>;
+  listPrompts(): Promise<any[]>;
+  getPrompt(name?: string, args?: any): Promise<any>;
   close(): void;
   static servers(): Promise<string[]>;
 }

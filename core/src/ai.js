@@ -19,6 +19,13 @@ export function aiImage(value) {
 
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
+/** Name eines Werkzeugs (auch einer Ressource oder eines Prompts); `where` steht vor der Fehlermeldung. */
+export function checkToolName(value, where) {
+  const name = String(value ?? '');
+  if (!TOOL_NAME_PATTERN.test(name)) throw new TypeError(msg('{0}: Ungültiger Name „{1}“ (nur Buchstaben, Ziffern, _ und -, höchstens 64 Zeichen).', where, name));
+  return name;
+}
+
 /** Prüft ein Werkzeug {name, description, parameters (JSON-Schema), run}; `where` steht vor der Fehlermeldung. */
 export function checkAITool(tool, where) {
   const hint = (t, key, place) => {
@@ -27,8 +34,7 @@ export function checkAITool(tool, where) {
     return v;
   };
   if (!tool || typeof tool !== 'object') throw new TypeError(msg('{0}: Werkzeug muss ein Objekt sein.', where));
-  const name = String(tool.name ?? '');
-  if (!TOOL_NAME_PATTERN.test(name)) throw new TypeError(msg('{0}: Ungültiger Name „{1}“ (nur Buchstaben, Ziffern, _ und -, höchstens 64 Zeichen).', where, name));
+  const name = checkToolName(tool.name, where);
   if (typeof tool.run !== 'function') throw new TypeError(msg('{0}: „{1}“ braucht eine Funktion run.', where, name));
   const parameters = tool.parameters ?? { type: 'object', properties: {} };
   if (typeof parameters !== 'object' || parameters.type !== 'object') {

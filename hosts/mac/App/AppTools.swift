@@ -21,8 +21,8 @@ final class AppTools: ObservableObject {
     }
 
     func start() {
-        ToolRegistry.shared.onOpen { script, name, tools in
-            let entry = ToolCatalog.Script(script: script, name: name, tools: tools)
+        ToolRegistry.shared.onOpen { script, name, offer in
+            let entry = ToolCatalog.Script(script: script, name: name, offer: offer)
             let box = Box(entry)
             Task { @MainActor in AppModel.shared.toolScripts.opened(box.value) }
         }
@@ -67,7 +67,7 @@ final class AppTools: ObservableObject {
             await AppModel.shared.toolScripts.handle(call, script: script)
             return
         }
-        guard let tool = BuiltinTool(rawValue: call.tool), enabled.contains(tool.group) else {
+        guard call.kind == .tool, let tool = BuiltinTool(rawValue: call.tool), enabled.contains(tool.group) else {
             call.fail(String(localized: "Dieses Werkzeug ist in ScriptX ausgeschaltet (Einstellungen › KI)."))
             return
         }

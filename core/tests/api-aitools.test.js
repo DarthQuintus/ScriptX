@@ -128,3 +128,65 @@ test('AITools: strukturierte Ergebnisse (returns)', async () => {
   await done;
   eq(logs()[0], 'TypeError');
 });
+
+test('AITools: Ressourcen', async () => {
+  const png = base64Encode(fakePNG(2, 2));
+  const { host, done, logs, server } = start(`
+    const tools = new AITools()
+    let text = "eins"
+    tools.addResource({ name: "text", title: "Notizen", description: "Alle", mimeType: "text/markdown", read: async () => text })
+      .addResource({ name: "objekt", read: () => ({ a: 1 }) })
+      .addResource({ name: "bild", read: () => Data.fromBase64String("${png}") })
+      .addResource({ name: "datei", mimeType: "text/csv", read: () => Data.fromString("a;ü") })
+      .addResource({ name: "bytes", read: () => Data.fromBytes([0, 1]) })
+      .addResource({ name: "kaputt", read: () => { throw new Error("geht nicht") } })
+    for (const r of [null, { name: "a b", read: () => 1 }, { name: "x" }]) try { tools.addResource(r) } catch (e) { console.log(e.name) }
+    tools.open()
+    text = "zwei"
+    tools.addResource({ name: "weg", read: () => 1 }); tools.removeResource("weg")
+    console.log(tools.resources.join(), tools.tools.length)
+  `);
+  await flush();
+  const [id, s] = server();
+  eq(s.resources[0], { name: 'text', title: 'Notizen', description: 'Alle', mimeType: 'text/markdown' });
+  eq(s.resources[1], { name: 'objekt', title: null, description: '', mimeType: null });
+  const read = (name) => host.callTool(id, name, {}, 'resource');
+  eq(await read('text'), { content: [], isError: false, contents: [{ mimeType: 'text/markdown', text: 'zwei' }] });
+  eq((await read('objekt')).contents, [{ mimeType: 'application/json', text: '{\n  "a": 1\n}' }]);
+  eq((await read('bild')).contents, [{ mimeType: 'image/png', blob: png }]);
+  eq((await read('datei')).contents, [{ mimeType: 'text/csv', text: 'a;ü' }]);
+  eq((await read('bytes')).contents, [{ mimeType: 'application/octet-stream', blob: 'AAE=' }]);
+  eq(await read('kaputt'), { content: [{ type: 'text', text: 'geht nicht' }], isError: true });
+  // Ein Werkzeug gleichen Namens ist etwas anderes.
+  eq((await host.callTool(id, 'text')).isError, true);
+  host.handlers['tools.close']({ id });
+  await done;
+  eq(logs(), ['TypeError', 'TypeError', 'TypeError', 'text,objekt,bild,datei,bytes,kaputt 0', 'AITools kaputt: Error: geht nicht']);
+});
+
+test('AITools: Prompts', async () => {
+  const { host, done, logs, server } = start(`
+    const tools = new AITools()
+    tools.addPrompt({ name: "plan", title: "Plan", arguments: [{ name: "woche", required: true }, { name: "ton", description: "z. B. knapp" }],
+      run: async ({ woche }) => "Plane " + woche })
+    tools.addPrompt({ name: "liste", run: () => [{ role: "user", content: "Hallo" }, { role: "assistant", content: { a: 1 } }] })
+    tools.addPrompt({ name: "leer", run: () => {} })
+    tools.addPrompt({ name: "rolle", run: () => [{ role: "system", content: "x" }] })
+    for (const p of [null, { name: "x" }, { name: "x", run: () => 1, arguments: {} }, { name: "x", run: () => 1, arguments: [{ name: "a" }, { name: "a" }] }])
+      try { tools.addPrompt(p) } catch (e) { console.log(e.name) }
+    tools.open()
+    console.log(tools.prompts.join())
+    tools.removePrompt("liste")
+    tools.addPrompt({ name: "liste", run: () => [{ role: "user", content: "Hallo" }, { role: "assistant", content: { a: 1 } }] })
+  `);
+  await flush();
+  const [id, s] = server();
+  eq(s.prompts[0], { name: 'plan', title: 'Plan', description: '', arguments: [{ name: 'woche', description: '', required: true }, { name: 'ton', description: 'z. B. knapp', required: false }] });
+  const get = (name, args) => host.callTool(id, name, args, 'prompt');
+  eq((await get('plan', { woche: 'KW 52' })).messages, [{ role: 'user', content: { type: 'text', text: 'Plane KW 52' } }]);
+  eq((await get('liste')).messages.map((m) => [m.role, m.content.text]), [['user', 'Hallo'], ['assistant', '{\n  "a": 1\n}']]);
+  eq([(await get('leer')).isError, (await get('rolle')).isError, (await get('fehlt')).isError], [true, true, true]);
+  host.handlers['tools.close']({ id });
+  await done;
+  eq(logs().slice(0, 5), ['TypeError', 'TypeError', 'TypeError', 'TypeError', 'plan,liste,leer,rolle']);
+});

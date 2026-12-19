@@ -67,6 +67,7 @@ Scriptable-Ordner in iCloud Drive.
   MCP (K4): `core/src/aitools.js` (`AITools`, Host-Gruppe `tools.*`) → `AIToolsHost` → `ToolRegistry` (je Prozess ein Unix-Socket
   `~/Library/Application Support/ScriptX/MCP/<pid>.sock`, `LocalSocket`, umlenkbar mit `SCRIPTX_MCP_DIR`) ← `MCPServer` (stdio, `scriptx mcp`
   bzw. `ScriptX mcp` über `AppEntry`); Eintrag in KI-Apps `MCPSetup` (Einstellungen › KI › `MCPSection`). Tests `AIToolsTests` nur mit eigenem Socket-Ordner.
+  Ressourcen und Prompts (`addResource`/`addPrompt`) gehen denselben Weg, `ToolOffer` bündelt die drei Listen; Adressen `script://<Script>/<Name>` vergibt `MCPServer`.
   Eingebaute Werkzeuge (`BuiltinTool`: lesen/ausführen/vorschlagen, je Gruppe ein Schalter, anfangs aus) und Scripts auf Abruf stehen in `ToolCatalog`
   (`MCP/catalog.json`, nur zur Anzeige); ausgeführt werden sie in der App (`AppTools`, `ToolScripts`), die der MCP-Server bei Bedarf startet (`--for-tools`).
   Start durch die KI nur für freigegebene Fassungen (`ScriptTrust.mayAIRun`, Hash des Quelltexts), Schreiben nur nach Zustimmung (`AIRequests`, `LineDiff`).

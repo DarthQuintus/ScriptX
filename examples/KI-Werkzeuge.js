@@ -38,6 +38,21 @@ if (typeof ScriptX === "undefined" || !ScriptX.supports("tools")) {
       return "Notiz übernommen."
     },
   })
+  // Zum Anhängen (Claude-App: Plus-Menü, Claude Code: @) und als fertige Anfrage (Claude-App: Plus-Menü, Claude Code: /)
+  tools.addResource({
+    name: "notizen",
+    title: "Alle Notizen",
+    description: "Die aktuelle Notizliste.",
+    mimeType: "text/markdown",
+    read: () => notes.map((n) => `- ${n}`).join("\n"),
+  })
+  tools.addPrompt({
+    name: "woche_planen",
+    title: "Woche aus Notizen planen",
+    description: "Verteilt die Notizen auf eine Woche.",
+    arguments: [{ name: "woche", description: "z. B. KW 52", required: true }],
+    run: ({ woche }) => `Verteile diese Notizen sinnvoll auf ${woche}:\n${notes.map((n) => `- ${n}`).join("\n")}`,
+  })
   tools.add({
     name: "fertig",
     description: "Beendet das Script, wenn nichts mehr zu tun ist.",

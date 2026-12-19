@@ -56,7 +56,7 @@ struct AutomationSheet: View {
                 } header: {
                     Text("KI-Apps (MCP)")
                 } footer: {
-                    Text("Für Scripts mit AITools: Ruft eine KI-App ein Werkzeug auf, startet ScriptX das Script im Hintergrund (config.runsForTools) und beendet es nach 2 Minuten ohne Aufruf. Beim Einschalten läuft es einmal, damit ScriptX seine Werkzeuge kennt.")
+                    Text("Für Scripts mit AITools: Nutzt eine KI-App ein Werkzeug, eine Ressource oder einen Prompt, startet ScriptX das Script im Hintergrund (config.runsForTools) und beendet es nach 2 Minuten ohne Aufruf. Beim Einschalten läuft es einmal, damit ScriptX weiß, was es anbietet.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -122,7 +122,7 @@ struct AutomationSheet: View {
     }
 }
 
-/// Bekannte Werkzeuge des Scripts bzw. warum es keine gibt.
+/// Was das Script anbietet bzw. warum nichts bekannt ist.
 private struct ToolScriptStatus: View {
     @ObservedObject var tools: ToolScripts
     let name: String
@@ -134,8 +134,15 @@ private struct ToolScriptStatus: View {
                 Spacer()
                 Button("Erneut versuchen") { tools.learn(name) }
             }
-        } else if !tools.toolNames(name).isEmpty {
-            LabeledContent("Werkzeuge") { Text(verbatim: tools.toolNames(name).joined(separator: ", ")) }
+        } else {
+            row("Werkzeuge", .tool)
+            row("Ressourcen", .resource)
+            row("Prompts", .prompt)
         }
+    }
+
+    @ViewBuilder private func row(_ title: LocalizedStringKey, _ kind: ToolOffer.Kind) -> some View {
+        let names = tools.names(kind, of: name)
+        if !names.isEmpty { LabeledContent(title) { Text(verbatim: names.joined(separator: ", ")) } }
     }
 }

@@ -14,6 +14,10 @@ enum MCPProtocol {
     static let subscriptionKey = "io.modelcontextprotocol/subscriptionId"
 
     static let unsupportedVersion = -32022
+    static let methodNotFound = -32601
+    static let invalidParams = -32602
+    /// Unbekannte Ressource in den alten Fassungen; die neue nimmt `invalidParams`
+    static let legacyResourceNotFound = -32002
     /// Fehler, die nur Server der neuen Fassung senden (Kopfzeilen, fehlende Fähigkeit, Fassung)
     static let modernErrors = -32022 ... -32020
 }

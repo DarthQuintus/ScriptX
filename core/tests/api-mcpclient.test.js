@@ -69,6 +69,33 @@ test('MCPClient: Fortschritt', async () => {
   eq(host.state.calls.filter((c) => c.name === 'mcp.callTool').map((c) => typeof c.params.progress), ['string', 'string', 'object']);
 });
 
+test('MCPClient: Ressourcen und Prompts', async () => {
+  const png = base64Encode(fakePNG(3, 2));
+  const server = {
+    resources: [{ uri: 'x://1', name: 'eins', mimeType: 'text/plain' }],
+    templates: [{ uriTemplate: 'x://{id}', name: 'alle', title: 'Alle' }],
+    read: () => [{ uri: 'x://1', text: 'Hallo' }, { uri: 'x://b', mimeType: 'image/png', blob: png }, { uri: 'x://c', mimeType: 'application/pdf', blob: 'AAE=' }],
+    prompts: [{ name: 'plan', arguments: [{ name: 'a', required: true }] }, { name: 'leer' }],
+    get: (name, args) => ({ messages: [{ role: 'user', content: { type: 'text', text: JSON.stringify(args) } }, { role: 'assistant', content: { type: 'image', data: png } }] }),
+  };
+  const { logs } = await run(`
+    const c = new MCPClient("s")
+    console.log(JSON.stringify([await c.listResources(), await c.listResourceTemplates(), await c.listPrompts()]))
+    const r = await c.readResource("x://1")
+    console.log(r.text, r.images.length, r.contents.map((x) => x.text ?? x.data.length).join())
+    const p = await c.getPrompt("plan", { a: 1, b: null })
+    console.log(p.text, p.description === "", p.messages.map((m) => m.role + m.images.length).join())
+    for (const v of [() => c.readResource(), () => c.getPrompt(), () => c.getPrompt("x", [])]) try { await v() } catch (e) { console.log(e.name) }
+  `, { mcpServers: { s: server } });
+  eq(JSON.parse(logs[0]), [
+    [{ uri: 'x://1', name: 'eins', title: null, description: '', mimeType: 'text/plain' }],
+    [{ uriTemplate: 'x://{id}', name: 'alle', title: 'Alle', description: '', mimeType: null }],
+    [{ name: 'plan', title: null, description: '', arguments: [{ name: 'a', description: '', required: true }] }, { name: 'leer', title: null, description: '', arguments: [] }],
+  ]);
+  eq(logs[1], `Hallo 1 Hallo,${fakePNG(3, 2).length},2`);
+  eq(logs.slice(2), ['{"a":"1"} true user0,assistant1', 'TypeError', 'TypeError', 'TypeError']);
+});
+
 test('MCPClient: ohne Fähigkeit', async () => {
   const { logs } = await run(`
     console.log(ScriptX.supports("mcp"))

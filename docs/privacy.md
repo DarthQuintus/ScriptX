@@ -37,9 +37,9 @@ under Settings › AI. When that page opens, ScriptX only checks on your Mac whe
 (`claude auth status`, `codex login status`, and for Ollama the model list from the local service); only the “Test Request” button sends a short
 fixed question (“Reply only with the word: OK”) to the provider.
 
-**Tools for AI apps (MCP):** If a script offers tools with `AITools`, ScriptX reaches them only through a socket on your Mac
+**Tools for AI apps (MCP):** If a script offers tools, resources or prompts with `AITools`, ScriptX reaches them only through a socket on your Mac
 (`~/Library/Application Support/ScriptX/MCP`, for your user only). ScriptX itself sends nothing to the internet. If you have added ScriptX
-to an AI app (Settings › AI, e.g. the Claude app), the tools' results go to that app and thus to its maker – only what the script offers as a tool.
+to an AI app (Settings › AI, e.g. the Claude app), the results go to that app and thus to its maker – only what the script offers this way.
 If you turn on “Write scripts with AI” (off at first), the app also gets, depending on the switch, names and source code of your scripts (including keys
 written in them), console output and widget pictures; scripts are only run and changed with your approval. A call starts ScriptX in the background if needed.
 “Add to Claude” changes the file `~/Library/Application Support/Claude/claude_desktop_config.json` (backed up first as `….scriptx-backup`) and nothing else.

@@ -505,16 +505,6 @@
         }
       }
     },
-    "Das Werkzeug „%@“ braucht Rückfragen, die ScriptX nicht unterstützt.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The tool “%@” asks questions back, which ScriptX does not support."
-          }
-        }
-      }
-    },
     "Das Werkzeug „%@“ hat nach %lld Minuten nicht geantwortet.": {
       "localizations": {
         "de": {
@@ -1101,6 +1091,22 @@
         }
       }
     },
+    "Für „%@“ fehlt die Angabe „%@“.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Für „%1$@“ fehlt die Angabe „%2$@“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” needs the argument “%@”."
+          }
+        }
+      }
+    },
     "Für „%@“ gibt es gerade keine Spracherkennung.": {
       "localizations": {
         "en": {
@@ -1247,6 +1253,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI request cancelled"
+          }
+        }
+      }
+    },
+    "KI-App holt Prompt „%@“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI app gets prompt “%@”"
+          }
+        }
+      }
+    },
+    "KI-App liest Ressource „%@“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI app reads resource “%@”"
           }
         }
       }
@@ -2101,16 +2127,6 @@
         }
       }
     },
-    "Werkzeug „%@“ gibt es nicht (mehr). Läuft das Script noch?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tool “%@” does not exist (anymore). Is the script still running?"
-          }
-        }
-      }
-    },
     "Werkzeug „%@“: %@": {
       "localizations": {
         "de": {
@@ -2383,6 +2399,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens your browser: sign in with your ChatGPT account, not with an API key. OpenAI does not explicitly permit other apps to use Codex; ScriptX only starts your own Codex with your own sign-in."
+          }
+        }
+      }
+    },
+    "„%@“ braucht Rückfragen, die ScriptX nicht unterstützt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” asks questions back, which ScriptX does not support."
+          }
+        }
+      }
+    },
+    "„%@“ gibt es nicht (mehr). Läuft das Script noch?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” does not exist (anymore). Is the script still running?"
           }
         }
       }

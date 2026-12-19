@@ -6,6 +6,7 @@ final class MCPClientTests: XCTestCase {
     private var dir: String!
     private let secrets = MemorySecretStore()
 
+    // Die Reihenfolge der JSON-Schlüssel ist je Prozess zufällig: Muster mit zwei Angaben brauchen beide Richtungen.
     private static let server = """
     #!/bin/sh
     echo "$$" >> "$PIDS"
@@ -23,11 +24,17 @@ final class MCPClientTests: XCTestCase {
         *'"langsam"'*) for i in 1 2 3 4; do sleep 0.4
             echo "{\\"jsonrpc\\":\\"2.0\\",\\"method\\":\\"notifications/progress\\",\\"params\\":{\\"progressToken\\":$id,\\"progress\\":$i,\\"total\\":4}}"; done
           echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"content\\":[]}}" ;;
-        *'"nochmal"'*requestState*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resultType\\":\\"complete\\",\\"content\\":[{\\"type\\":\\"text\\",\\"text\\":\\"fertig\\"}]}}" ;;
+        *'"nochmal"'*requestState*|*requestState*'"nochmal"'*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resultType\\":\\"complete\\",\\"content\\":[{\\"type\\":\\"text\\",\\"text\\":\\"fertig\\"}]}}" ;;
         *'"nochmal"'*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resultType\\":\\"input_required\\",\\"requestState\\":\\"s1\\"}}" ;;
         *'"fragt"'*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resultType\\":\\"input_required\\",\\"inputRequests\\":{\\"a\\":{}}}}" ;;
         *'"initialize"'*) echo '{"jsonrpc":"2.0","id":99,"method":"ping"}'
           echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"protocolVersion\\":\\"${VERSION:-2025-06-18}\\",\\"capabilities\\":{}}}" ;;
+        *resources*templates*list*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"error\\":{\\"code\\":-32601,\\"message\\":\\"?\\"}}" ;;
+        *resources*list*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resources\\":[{\\"uri\\":\\"x://1\\",\\"name\\":\\"eins\\"}]}}" ;;
+        *resources*read*fehlt*|*fehlt*resources*read*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"error\\":{\\"code\\":-32002,\\"message\\":\\"gibt es nicht\\"}}" ;;
+        *resources*read*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"contents\\":[{\\"uri\\":\\"x://1\\",\\"text\\":\\"Inhalt\\"}]}}" ;;
+        *prompts*list*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"prompts\\":[{\\"name\\":\\"plan\\"}]}}" ;;
+        *prompts*get*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":{\\"type\\":\\"text\\",\\"text\\":\\"Plane\\"}}]}}" ;;
         *'"cursor":"2"'*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"tools\\":[{\\"name\\":\\"zwei\\"}]}}" ;;
         *tools*list*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"tools\\":[{\\"name\\":\\"eins\\",\\"annotations\\":{\\"readOnlyHint\\":true}}],\\"nextCursor\\":\\"2\\"}}" ;;
         *'"haengt"'*) : ;;
@@ -109,6 +116,18 @@ final class MCPClientTests: XCTestCase {
         // Gleichzeitige Aufrufe teilen sich einen Server; er endet mit dem Lauf.
         XCTAssertEqual(pids.count, 1)
         XCTAssertTrue(waitUntilGone(pids[0]))
+    }
+
+    func testResourcesAndPrompts() throws {
+        let (result, logs) = try run("""
+        const c = new MCPClient("test")
+        console.log((await c.listResources())[0].uri, (await c.listResourceTemplates()).length, (await c.listPrompts())[0].name)
+        console.log((await c.readResource("x://1")).text, (await c.getPrompt("plan", { a: 1 })).text)
+        try { await c.readResource("x://fehlt") } catch (e) { console.log(e.code) }
+        """)
+        XCTAssertTrue(result.ok, result.errorMessage ?? "")
+        XCTAssertEqual(logs.console, ["x://1 0 plan", "Inhalt Plane", "not_found"])
+        XCTAssertTrue(logs.network.contains { $0.hasPrefix("MCP test: x://1 · ") }, "\(logs.network)")
     }
 
     func testServerDiesAndRestarts() throws {

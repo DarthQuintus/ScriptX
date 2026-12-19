@@ -418,7 +418,7 @@ private struct MCPSection: View {
         } header: {
             Text("Werkzeuge für KI-Apps (MCP)")
         } footer: {
-            Text("Eingetragene KI-Apps können nur die Werkzeuge aufrufen, die Scripts mit AITools anbieten, dazu die unten eingeschalteten. Aufrufe von Script-Werkzeugen stehen in der Konsole des Scripts.")
+            Text("Eingetragene KI-Apps können nur nutzen, was Scripts mit AITools anbieten (Werkzeuge, Ressourcen, Prompts), dazu die unten eingeschalteten Werkzeuge. Jeder Zugriff auf ein Script steht in dessen Konsole.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .onAppear { entry = MCPSetup.claudeEntry() }

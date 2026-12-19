@@ -185,23 +185,59 @@ final class MCPConnection: @unchecked Sendable {
         return p
     }
 
-    func listTools() async throws -> UncheckedBox<[[String: Any]]> {
-        var tools: [[String: Any]] = []
+    func listTools() async throws -> UncheckedBox<[[String: Any]]> { try await list("tools/list", "tools") }
+
+    /// Ressourcen, Vorlagen und Prompts bietet nicht jeder Server an: Kennt er die Anfrage nicht, ist die Liste leer.
+    func listOptional(_ method: String, _ field: String) async throws -> UncheckedBox<[[String: Any]]> {
+        try await list(method, field, optional: true)
+    }
+
+    private func list(_ method: String, _ field: String, optional: Bool = false) async throws -> UncheckedBox<[[String: Any]]> {
+        var items: [[String: Any]] = []
         var cursor: String?
         // Grenze, falls ein Server nie mit dem Blättern aufhört
         for _ in 0..<100 {
-            let page = try await request("tools/list", cursor.map { ["cursor": $0] } ?? [:], timeout: callTimeout).value
-            tools += page["tools"] as? [[String: Any]] ?? []
+            let params = UncheckedBox(value: withProtocol(cursor.map { ["cursor": $0] } ?? [:]))
+            let page: [String: Any]
+            do {
+                page = try await rpc(method, params.value, timeout: callTimeout).value
+            } catch let e as RPCError where optional && e.code == MCPProtocol.methodNotFound {
+                break
+            } catch { throw describe(error) }
+            items += page[field] as? [[String: Any]] ?? []
             cursor = page["nextCursor"] as? String
             if cursor == nil { break }
         }
-        return UncheckedBox(value: tools)
+        return UncheckedBox(value: items)
     }
 
     func callTool(_ tool: String, _ arguments: Object, onProgress: Progress? = nil) async throws -> Object {
-        var params: [String: Any] = ["name": tool, "arguments": arguments.value]
+        try await complete("tools/call", UncheckedBox(value: ["name": tool, "arguments": arguments.value]), name: tool, onProgress: onProgress)
+    }
+
+    func readResource(_ uri: String) async throws -> Object {
+        try await complete("resources/read", UncheckedBox(value: ["uri": uri]), name: uri) { e in
+            guard [MCPProtocol.legacyResourceNotFound, MCPProtocol.invalidParams].contains(e.code) else { return nil }
+            return WireError("not_found", "MCP-Server „\(self.name)“: \(e.message)")
+        }
+    }
+
+    func getPrompt(_ prompt: String, _ arguments: Object) async throws -> Object {
+        try await complete("prompts/get", UncheckedBox(value: ["name": prompt, "arguments": arguments.value]), name: prompt)
+    }
+
+    /// Anfrage, auf die der Server in der neuen Fassung auch mit „noch einmal“ antworten darf. `failure` übersetzt besondere Fehler.
+    private func complete(_ method: String, _ start: Object, name: String, onProgress: Progress? = nil,
+                          failure: (RPCError) -> WireError? = { _ in nil }) async throws -> Object {
+        var params = start.value
         for _ in 0..<10 {
-            let answer = try await request("tools/call", params, timeout: callTimeout, onProgress: onProgress ?? { _ in })
+            let p = UncheckedBox(value: withProtocol(params))
+            let answer: Object
+            do {
+                answer = try await rpc(method, p.value, timeout: callTimeout, onProgress: onProgress ?? { _ in })
+            } catch {
+                throw (error as? RPCError).flatMap(failure) ?? describe(error)
+            }
             guard let type = answer.value["resultType"] as? String, type != "complete" else { return answer }
             // „input_required“ ohne Fragen heißt nur: mit dieser Kennung noch einmal anfragen.
             guard type == "input_required", (answer.value["inputRequests"] as? [String: Any] ?? [:]).isEmpty,
@@ -209,7 +245,7 @@ final class MCPConnection: @unchecked Sendable {
             params["requestState"] = state
             try await Task.sleep(nanoseconds: 500_000_000)
         }
-        throw WireError("host_error", "Das Werkzeug „\(tool)“ braucht Rückfragen, die ScriptX nicht unterstützt.")
+        throw WireError("host_error", "„\(name)“ braucht Rückfragen, die ScriptX nicht unterstützt.")
     }
 
     /// Beendet den Server: erst die Eingabe schließen, dann nachhelfen. Offene Anfragen enden mit `cancelled`.
@@ -226,10 +262,7 @@ final class MCPConnection: @unchecked Sendable {
 
     // MARK: Nachrichten
 
-    private func request(_ method: String, _ params: [String: Any], timeout: TimeInterval, onProgress: Progress? = nil) async throws -> Object {
-        let p = UncheckedBox(value: isLegacy ? params : modernParams(params))
-        return try await wrap { try await self.rpc(method, p.value, timeout: timeout, onProgress: onProgress) }
-    }
+    private func withProtocol(_ params: [String: Any]) -> [String: Any] { isLegacy ? params : modernParams(params) }
 
     private func wrap(_ body: () async throws -> Object) async throws -> Object {
         do { return try await body() } catch { throw describe(error) }
@@ -391,8 +424,10 @@ final class MCPClientHost: @unchecked Sendable {
             return
         }
         guard let server = p["server"] as? String else { done(.failure(WireError("invalid_params", "Parameter fehlt: \("server")"))); return }
-        let tool = p["tool"] as? String
-        if method == "mcp.callTool" && tool == nil { done(.failure(WireError("invalid_params", "Parameter fehlt: \("tool")"))); return }
+        // Was gemeint ist: Werkzeug, Adresse oder Prompt; die Listen brauchen nichts.
+        let key = ["mcp.callTool": "tool", "mcp.readResource": "uri", "mcp.getPrompt": "prompt"][method]
+        let target = key.flatMap { p[$0] as? String }
+        if let key, target == nil { done(.failure(WireError("invalid_params", "Parameter fehlt: \(key)"))); return }
         // Will das Script den Fortschritt, gibt es eine Kennung mit; sie kommt in jedem Ereignis zurück.
         let onProgress = (p["progress"] as? String).map { id -> MCPConnection.Progress in
             { emit("mcp.progress", $0.merging(["id": id]) { $1 }) }
@@ -403,10 +438,15 @@ final class MCPClientHost: @unchecked Sendable {
             var result: Result<Any?, Error>
             do {
                 let connection = try await connection(to: server)
-                if let tool {
-                    result = .success(try await connection.callTool(tool, arguments, onProgress: onProgress).value)
-                } else {
-                    result = .success(["tools": try await connection.listTools().value])
+                switch method {
+                case "mcp.callTool": result = .success(try await connection.callTool(target ?? "", arguments, onProgress: onProgress).value)
+                case "mcp.readResource": result = .success(try await connection.readResource(target ?? "").value)
+                case "mcp.getPrompt": result = .success(try await connection.getPrompt(target ?? "", arguments).value)
+                case "mcp.listResources": result = .success(["resources": try await connection.listOptional("resources/list", "resources").value])
+                case "mcp.listResourceTemplates":
+                    result = .success(["templates": try await connection.listOptional("resources/templates/list", "resourceTemplates").value])
+                case "mcp.listPrompts": result = .success(["prompts": try await connection.listOptional("prompts/list", "prompts").value])
+                default: result = .success(["tools": try await connection.listTools().value])
                 }
             } catch is CancellationError {
                 result = .failure(WireError("cancelled", "Abgebrochen"))
@@ -414,7 +454,7 @@ final class MCPClientHost: @unchecked Sendable {
                 result = .failure(error)
             }
             let ms = Int((Date().timeIntervalSince(started) * 1000).rounded())
-            var line = "MCP \(server): \(tool ?? "tools/list")"
+            var line = "MCP \(server): \(target ?? String(method.dropFirst(4)))"
             if case .failure(let e) = result { line += " → " + ((e as? WireError)?.message ?? e.localizedDescription) }
             onLog(LogEntry(level: .network, text: line + " · \(ms) ms"))
             done(result)

@@ -133,8 +133,32 @@ tools.add({
 })
 ```
 
-**On demand:** right-click the tile › **Run Automatically…** › **Offer tools on demand**. The AI app then always sees the tools, and ScriptX starts
-the script only when one is called (`config.runsForTools` is `true`). After 2 minutes without a call ScriptX closes the tools again, so keep
+**Resources and prompts:** besides tools, a script can offer content to attach (resources) and ready-made requests (prompts):
+
+```js
+tools.addResource({
+  name: "notes",
+  title: "All notes",                  // shown in the menu
+  description: "The current list",
+  mimeType: "text/markdown",           // optional; text, Image, Data or an object (sent as JSON)
+  read: () => notes.join("\n"),        // only runs when the AI app asks; may be async
+})
+tools.addPrompt({
+  name: "week",
+  title: "Plan my week",
+  arguments: [{ name: "week", description: "e.g. week 52", required: true }],
+  run: ({ week }) => `Plan ${week} with these notes:\n${notes.join("\n")}`,
+})
+```
+
+- `run` of a prompt returns text or a list like `[{ role: "user", content: "…" }, { role: "assistant", content: "…" }]`. The values in its
+  arguments are always text. `read(call)` and `run(args, call)` get the same second parameter `call` as tools.
+- Claude app: both are in the **+** menu under the ScriptX connector; you attach a resource yourself. Claude Code: type `@` for resources (Claude can
+  also read them on its own) and `/` for prompts, e.g. `/mcp__scriptx__week 52`. What Claude should fetch by itself is better off as a tool.
+- ScriptX assigns the address of a resource: `script://<script>/<name>`. Remove with `removeResource(name)` and `removePrompt(name)`.
+
+**On demand:** right-click the tile › **Run Automatically…** › **Offer tools on demand**. The AI app then always sees the tools, resources and prompts, and ScriptX starts
+the script only when one is used (`config.runsForTools` is `true`). After 2 minutes without a call ScriptX closes the tools again, so keep
 anything that should last in a file or the keychain. Call `open()` in this case too, and don't show windows at the start.
 
 ### Let the AI write scripts
@@ -163,9 +187,23 @@ const r = await github.callTool("search_repositories", { query: "scriptable widg
 console.log(r.text)                         // r.images: [Image], r.data: structured data or null
 ```
 
+Resources (content) and prompts (ready-made requests) of a server work the same way:
+
+```js
+const files = await github.listResources()         // [{uri, name, title, description, mimeType}]
+const file = await github.readResource(files[0].uri)
+console.log(file.text)                              // file.images: [Image], file.contents: [{uri, mimeType, text, data}]
+const prompts = await github.listPrompts()          // [{name, title, description, arguments}]
+const p = await github.getPrompt("review", { pr: "12" })
+console.log(p.text)                                 // p.messages: [{role, text, images}]; e.g. pass it to new AI().ask(p.text)
+```
+
+Some servers only name patterns such as `file:///{path}`: `listResourceTemplates()` returns them as `uriTemplate`; replace the placeholder yourself and
+pass the address to `readResource`. If a server offers none of this, the lists are empty.
+
 - Before the first use, ScriptX asks once per script and server, and again after the command changes. From then on the script may call all
-  tools of that server. Revoke it under **Settings › Security**.
-- Errors carry `e.code`: `not_found` (server not added), `cancelled` (not allowed), `tool_error` (the tool reports an error, text in
+  tools and read all resources and prompts of that server. Revoke it under **Settings › Security**.
+- Errors carry `e.code`: `not_found` (server not added, or no resource at this address), `cancelled` (not allowed), `tool_error` (the tool reports an error, text in
   `e.message`), `host_error` (the server does not start or answer).
 - A call fails when neither an answer nor progress arrives for 5 minutes. To follow long calls, pass
   `callTool(name, args, { onProgress: (p) => console.log(p.progress, p.total, p.message) })`; `total` and `message` can be `null`, and not every server reports progress.

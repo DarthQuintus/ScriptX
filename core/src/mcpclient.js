@@ -1,4 +1,4 @@
-// MCPClient – Werkzeuge fremder MCP-Server im Script nutzen; nur in ScriptX.
+// MCPClient – Werkzeuge, Ressourcen und Prompts fremder MCP-Server im Script nutzen; nur in ScriptX.
 // Welche Server es gibt, trägt nur der Nutzer im Host ein (Mac: Einstellungen › KI). Vor der ersten Nutzung fragt der Host
 // je Script und Server nach. Der Host startet den Server als Programm und beendet ihn am Ende des Laufs.
 import { Data } from './data.js';
@@ -23,6 +23,25 @@ function mcpResult(result) {
   }
   return { text: texts.join('\n'), images, data: result.structuredContent ?? null };
 }
+
+/** Inhalt einer Ressource: Text oder Data; Bilder gibt es zusätzlich als Image. */
+function mcpContents(result) {
+  const contents = [];
+  const texts = [];
+  const images = [];
+  for (const c of Array.isArray(result.contents) ? result.contents : []) {
+    if (!c) continue;
+    const text = typeof c.text === 'string' ? c.text : null;
+    const data = text === null && typeof c.blob === 'string' ? Data.fromBase64String(c.blob) : null;
+    contents.push({ uri: String(c.uri ?? ''), mimeType: c.mimeType ?? null, text, data });
+    if (text !== null) texts.push(text);
+    const image = data && /^image\//.test(c.mimeType ?? '') ? Image.fromData(data) : null;
+    if (image) images.push(image);
+  }
+  return { text: texts.join('\n'), images, contents };
+}
+
+const mcpInfo = (o) => ({ name: String(o.name ?? ''), title: o.title ?? null, description: o.description ?? '' });
 
 export function createMCPClientClass(bridge, nextId) {
   const reporting = new Map(); // Kennung → onProgress eines laufenden Aufrufs
@@ -91,6 +110,51 @@ export function createMCPClientClass(bridge, nextId) {
         throw error;
       }
       return result;
+    }
+
+    /** Inhalte, die der Server anbietet: [{uri, name, title, description, mimeType}]; title und mimeType können null sein */
+    async listResources() {
+      const r = await bridge.call('mcp.listResources', { server: this._server });
+      return r.resources.map((x) => ({ uri: x.uri, ...mcpInfo(x), mimeType: x.mimeType ?? null }));
+    }
+
+    /** Muster für Adressen, z. B. "file:///{path}": [{uriTemplate, name, title, description, mimeType}]; Platzhalter selbst ersetzen, dann readResource */
+    async listResourceTemplates() {
+      const r = await bridge.call('mcp.listResourceTemplates', { server: this._server });
+      return r.templates.map((x) => ({ uriTemplate: x.uriTemplate, ...mcpInfo(x), mimeType: x.mimeType ?? null }));
+    }
+
+    /** Liest eine Ressource: {text, images: [Image], contents: [{uri, mimeType, text, data: Data}]}; je Inhalt ist text oder data null */
+    async readResource(uri) {
+      const address = String(uri ?? '');
+      if (!address) throw new TypeError(msg('MCPClient.readResource: Adresse (uri) fehlt.'));
+      return mcpContents(await bridge.call('mcp.readResource', { server: this._server, uri: address }));
+    }
+
+    /** Fertige Anfragen des Servers: [{name, title, description, arguments: [{name, description, required}]}] */
+    async listPrompts() {
+      const r = await bridge.call('mcp.listPrompts', { server: this._server });
+      return r.prompts.map((p) => ({
+        ...mcpInfo(p),
+        arguments: (Array.isArray(p.arguments) ? p.arguments : []).map((a) => ({ name: a.name, description: a.description ?? '', required: a.required === true })),
+      }));
+    }
+
+    /** Holt einen Prompt: {description, text, messages: [{role, text, images: [Image]}]}; text fasst alle Nachrichten zusammen */
+    async getPrompt(name, args = {}) {
+      const prompt = String(name ?? '');
+      if (!prompt) throw new TypeError(msg('MCPClient.getPrompt: Name des Prompts fehlt.'));
+      if (args === null || typeof args !== 'object' || Array.isArray(args)) {
+        throw new TypeError(msg('MCPClient.getPrompt: Argumente müssen ein Objekt sein.'));
+      }
+      // MCP kennt hier nur Text als Wert.
+      const values = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]));
+      const r = await bridge.call('mcp.getPrompt', { server: this._server, prompt, arguments: values });
+      const messages = (Array.isArray(r.messages) ? r.messages : []).map((m) => {
+        const { text, images } = mcpResult({ content: [m.content].flat() });
+        return { role: m.role, text, images };
+      });
+      return { description: r.description ?? '', text: messages.map((m) => m.text).filter(Boolean).join('\n'), messages };
     }
 
     /** Beendet den Server vorzeitig; sonst endet er mit dem Lauf. Der nächste Aufruf startet ihn neu. */

@@ -69,7 +69,7 @@ const parent = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
  * @param {(state, params) => Promise|void} [opts.onPresentWeb]  dito für web.present
  * @param {(url:string)=>object|Error} [opts.callback]  Antwort-Parameter (oder Fehler) für sys.callbackURL
  * @param {(params, emit:(text:string)=>void, cancelled:Promise) => Promise<object>|object|Error} [opts.ai]  Antwort (oder Fehler) für ai.ask; `emit.tool(name, args)` ruft ein Werkzeug des Scripts auf
- * @param {Record<string,{tools:object[], call:(tool:string, args:object, report:(p:object)=>void)=>object}>} [opts.mcpServers]  eingetragene MCP-Server (mcp.*)
+ * @param {Record<string,{tools:object[], call:(tool:string, args:object, report:(p:object)=>void)=>object, resources?:object[], templates?:object[], read?:(uri:string)=>object[], prompts?:object[], get?:(prompt:string, args:object)=>object}>} [opts.mcpServers]  eingetragene MCP-Server (mcp.*)
  * @param {string[]} [opts.missingSymbols]  SF-Symbol-Namen, die img.symbol nicht kennt
  */
 export function createMockHost(opts = {}) {
@@ -102,7 +102,7 @@ export function createMockHost(opts = {}) {
     aiRequests: [], // ai.ask
     aiToolCalls: new Map(), // offene ai.tool-Aufrufe: call → resolve
     aiCancel: new Map(), // id → Abbruch auslösen
-    toolServers: new Map(), // id → {name, tools, closed} (tools.open)
+    toolServers: new Map(), // id → {name, tools, resources, prompts, closed} (tools.open)
     toolCalls: new Map(), // Kennung des Aufrufs → Antwort abwarten (mock.callTool)
     toolProgress: [], // gemeldeter Fortschritt (tools.progress)
     toolWaiters: new Map(), // id → tools.wait beenden
@@ -573,14 +573,14 @@ export function createMockHost(opts = {}) {
       return null;
     },
 
-    'tools.open': ({ id, name, tools }) => {
-      state.toolServers.set(id, { name, tools, closed: false });
+    'tools.open': ({ id, name, tools, resources, prompts }) => {
+      state.toolServers.set(id, { name, tools, resources, prompts, closed: false });
       return null;
     },
-    'tools.update': ({ id, tools }) => {
+    'tools.update': ({ id, tools, resources, prompts }) => {
       const server = state.toolServers.get(id);
       if (!server || server.closed) throw new WireError('invalid_params', `Unbekannte Werkzeuge: ${id}`);
-      server.tools = tools;
+      Object.assign(server, { tools, resources, prompts });
       return null;
     },
     'tools.close': ({ id }) => {
@@ -589,8 +589,8 @@ export function createMockHost(opts = {}) {
       state.toolWaiters.get(id)?.();
       return null;
     },
-    'tools.result': ({ call, content, isError, structuredContent }) => {
-      state.toolCalls.get(call)?.(structuredContent ? { content, isError, structuredContent } : { content, isError });
+    'tools.result': ({ call, content, isError, structuredContent, contents, messages }) => {
+      state.toolCalls.get(call)?.({ content, isError, ...(structuredContent && { structuredContent }), ...(contents && { contents }), ...(messages && { messages }) });
       state.toolCalls.delete(call);
       return null;
     },
@@ -609,6 +609,11 @@ export function createMockHost(opts = {}) {
       const report = (p) => { if (progress) deliver(JSON.stringify({ event: 'mcp.progress', data: { total: null, message: null, ...p, id: progress } })); };
       return { content: [], isError: false, ...mcpServer(server).call(tool, args, report) };
     },
+    'mcp.listResources': async ({ server }) => ({ resources: mcpServer(server).resources ?? [] }),
+    'mcp.listResourceTemplates': async ({ server }) => ({ templates: mcpServer(server).templates ?? [] }),
+    'mcp.readResource': async ({ server, uri }) => ({ contents: mcpServer(server).read(uri) }),
+    'mcp.listPrompts': async ({ server }) => ({ prompts: mcpServer(server).prompts ?? [] }),
+    'mcp.getPrompt': async ({ server, prompt, arguments: args }) => mcpServer(server).get(prompt, args),
     'mcp.close': () => null,
 
     'widget.present': async (params) => {
@@ -670,11 +675,11 @@ export function createMockHost(opts = {}) {
     cancelTool(id, call) {
       deliver(JSON.stringify({ event: 'tools.cancel', data: { id, call } }));
     },
-    /** Werkzeug aufrufen wie eine KI-App; liefert {content, isError}. */
-    callTool(id, tool, args = {}) {
+    /** Werkzeug aufrufen (kind: auch Ressource lesen, Prompt holen) wie eine KI-App; liefert {content, isError, …}. */
+    callTool(id, tool, args = {}, kind = 'tool') {
       const call = `call${seq++}`;
       const answer = new Promise((resolve) => state.toolCalls.set(call, resolve));
-      deliver(JSON.stringify({ event: 'tools.call', data: { id, call, tool, arguments: args } }));
+      deliver(JSON.stringify({ event: 'tools.call', data: { id, call, kind, tool, arguments: args } }));
       answer.call = call; // für mock.cancelTool
       return answer;
     },

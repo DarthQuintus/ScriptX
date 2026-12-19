@@ -159,7 +159,7 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
 - `new MCPClient("name")`: `listTools()`, `callTool(name, args)` → `{text, images, data}`, `close()`, `MCPClient.servers()`; Host-Aufrufe `mcp.*`, Fähigkeit `mcp`.
 - Nur lokale Server (stdio), eingetragen vom Nutzer (Einstellungen › KI › MCP-Server für Scripts: Name, Befehl ohne Shell, Umgebungsvariablen mit Werten im Schlüsselbund).
   Freigabe je Script und Server; sie verfällt, wenn sich der Befehl ändert oder der Server entfernt wird. In der CLI ohne Rückfrage (wie bei `AI`).
-- Nicht umgesetzt: Server im Netz (HTTP, Anmeldung), Ressourcen, Prompts, `list_changed`, Freigabe einzelner Werkzeuge.
+- Nicht umgesetzt: Server im Netz (HTTP, Anmeldung), `list_changed`, Freigabe einzelner Werkzeuge.
 - Geprüft mit nachgebautem Server (`MCPClientTests`) und in einer Test-Kopie der App mit `scriptx mcp` als Server: eintragen, prüfen, Rückfrage, Aufruf, Freigabe unter Sicherheit.
 - Getestet mit einem fremden Programm und vom Nutzer abgeschlossen (2026-12-19): SolidCraft als MCP-Server, Anwendungsfall
   [usecases/mcp-solidcraft.md](usecases/mcp-solidcraft.md). In der App: Server eingetragen, Freigabe erteilt, Werkzeug `batch` aufgerufen.
@@ -174,7 +174,25 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
 - `MCPClient.callTool(…, { onProgress })`, Ereignis `mcp.progress`; Fortschritt verlängert die 5 Minuten auch ohne `onProgress`.
 - Geprüft mit Claude Code 2.1.341 (`claude -p`, `MCP_SDK_GENERATION=v2`): neue Fassung ausgehandelt, Abo, Fortschritt und `structuredContent` kamen an.
   In der Claude-App nach Neustart (2026-12-19): Auflisten und Nachschlagen gehen; sie verbindet lokale Server derzeit noch mit `initialize`.
-- Nicht umgesetzt: Ressourcen, Prompts, Rückfragen (Elicitation), MCP Apps, Server im Netz. Sampling, Roots und Logging sind seit 2026-07-28 veraltet.
+- Nicht umgesetzt: Rückfragen (Elicitation), MCP Apps, Server im Netz (Ressourcen und Prompts: siehe K4e). Sampling, Roots und Logging sind seit 2026-07-28 veraltet.
+
+**Ressourcen und Prompts 2026-12-19** (K4e, API vom Nutzer freigegeben):
+- `AITools`: `addResource({name, title, description, mimeType, read})`, `addPrompt({name, title, description, arguments, run})`, `removeResource`/`removePrompt`,
+  `resources`/`prompts`. Alles läuft über `tools.*`: `tools.open`/`update` tragen drei Listen, `tools.call` sagt mit `kind`, was gemeint ist, `tools.result` trägt
+  `contents` bzw. `messages`. In Swift bündelt `ToolOffer` die drei Listen (Register, Socket, `ToolCatalog`); Scripts auf Abruf können damit beides.
+- Adresse `script://<Script>/<Name>` vergibt `MCPServer` (nicht `scriptx://`, das startet Scripts). Namen und Adressen zeigen wie bei Werkzeugen nie auf ein anderes Script.
+- `MCPServer`: `resources/list`, `resources/read`, `resources/templates/list` (immer leer), `prompts/list`, `prompts/get`; `list_changed` je Liste, in der neuen Fassung nur
+  bestellte. Fehlercodes: unbekannte Ressource -32002 (alt) bzw. -32602 (neu), unbekannter Prompt oder fehlende Angabe -32602, Fehler im Script -32603.
+- `MCPClient`: `listResources`, `listResourceTemplates`, `readResource`, `listPrompts`, `getPrompt`. Kennt ein Server die Listen nicht (-32601), sind sie leer.
+  Es gilt die Freigabe je Script und Server, auch eine schon erteilte; der Text der Rückfrage nennt das Lesen jetzt mit.
+- Was die Programme zeigen: Claude Code laut Doku `@` (Ressourcen; die KI liest sie auch von sich aus) und `/mcp__scriptx__<name>` (Prompts, Argumente durch Leerzeichen);
+  Änderungen an beiden Listen übernimmt es nur interaktiv, nicht mit `-p`. Claude-App 19.39161.4 laut Programmcode (keine Doku): Plus-Menü, Untermenü des Servers,
+  Prompts mit Argumenten über einen Dialog, Ressourcen hängt der Nutzer an. Was die KI selbst holen soll, bleibt ein Werkzeug.
+- Geprüft mit Claude Code 2.1.341 (`claude -p`, eigener `SCRIPTX_MCP_DIR`, `KI-Werkzeuge.js`), alte und neue Fassung (`MCP_SDK_GENERATION=v1`/`v2`): Ressource gelistet
+  und gelesen, Prompt mit Argument geholt. `MCPClient` gegen `scriptx mcp`: alle fünf Methoden.
+- **Noch offen:** Anzeige in der Claude-App (nach dem Neubau der App und Neustart von Claude), `list_changed` in einer interaktiven Sitzung, Ressourcen auf Abruf in der App,
+  Bilder als Ressource in den KI-Apps.
+- Nicht umgesetzt, weil Claude es nicht zeigt bzw. nicht unterstützt: eigene Adressvorlagen in `AITools`, Meldungen über geänderte Inhalte (`resources/updated`).
 
 **Geprüft am 2026-12-12 in Claude Code** (`claude mcp add`): `notizen_lesen` lieferte die Liste; `notiz_vorschlagen` zeigte den Alert,
 der Nutzer übernahm, die Notiz stand danach in der Liste. Werkzeuge, die erst während der Sitzung kamen, übernahm Claude Code (`list_changed`).

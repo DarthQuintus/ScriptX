@@ -268,26 +268,27 @@ Verlauf wie bei Ollama im Speicher. Ist das Gespräch zu lang, endet `ai.ask` mi
 Werkzeuge: Will die KI eines aufrufen, sendet der Host `ai.tool` `{id, call, tool, arguments}`; das Script antwortet mit `ai.toolResult`.
 Ohne Antwort beendet der Host den Aufruf nach 5 Minuten mit Fehler; Abbrechen beendet auch offene Aufrufe.
 
-### tools – Werkzeuge für KI-Apps (Fähigkeit `tools`, nur ScriptX)
+### tools – Werkzeuge, Ressourcen und Prompts für KI-Apps (Fähigkeit `tools`, nur ScriptX)
 
 Ein laufendes Script stellt Werkzeuge bereit (`AITools`), die KI-Apps über MCP aufrufen (Mac: `scriptx mcp` bzw. `ScriptX mcp` in der App,
 eingetragen in der Claude-App, in Claude Code oder Codex). Der Host meldet sie dort an und reicht Aufrufe als Ereignis `tools.call` weiter.
+Ressourcen (Inhalte zum Anhängen) und Prompts (fertige Anfragen) laufen über dieselben Aufrufe; `kind` im Ereignis sagt, was gemeint ist.
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `tools.open` | sync | `{id, name, tools: [{name, description, parameters (JSON-Schema), returns (JSON-Schema des Ergebnisses oder null), readOnly, destructive (je true, false oder null = keine Angabe)}]}` | `null`; ab jetzt aufrufbar |
-| `tools.update` | sync | `{id, tools}` | `null`; ersetzt die Liste |
+| `tools.open` | sync | `{id, name, tools: [{name, description, parameters (JSON-Schema), returns (JSON-Schema des Ergebnisses oder null), readOnly, destructive (je true, false oder null = keine Angabe)}], resources: [{name, title, description, mimeType}], prompts: [{name, title, description, arguments: [{name, description, required}]}]}` (`title`, `mimeType` Text oder null) | `null`; ab jetzt aufrufbar |
+| `tools.update` | sync | `{id, tools, resources, prompts}` | `null`; ersetzt alle drei Listen |
 | `tools.close` | sync | `{id}` | `null`; offene Aufrufe enden mit Fehler, `tools.wait` endet |
-| `tools.result` | sync | `{call, content: [{type: "text", text} \| {type: "image", mimeType, data (base64)}], isError, structuredContent (Objekt oder null)}` | `null`; Antwort auf `tools.call`; `structuredContent` bei Werkzeugen mit `returns` |
+| `tools.result` | sync | `{call, content: [{type: "text", text} \| {type: "image", mimeType, data (base64)}], isError, structuredContent (Objekt oder null), contents, messages}` | `null`; Antwort auf `tools.call`; `structuredContent` bei Werkzeugen mit `returns`, `contents: [{mimeType, text} \| {mimeType, blob (base64)}]` bei Ressourcen, `messages: [{role, content}]` bei Prompts; Fehler immer als Text in `content` |
 | `tools.progress` | sync | `{call, progress (0–1), message (Text oder null)}` | `null`; Fortschritt eines offenen Aufrufs, verlängert auch die Wartezeit |
 | `tools.wait` | async | `{id}` | `null`, sobald die Werkzeuge geschlossen sind (hält den Lauf offen) |
 
-Werkzeugnamen: Buchstaben, Ziffern, `_` und `-`, höchstens 64 Zeichen. Am Ende des Laufs schließt der Host alle Werkzeuge.
+Namen von Werkzeugen, Ressourcen und Prompts: Buchstaben, Ziffern, `_` und `-`, höchstens 64 Zeichen. Am Ende des Laufs schließt der Host alle Werkzeuge.
 Aufrufe beendet der Host mit Fehler, wenn 5 Minuten lang weder Antwort noch Fortschritt kommt.
 
 ### mcp – fremde MCP-Server (Fähigkeit `mcp`, nur ScriptX)
 
-Ein Script nutzt Werkzeuge von MCP-Servern (`MCPClient`), die der Nutzer im Host eingetragen hat (Mac: Einstellungen › KI). Ein Script kann
+Ein Script nutzt Werkzeuge, Ressourcen und Prompts von MCP-Servern (`MCPClient`), die der Nutzer im Host eingetragen hat (Mac: Einstellungen › KI). Ein Script kann
 keine Server eintragen und keine Befehle angeben, nur einen Namen. Vor der ersten Nutzung fragt der Host je Script und Server nach.
 Der Host startet den Server als Unterprozess (stdio), je Lauf und Server höchstens einmal, und beendet ihn am Ende des Laufs.
 
@@ -296,6 +297,11 @@ Der Host startet den Server als Unterprozess (stdio), je Lauf und Server höchst
 | `mcp.servers` | async | – | `{servers: [Name]}` |
 | `mcp.listTools` | async | `{server}` | `{tools}` im MCP-Format (`name, description, inputSchema, outputSchema, annotations`) |
 | `mcp.callTool` | async | `{server, tool, arguments, progress (Kennung oder null)}` | `{content, structuredContent, isError}` im MCP-Format; mit `progress` kommt Fortschritt als Ereignis `mcp.progress` |
+| `mcp.listResources` | async | `{server}` | `{resources}` im MCP-Format (`uri, name, title, description, mimeType`); leer, wenn der Server keine anbietet |
+| `mcp.listResourceTemplates` | async | `{server}` | `{templates}` im MCP-Format (`uriTemplate, name, title, description, mimeType`); sonst wie oben |
+| `mcp.readResource` | async | `{server, uri}` | `{contents: [{uri, mimeType, text \| blob (base64)}]}`; unbekannte Adresse: `not_found` |
+| `mcp.listPrompts` | async | `{server}` | `{prompts}` im MCP-Format (`name, title, description, arguments`); leer, wenn der Server keine anbietet |
+| `mcp.getPrompt` | async | `{server, prompt, arguments (Werte als Text)}` | `{description, messages: [{role, content}]}` im MCP-Format |
 | `mcp.close` | sync | `{server}` | `null`; beendet den Server, offene Aufrufe enden mit `cancelled` |
 
 Fehler: `not_found` (Server nicht eingetragen), `cancelled` (nicht erlaubt oder Lauf beendet), sonst `host_error` (startet nicht, antwortet nicht,
@@ -338,6 +344,6 @@ Auch hier kein eigener Aufruf, sondern Lauf-Optionen und Lauf-Ergebnis:
 | `ui.tableSelect` | `{id, row, cell}` |
 | `ai.delta` | `{id, text}` – nächstes Stück der Antwort |
 | `ai.tool` | `{id, call, tool, arguments}` – die KI ruft ein Werkzeug des Scripts auf; Antwort mit `ai.toolResult` |
-| `tools.call` | `{id, call, tool, arguments}` – eine KI-App ruft ein Werkzeug auf; Antwort mit `tools.result` |
+| `tools.call` | `{id, call, kind ("tool", "resource", "prompt"), tool (Name), arguments}` – eine KI-App ruft ein Werkzeug auf, liest eine Ressource oder holt einen Prompt; Antwort mit `tools.result` |
 | `tools.cancel` | `{id, call}` – die KI-App hat den Aufruf abgebrochen; eine Antwort ist nicht mehr nötig |
 | `mcp.progress` | `{id, progress, total (Zahl oder null), message (Text oder null)}` – Fortschritt eines `mcp.callTool`; `id` ist dessen `progress` |

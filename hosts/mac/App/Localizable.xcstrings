@@ -922,12 +922,12 @@
         }
       }
     },
-    "Das Script hat keine Werkzeuge bereitgestellt (AITools mit open()).": {
+    "Das Script hat nichts bereitgestellt (AITools mit open()).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The script didn’t offer any tools (AITools with open())."
+            "value": "The script did not offer anything (AITools with open())."
           }
         }
       }
@@ -942,12 +942,12 @@
         }
       }
     },
-    "Das Script kann dann alle Werkzeuge dieses Servers ohne weitere Rückfrage aufrufen, auch solche, die etwas ändern oder löschen. Gestartet wird: %@": {
+    "Das Script kann dann ohne weitere Rückfrage alles lesen, was dieser Server anbietet, und alle seine Werkzeuge aufrufen, auch solche, die etwas ändern oder löschen. Gestartet wird: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The script can then call all tools of this server without asking again, including ones that change or delete something. This is started: %@"
+            "value": "The script can then read everything this server offers and call all of its tools without asking again, including tools that change or delete something. This will be started: %@"
           }
         }
       }
@@ -1640,12 +1640,12 @@
         }
       }
     },
-    "Eingetragene KI-Apps können nur die Werkzeuge aufrufen, die Scripts mit AITools anbieten, dazu die unten eingeschalteten. Aufrufe von Script-Werkzeugen stehen in der Konsole des Scripts.": {
+    "Eingetragene KI-Apps können nur nutzen, was Scripts mit AITools anbieten (Werkzeuge, Ressourcen, Prompts), dazu die unten eingeschalteten Werkzeuge. Jeder Zugriff auf ein Script steht in dessen Konsole.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI apps you add can only call the tools that scripts offer with AITools, plus the ones turned on below. Calls to script tools are shown in the script’s console."
+            "value": "AI apps you added can only use what scripts offer with AITools (tools, resources, prompts), plus the tools turned on below. Every access to a script shows up in its console."
           }
         }
       }
@@ -1984,12 +1984,12 @@
         }
       }
     },
-    "Für Scripts mit AITools: Ruft eine KI-App ein Werkzeug auf, startet ScriptX das Script im Hintergrund (config.runsForTools) und beendet es nach 2 Minuten ohne Aufruf. Beim Einschalten läuft es einmal, damit ScriptX seine Werkzeuge kennt.": {
+    "Für Scripts mit AITools: Nutzt eine KI-App ein Werkzeug, eine Ressource oder einen Prompt, startet ScriptX das Script im Hintergrund (config.runsForTools) und beendet es nach 2 Minuten ohne Aufruf. Beim Einschalten läuft es einmal, damit ScriptX weiß, was es anbietet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For scripts with AITools: when an AI app calls a tool, ScriptX starts the script in the background (config.runsForTools) and ends it after 2 minutes without a call. Turning this on runs it once so ScriptX knows its tools."
+            "value": "For scripts with AITools: When an AI app uses a tool, a resource or a prompt, ScriptX starts the script in the background (config.runsForTools) and ends it after 2 minutes without a call. When you turn this on, the script runs once so that ScriptX knows what it offers."
           }
         }
       }
@@ -2952,22 +2952,22 @@
         }
       }
     },
-    "Mit AITools bietet ein laufendes Script Funktionen an, die z. B. die Claude-App aufrufen kann (Einstellungen › KI › Werkzeuge für KI-Apps).": {
+    "Mit AITools bietet ein laufendes Script Funktionen, Inhalte und fertige Anfragen an, die z. B. die Claude-App nutzen kann (Einstellungen › KI › Werkzeuge für KI-Apps).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With AITools, a running script offers functions that, for example, the Claude app can call (Settings › AI › Tools for AI apps)."
+            "value": "With AITools, a running script offers functions, content and ready-made requests that the Claude app, for example, can use (Settings › AI › Tools for AI apps)."
           }
         }
       }
     },
-    "Mit MCPClient ruft ein Script Werkzeuge von MCP-Servern auf, die du unter Einstellungen › KI einträgst. ScriptX fragt je Script und Server einmal nach.": {
+    "Mit MCPClient nutzt ein Script Werkzeuge, Ressourcen und Prompts von MCP-Servern, die du unter Einstellungen › KI einträgst. ScriptX fragt je Script und Server einmal nach.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With MCPClient a script calls tools of MCP servers you add under Settings › AI. ScriptX asks once per script and server."
+            "value": "With MCPClient, a script uses tools, resources and prompts of MCP servers you add under Settings › AI. ScriptX asks once per script and server."
           }
         }
       }
@@ -3556,6 +3556,16 @@
         }
       }
     },
+    "Prompts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompts"
+          }
+        }
+      }
+    },
     "Prüfe %@ …": {
       "localizations": {
         "en": {
@@ -3623,6 +3633,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traveling"
+          }
+        }
+      }
+    },
+    "Ressourcen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resources"
           }
         }
       }
@@ -5481,22 +5501,6 @@
         }
       }
     },
-    "„%@“ hat das Werkzeug „%@“ nicht bereitgestellt.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "„%1$@“ hat das Werkzeug „%2$@“ nicht bereitgestellt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” didn’t offer the tool “%@”."
-          }
-        }
-      }
-    },
     "„%@“ hat im Editor ungesicherte Änderungen. Der Nutzer muss sie erst sichern oder verwerfen.": {
       "localizations": {
         "en": {
@@ -5513,6 +5517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” has changed in the meantime. Please try again."
+          }
+        }
+      }
+    },
+    "„%@“ hat „%@“ nicht bereitgestellt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "„%1$@“ hat „%2$@“ nicht bereitgestellt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” did not offer “%@”."
           }
         }
       }
@@ -5639,12 +5659,12 @@
         }
       }
     },
-    "„%@“ stellt keine Werkzeuge mehr auf Abruf bereit.": {
+    "„%@“ stellt nichts mehr auf Abruf bereit.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” no longer offers tools on demand."
+            "value": "“%@” no longer offers anything on demand."
           }
         }
       }

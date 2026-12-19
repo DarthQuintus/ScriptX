@@ -101,6 +101,11 @@ export const HOST_CALLS = {
   'mcp.servers':       { mode: 'async', cap: 'mcp' },
   'mcp.listTools':     { mode: 'async', cap: 'mcp' },
   'mcp.callTool':      { mode: 'async', cap: 'mcp' },
+  'mcp.listResources': { mode: 'async', cap: 'mcp' },
+  'mcp.listResourceTemplates': { mode: 'async', cap: 'mcp' },
+  'mcp.readResource':  { mode: 'async', cap: 'mcp' },
+  'mcp.listPrompts':   { mode: 'async', cap: 'mcp' },
+  'mcp.getPrompt':     { mode: 'async', cap: 'mcp' },
   'mcp.close':         { mode: 'sync',  cap: 'mcp' },
   // Widgets (Vorschau im Fenster; den Baum für den Schreibtisch liefert das Lauf-Ergebnis)
   'widget.present':    { mode: 'async', cap: 'ui' },

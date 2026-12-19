@@ -4,6 +4,8 @@ import ScriptXWidgetKit
 /// Ein Aufruf aus einer KI-App: Antwort, Fortschritt und Abbruch laufen hierüber. Die erste Antwort zählt.
 public final class ToolCall: @unchecked Sendable {
     public let id: String
+    public let kind: ToolOffer.Kind
+    /// Name des Werkzeugs, der Ressource oder des Prompts
     public let tool: String
     public let arguments: [String: Any]
     /// Gesetzt, wenn das Werkzeug eines Scripts gemeint ist, das die App erst starten soll.
@@ -17,9 +19,10 @@ public final class ToolCall: @unchecked Sendable {
     private var lastSign = Date()
     private let onProgress: @Sendable ([String: Any]) -> Void
 
-    init(id: String = UUID().uuidString, tool: String, arguments: [String: Any], script: String? = nil,
+    init(id: String = UUID().uuidString, kind: ToolOffer.Kind = .tool, tool: String, arguments: [String: Any], script: String? = nil,
          onProgress: @escaping @Sendable ([String: Any]) -> Void = { _ in }) {
         self.id = id
+        self.kind = kind
         self.tool = tool
         self.arguments = arguments
         self.script = script
@@ -29,7 +32,8 @@ public final class ToolCall: @unchecked Sendable {
     public var isCancelled: Bool { lock.withLock { cancelled } }
     public var isFinished: Bool { lock.withLock { answer != nil } }
 
-    /// Antwort im MCP-Format (`content`, `isError`, bei Werkzeugen mit `outputSchema` auch `structuredContent`).
+    /// Antwort im MCP-Format (`content`, `isError`, bei Werkzeugen mit `outputSchema` auch `structuredContent`),
+    /// bei Ressourcen dazu `contents`, bei Prompts `messages`.
     public func finish(_ value: [String: Any]) {
         let first = lock.withLock { () -> Bool in
             guard answer == nil else { return false }
@@ -86,7 +90,7 @@ public final class ToolCall: @unchecked Sendable {
     }
 }
 
-/// Werkzeuge laufender Scripts (`AITools`) für KI-Apps. Ein Prozess (App oder CLI) hört dafür auf einem Socket
+/// Werkzeuge, Ressourcen und Prompts laufender Scripts (`AITools`) für KI-Apps. Ein Prozess (App oder CLI) hört dafür auf einem Socket
 /// `<Ordner>/<pid>.sock`; `scriptx mcp` (`MCPServer`) fragt alle Sockets ab und reicht Aufrufe weiter.
 /// Die App setzt zusätzlich `appTools`: eingebaute Werkzeuge und Scripts, die sie erst bei Bedarf startet (`ToolCatalog`).
 public final class ToolRegistry: @unchecked Sendable {
@@ -102,12 +106,13 @@ public final class ToolRegistry: @unchecked Sendable {
     static let callTimeout: Double = 300
 
     typealias Invoke = @Sendable (ToolCall) -> Void
+    public typealias OpenHandler = @Sendable (_ script: String, _ name: String, _ offer: ToolOffer) -> Void
 
     private struct Entry {
         let id: String
         let script: String
         let name: String
-        var tools: [[String: Any]]
+        var offer: ToolOffer
         let invoke: Invoke
         let close: @Sendable () -> Void
     }
@@ -118,7 +123,7 @@ public final class ToolRegistry: @unchecked Sendable {
     private var calls: [String: ToolCall] = [:]
     private var server: LocalSocketServer?
     private var appTools: (@Sendable (ToolCall) -> Void)?
-    private var openHandler: (@Sendable (_ script: String, _ name: String, _ tools: [[String: Any]]) -> Void)?
+    private var openHandler: OpenHandler?
 
     init(directory: String = ToolRegistry.defaultDirectory) {
         self.directory = directory
@@ -144,23 +149,23 @@ public final class ToolRegistry: @unchecked Sendable {
         stopped?.stop()
     }
 
-    func add(id: String, script: String = "", name: String, tools: [[String: Any]], close: @escaping @Sendable () -> Void = {},
+    func add(id: String, script: String = "", name: String, offer: ToolOffer, close: @escaping @Sendable () -> Void = {},
              invoke: @escaping Invoke) throws {
-        let notify = try lock.withLock { () -> (@Sendable (String, String, [[String: Any]]) -> Void)? in
+        let notify = try lock.withLock { () -> OpenHandler? in
             try listen()
-            entries.append(Entry(id: id, script: script.isEmpty ? name : script, name: name, tools: tools, invoke: invoke, close: close))
+            entries.append(Entry(id: id, script: script.isEmpty ? name : script, name: name, offer: offer, invoke: invoke, close: close))
             return openHandler
         }
-        notify?(script.isEmpty ? name : script, name, tools)
+        notify?(script.isEmpty ? name : script, name, offer)
     }
 
-    func update(id: String, tools: [[String: Any]]) {
-        let (entry, notify) = lock.withLock { () -> (Entry?, (@Sendable (String, String, [[String: Any]]) -> Void)?) in
+    func update(id: String, offer: ToolOffer) {
+        let (entry, notify) = lock.withLock { () -> (Entry?, OpenHandler?) in
             guard let i = entries.firstIndex(where: { $0.id == id }) else { return (nil, nil) }
-            entries[i].tools = tools
+            entries[i].offer = offer
             return (entries[i], openHandler)
         }
-        if let entry { notify?(entry.script, entry.name, tools) }
+        if let entry { notify?(entry.script, entry.name, offer) }
     }
 
     func remove(id: String) {
@@ -180,7 +185,7 @@ public final class ToolRegistry: @unchecked Sendable {
     }
 
     /// Meldet jedes Öffnen und Ändern von Werkzeugen (beliebiger Thread).
-    public func onOpen(_ handler: @escaping @Sendable (_ script: String, _ name: String, _ tools: [[String: Any]]) -> Void) {
+    public func onOpen(_ handler: @escaping OpenHandler) {
         lock.withLock { openHandler = handler }
     }
 
@@ -190,7 +195,7 @@ public final class ToolRegistry: @unchecked Sendable {
     /// Reicht den Aufruf an das laufende Script weiter; false, wenn es dieses Werkzeug (noch) nicht anbietet.
     public func forward(_ call: ToolCall, toScript script: String) -> Bool {
         let entry = lock.withLock {
-            entries.first { e in e.script == script && e.tools.contains { $0["name"] as? String == call.tool } }
+            entries.first { $0.script == script && $0.offer.contains(call.kind, call.tool) }
         }
         entry?.invoke(call)
         return entry != nil
@@ -207,7 +212,7 @@ public final class ToolRegistry: @unchecked Sendable {
         switch request["op"] as? String {
         case "list":
             return lock.withLock {
-                ["servers": entries.map { ["id": $0.id, "script": $0.script, "name": $0.name, "tools": $0.tools] as [String: Any] },
+                ["servers": entries.map { $0.offer.dictionary.merging(["id": $0.id, "script": $0.script, "name": $0.name]) { $1 } },
                  "app": appTools != nil]
             }
         case "call":
@@ -233,7 +238,8 @@ public final class ToolRegistry: @unchecked Sendable {
 
     private func run(_ request: [String: Any], _ tool: String, script: String?, _ progress: @escaping @Sendable ([String: Any]) -> Void,
                      _ invoke: Invoke) -> [String: Any] {
-        let call = ToolCall(id: request["call"] as? String ?? UUID().uuidString, tool: tool,
+        let kind = (request["kind"] as? String).flatMap(ToolOffer.Kind.init) ?? .tool
+        let call = ToolCall(id: request["call"] as? String ?? UUID().uuidString, kind: kind, tool: tool,
                             arguments: request["arguments"] as? [String: Any] ?? [:], script: script, onProgress: progress)
         lock.withLock { calls[call.id] = call }
         defer { lock.withLock { calls[call.id] = nil } }
@@ -265,7 +271,7 @@ final class AIToolsHost: @unchecked Sendable {
     func open(_ p: [String: Any], emit: @escaping @Sendable (String, [String: Any]) -> Void) throws {
         guard let id = p["id"] as? String else { throw WireError("invalid_params", "id fehlt") }
         let name = p["name"] as? String ?? ""
-        let tools = try Self.tools(p)
+        let offer = try Self.offer(p)
         let global = UUID().uuidString
         let invoke: ToolRegistry.Invoke = { [weak self] call in
             guard let self, self.lock.withLock({ () -> Bool in
@@ -276,8 +282,8 @@ final class AIToolsHost: @unchecked Sendable {
                 call.fail(Self.closedMessage)
                 return
             }
-            self.onLog(LogEntry(level: .network, text: String(localized: "KI-App ruft Werkzeug „\(call.tool)“ auf", bundle: .module)))
-            emit("tools.call", ["id": id, "call": call.id, "tool": call.tool, "arguments": call.arguments])
+            self.onLog(LogEntry(level: .network, text: Self.describe(call)))
+            emit("tools.call", ["id": id, "call": call.id, "kind": call.kind.rawValue, "tool": call.tool, "arguments": call.arguments])
             call.onCancel { [weak self] in
                 guard let self, self.lock.withLock({ self.calls.removeValue(forKey: call.id) }) != nil else { return }
                 self.onLog(LogEntry(level: .network, text: String(localized: "Aufruf von „\(call.tool)“ abgebrochen", bundle: .module)))
@@ -287,7 +293,7 @@ final class AIToolsHost: @unchecked Sendable {
         // Vor dem Anmelden eintragen: Ein Aufruf kann sofort kommen.
         lock.withLock { served[id] = global }
         do {
-            try registry.add(id: global, script: scriptName, name: name, tools: tools, close: { [weak self] in self?.close(id) }, invoke: invoke)
+            try registry.add(id: global, script: scriptName, name: name, offer: offer, close: { [weak self] in self?.close(id) }, invoke: invoke)
         } catch {
             lock.withLock { served[id] = nil }
             throw WireError("host_error", raw: String(describing: error))
@@ -298,19 +304,29 @@ final class AIToolsHost: @unchecked Sendable {
         guard let id = p["id"] as? String, let global = lock.withLock({ served[id] }) else {
             throw WireError("invalid_params", "Diese Werkzeuge sind nicht bereit.")
         }
-        registry.update(id: global, tools: try Self.tools(p))
+        registry.update(id: global, offer: try Self.offer(p))
     }
 
     func result(_ p: [String: Any]) {
         guard let call = p["call"] as? String, let open = lock.withLock({ calls.removeValue(forKey: call) }) else { return }
         var answer: [String: Any] = ["content": p["content"] as? [Any] ?? [], "isError": (p["isError"] as? Bool) ?? false]
         answer["structuredContent"] = p["structuredContent"] as? [String: Any]
+        answer["contents"] = p["contents"] as? [[String: Any]]
+        answer["messages"] = p["messages"] as? [[String: Any]]
         open.call.finish(answer)
     }
 
     func progress(_ p: [String: Any]) {
         guard let call = p["call"] as? String, let open = lock.withLock({ calls[call] }) else { return }
         open.call.progress((p["progress"] as? NSNumber)?.doubleValue ?? 0, p["message"] as? String)
+    }
+
+    private static func describe(_ call: ToolCall) -> String {
+        switch call.kind {
+        case .tool: return String(localized: "KI-App ruft Werkzeug „\(call.tool)“ auf", bundle: .module)
+        case .resource: return String(localized: "KI-App liest Ressource „\(call.tool)“", bundle: .module)
+        case .prompt: return String(localized: "KI-App holt Prompt „\(call.tool)“", bundle: .module)
+        }
     }
 
     private static var closedMessage: String {
@@ -354,15 +370,35 @@ final class AIToolsHost: @unchecked Sendable {
         return a.isEmpty ? nil : a
     }
 
+    /// Angaben aus `tools.open`/`tools.update` prüfen und ins MCP-Format bringen.
+    static func offer(_ p: [String: Any]) throws -> ToolOffer {
+        ToolOffer(tools: try tools(p), resources: try described(p, .resource, extra: ["mimeType"]), prompts: try described(p, .prompt, extra: ["arguments"]))
+    }
+
+    private static func name(_ o: [String: Any]) throws -> String {
+        guard let name = o["name"] as? String, name.range(of: "^[A-Za-z0-9_-]{1,64}$", options: .regularExpression) != nil else {
+            throw WireError("invalid_params", "Ungültiger Werkzeugname")
+        }
+        return name
+    }
+
+    /// Ressourcen und Prompts: Name, dazu Titel, Beschreibung und `extra`, soweit angegeben.
+    private static func described(_ p: [String: Any], _ kind: ToolOffer.Kind, extra: [String]) throws -> [[String: Any]] {
+        try (p[kind.list] as? [[String: Any]] ?? []).map { o in
+            var definition: [String: Any] = ["name": try name(o), "description": o["description"] as? String ?? ""]
+            for key in ["title"] + extra {
+                if let value = o[key], !(value is NSNull) { definition[key] = value }
+            }
+            return definition
+        }
+    }
+
     /// Werkzeugliste prüfen und ins MCP-Format bringen (`parameters` → `inputSchema`, `returns` → `outputSchema`).
     static func tools(_ p: [String: Any]) throws -> [[String: Any]] {
         guard let list = p["tools"] as? [[String: Any]] else { throw WireError("invalid_params", "tools fehlt") }
         return try list.map { t in
-            guard let name = t["name"] as? String, name.range(of: "^[A-Za-z0-9_-]{1,64}$", options: .regularExpression) != nil else {
-                throw WireError("invalid_params", "Ungültiger Werkzeugname")
-            }
             var definition: [String: Any] = [
-                "name": name,
+                "name": try name(t),
                 "description": t["description"] as? String ?? "",
                 "inputSchema": t["parameters"] as? [String: Any] ?? ["type": "object", "properties": [String: Any]()],
             ]

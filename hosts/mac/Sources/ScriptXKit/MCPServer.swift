@@ -1,6 +1,6 @@
 import Foundation
 
-/// MCP-Server über stdio (`scriptx mcp`, in der App `ScriptX mcp`): stellt die Werkzeuge aller gerade laufenden
+/// MCP-Server über stdio (`scriptx mcp`, in der App `ScriptX mcp`): stellt Werkzeuge, Ressourcen und Prompts aller gerade laufenden
 /// Scripts (`AITools`) einer KI-App bereit (Claude-App, Claude Code, Codex), dazu die eingebauten Werkzeuge der App und
 /// Scripts, die sie bei Bedarf startet (`ToolCatalog`). Läuft ScriptX dafür noch nicht, startet der Server es im Hintergrund. Die Scripts laufen in anderen Prozessen
 /// (App oder CLI); dieser Server findet sie über die Sockets in `ToolRegistry.defaultDirectory`.
@@ -8,14 +8,15 @@ import Foundation
 /// (`MCPProtocol.modern`) nebeneinander: Welche gilt, sagt jede Anfrage selbst.
 public final class MCPServer: @unchecked Sendable {
     enum Route {
-        /// Werkzeug eines laufenden Scripts
+        /// Angebot eines laufenden Scripts
         case live(socket: String, server: String)
         /// Werkzeug der App; `script` gesetzt = dieses Script dafür starten
         case app(script: String?)
     }
 
     struct Exposed {
-        let tool: String
+        /// Name im Script
+        let name: String
         let route: Route
         let definition: [String: Any]
     }
@@ -36,18 +37,19 @@ public final class MCPServer: @unchecked Sendable {
     let directory: String
     private let send: @Sendable (String) -> Void
     private let lock = NSLock()
-    private var exposed: [String: Exposed] = [:]
+    /// Je Art: nach außen sichtbarer Name (bei Ressourcen die Adresse) → Ziel
+    private var exposed: [ToolOffer.Kind: [String: Exposed]] = [:]
     /// Einmal vergebene Namen gelten, solange der Server läuft: Ein Name zeigt nie plötzlich auf ein anderes Script.
-    private var names: [String: String] = [:]
+    private var names: [ToolOffer.Kind: [String: String]] = [:]
     private var open: [String: OpenCall] = [:]
     private let launchApp: @Sendable () -> Void
     /// So lange darf ScriptX zum Starten brauchen.
     var launchTimeout: Double = 20
-    /// Stand der Liste, den die KI-App kennt (geholt oder gemeldet); nil = noch nie geholt.
-    private var signature: String?
+    /// Stand der Listen, den die KI-App kennt (geholt oder gemeldet); fehlt er, hat sie die Liste noch nie geholt.
+    private var signatures: [ToolOffer.Kind: String] = [:]
     private var initialized = false
-    /// Offene `subscriptions/listen` (neue Fassung): Schlüssel → Kennung der Anfrage und ob sie die Werkzeugliste betrifft
-    private var subscriptions: [String: (id: Any, tools: Bool)] = [:]
+    /// Offene `subscriptions/listen` (neue Fassung): Schlüssel → Kennung der Anfrage und welche Listen sie betrifft
+    private var subscriptions: [String: (id: Any, kinds: Set<ToolOffer.Kind>)] = [:]
     private let work = DispatchQueue(label: "scriptx.mcp.calls", attributes: .concurrent)
 
     public init(directory: String = ToolRegistry.defaultDirectory, launchApp: @escaping @Sendable () -> Void = MCPServer.openApp,
@@ -116,54 +118,112 @@ public final class MCPServer: @unchecked Sendable {
         case "server/discover":
             reply(id: id, result: Self.modernResult([
                 "supportedVersions": [MCPProtocol.modern],
-                "capabilities": ["tools": ["listChanged": true]],
+                "capabilities": Self.capabilities,
                 "instructions": Self.instructions,
             ], ttl: 3_600_000))
         case "subscriptions/listen" where modern:
-            let tools = (params["notifications"] as? [String: Any])?["toolsListChanged"] as? Bool == true
-            let accepted: [String: Any] = tools ? ["toolsListChanged": true] : [:]
+            let wanted = params["notifications"] as? [String: Any] ?? [:]
+            let kinds = Set(ToolOffer.Kind.allCases.filter { wanted[$0.subscription] as? Bool == true })
+            let accepted = Dictionary(uniqueKeysWithValues: kinds.map { ($0.subscription, true) })
             let params: [String: Any] = ["_meta": [MCPProtocol.subscriptionKey: id], "notifications": accepted]
             let line = Self.encode(["jsonrpc": "2.0", "method": "notifications/subscriptions/acknowledged", "params": params])
             // Bestätigen und eintragen in einem: Vor der Bestätigung darf keine Meldung hinausgehen.
             lock.withLock {
-                subscriptions[Self.key(id)] = (id, tools)
+                subscriptions[Self.key(id)] = (id, kinds)
                 send(line)
             }
         case "initialize":
             let wanted = params["protocolVersion"] as? String ?? ""
             reply(id: id, result: [
                 "protocolVersion": MCPProtocol.legacy.contains(wanted) ? wanted : MCPProtocol.legacy[0],
-                "capabilities": ["tools": ["listChanged": true]],
+                "capabilities": Self.capabilities,
                 "serverInfo": Self.serverInfo,
                 "instructions": Self.instructions,
             ])
         case "ping" where !modern:
             reply(id: id, result: [:])
-        case "tools/list":
-            work.async {
-                let tools = self.refresh()
-                self.lock.withLock { self.signature = Self.signature(tools) }
-                // Die Liste kann sich jederzeit ändern: nicht zwischenspeichern (ttl 0).
-                self.reply(id: id, result: modern ? Self.modernResult(["tools": tools], ttl: 0) : ["tools": tools])
-            }
+        case "tools/list": list(.tool, id: id, modern: modern)
+        case "resources/list": list(.resource, id: id, modern: modern)
+        case "prompts/list": list(.prompt, id: id, modern: modern)
+        case "resources/templates/list":
+            // Scripts bieten nur feste Adressen an; manche KI-Apps fragen trotzdem.
+            let result: [String: Any] = ["resourceTemplates": [Any]()]
+            reply(id: id, result: modern ? Self.modernResult(result, ttl: 3_600_000) : result)
         case "tools/call":
             guard let name = params["name"] as? String else {
                 reply(id: id, error: (-32602, "name fehlt"))
                 return
             }
-            let arguments = params["arguments"] as? [String: Any] ?? [:]
-            let call = OpenCall(progressToken: meta["progressToken"])
-            let key = Self.key(id)
-            lock.withLock { open[key] = call }
-            work.async {
-                let result = self.call(name, arguments, call)
-                self.lock.withLock { self.open[key] = nil }
-                // Auf eine abgebrochene Anfrage antwortet der Server nicht (MCP „cancellation“).
-                if !call.isCancelled { self.reply(id: id, result: modern ? Self.modernResult(result) : result) }
+            run(.tool, name, params, id: id) { answer in
+                // Fehler eines Werkzeugs sind ein Ergebnis: Die KI soll sie lesen und darauf eingehen.
+                var result: [String: Any] = ["content": answer["content"] as? [Any] ?? [], "isError": answer["isError"] as? Bool ?? false]
+                result["structuredContent"] = answer["structuredContent"]
+                self.reply(id: id, result: modern ? Self.modernResult(result) : result)
+            }
+        case "resources/read":
+            guard let uri = params["uri"] as? String else {
+                reply(id: id, error: (-32602, "uri fehlt"))
+                return
+            }
+            run(.resource, uri, params, id: id) { answer in
+                guard let contents = answer["contents"] as? [[String: Any]] else {
+                    let unknown = answer["unknown"] as? Bool == true
+                    let code = unknown ? (modern ? -32602 : MCPProtocol.legacyResourceNotFound) : -32603
+                    self.reply(id: id, error: (code, Self.errorText(answer)), data: ["uri": uri])
+                    return
+                }
+                let result: [String: Any] = ["contents": contents.map { $0.merging(["uri": uri]) { $1 } }]
+                self.reply(id: id, result: modern ? Self.modernResult(result, ttl: 0) : result)
+            }
+        case "prompts/get":
+            guard let name = params["name"] as? String else {
+                reply(id: id, error: (-32602, "name fehlt"))
+                return
+            }
+            run(.prompt, name, params, id: id) { answer in
+                guard let messages = answer["messages"] as? [[String: Any]] else {
+                    self.reply(id: id, error: (answer["unknown"] as? Bool == true ? -32602 : -32603, Self.errorText(answer)))
+                    return
+                }
+                var result: [String: Any] = ["messages": messages]
+                result["description"] = self.lock.withLock { self.exposed[.prompt]?[name]?.definition["description"] }
+                self.reply(id: id, result: modern ? Self.modernResult(result) : result)
             }
         default:
             reply(id: id, error: (-32601, "Method not found: \(method)"))
         }
+    }
+
+    /// Alle drei Arten immer melden: Scripts können jederzeit etwas anbieten, die Fähigkeiten stehen aber nur einmal am Anfang fest.
+    private static var capabilities: [String: Any] {
+        Dictionary(uniqueKeysWithValues: ToolOffer.Kind.allCases.map { ($0.list, ["listChanged": true]) })
+    }
+
+    private func list(_ kind: ToolOffer.Kind, id: Any, modern: Bool) {
+        work.async {
+            let list = self.refresh()[kind]
+            self.lock.withLock { self.signatures[kind] = Self.signature(list) }
+            // Die Liste kann sich jederzeit ändern: nicht zwischenspeichern (ttl 0).
+            self.reply(id: id, result: modern ? Self.modernResult([kind.list: list], ttl: 0) : [kind.list: list])
+        }
+    }
+
+    /// Führt eine Anfrage an ein Script oder die App aus; sie lässt sich bis zur Antwort abbrechen.
+    private func run(_ kind: ToolOffer.Kind, _ name: String, _ params: [String: Any], id: Any, done: @escaping ([String: Any]) -> Void) {
+        let arguments = params["arguments"] as? [String: Any] ?? [:]
+        let call = OpenCall(progressToken: (params["_meta"] as? [String: Any])?["progressToken"])
+        let key = Self.key(id)
+        lock.withLock { open[key] = call }
+        work.async {
+            let answer = self.call(kind, name, arguments, call)
+            self.lock.withLock { self.open[key] = nil }
+            // Auf eine abgebrochene Anfrage antwortet der Server nicht (MCP „cancellation“).
+            if !call.isCancelled { done(answer) }
+        }
+    }
+
+    private static func errorText(_ answer: [String: Any]) -> String {
+        (answer["content"] as? [[String: Any]])?.first?["text"] as? String ?? "Internal error"
     }
 
     private static var serverInfo: [String: Any] { ["name": "scriptx", "title": "ScriptX", "version": HostDispatcher.hostVersion] }
@@ -198,18 +258,18 @@ public final class MCPServer: @unchecked Sendable {
         String(localized: "ScriptX führt Scriptable-kompatible JavaScript-Scripts auf dem Mac aus. Werkzeuge mit scriptx_ gehören zu ScriptX selbst (Scripts lesen, ausführen, Änderungen vorschlagen – je nachdem, was der Nutzer eingeschaltet hat), alle anderen bieten Scripts an. Die Liste ändert sich, wenn Scripts starten oder enden.", bundle: .module)
     }
 
-    // MARK: Werkzeuge
+    // MARK: Angebote
 
     private struct Candidate {
         let script: String
         let server: String
         let route: Route
-        let tools: [[String: Any]]
+        let offer: ToolOffer
     }
 
-    /// Fragt alle Sockets ab, liest die Liste der App dazu und baut die Werkzeugliste neu.
+    /// Fragt alle Sockets ab, liest die Liste der App dazu und baut die Listen neu.
     @discardableResult
-    func refresh() -> [[String: Any]] {
+    func refresh() -> ToolOffer {
         let catalog = ToolCatalog.read(directory: directory)
         var candidates: [Candidate] = []
         for socket in sockets() {
@@ -219,91 +279,113 @@ public final class MCPServer: @unchecked Sendable {
                 guard let id = server["id"] as? String else { continue }
                 let name = server["name"] as? String ?? ""
                 candidates.append(Candidate(script: server["script"] as? String ?? name, server: name, route: .live(socket: socket, server: id),
-                                            tools: server["tools"] as? [[String: Any]] ?? []))
+                                            offer: ToolOffer(server)))
             }
         }
-        // Läuft ein Script schon, gelten seine aktuellen Werkzeuge, sonst die zuletzt bekannten.
+        // Läuft ein Script schon, gilt sein aktuelles Angebot, sonst die zuletzt bekannten.
         let live = Set(candidates.map(\.script))
         for s in catalog.scripts where !live.contains(s.script) {
-            candidates.append(Candidate(script: s.script, server: s.name, route: .app(script: s.script), tools: s.tools))
+            candidates.append(Candidate(script: s.script, server: s.name, route: .app(script: s.script), offer: s.offer))
         }
         // Feste Reihenfolge, unabhängig davon, welcher Prozess zuerst antwortet.
         candidates = candidates.enumerated().sorted { ($0.element.script, $0.offset) < ($1.element.script, $1.offset) }.map(\.element)
 
         return lock.withLock {
-            var found: [String: Exposed] = [:]
-            var list: [[String: Any]] = []
-            for tool in BuiltinTool.allCases where catalog.builtin.contains(tool.group) {
-                found[tool.rawValue] = Exposed(tool: tool.rawValue, route: .app(script: nil), definition: tool.definition)
-                list.append(tool.definition)
-            }
-            for c in candidates {
-                for tool in c.tools {
-                    guard let original = tool["name"] as? String else { continue }
-                    var key = c.script + "\u{0}" + original
-                    // Dasselbe Script läuft zweimal: Der zweite Lauf bekommt eigene Namen.
-                    if let taken = names[key], found[taken] != nil {
-                        guard case .live(_, let id) = c.route else { continue }
-                        key += "\u{0}" + id
+            var offer = ToolOffer()
+            for tool in BuiltinTool.allCases where catalog.builtin.contains(tool.group) { offer.tools.append(tool.definition) }
+            var found: [ToolOffer.Kind: [String: Exposed]] = [:]
+            found[.tool] = Dictionary(uniqueKeysWithValues: offer.tools.compactMap { definition in
+                (definition["name"] as? String).map { ($0, Exposed(name: $0, route: .app(script: nil), definition: definition)) }
+            })
+            for kind in ToolOffer.Kind.allCases {
+                for c in candidates {
+                    for var definition in c.offer[kind] {
+                        guard let original = definition["name"] as? String else { continue }
+                        var key = c.script + "\u{0}" + original
+                        // Dasselbe Script läuft zweimal: Der zweite Lauf bekommt eigene Namen.
+                        if let taken = names[kind]?[key], found[kind]?[taken] != nil {
+                            guard case .live(_, let id) = c.route else { continue }
+                            key += "\u{0}" + id
+                        }
+                        let name = exposedName(kind, kind == .resource ? Self.uri(script: c.script, name: original) : original, key: key)
+                        definition[kind == .resource ? "uri" : "name"] = name
+                        let description = definition["description"] as? String ?? ""
+                        let origin = String(localized: "aus dem ScriptX-Script „\(c.server)“", bundle: .module)
+                        definition["description"] = description.isEmpty ? origin : "\(description) (\(origin))"
+                        found[kind, default: [:]][name] = Exposed(name: original, route: c.route, definition: definition)
+                        switch kind {
+                        case .tool: offer.tools.append(definition)
+                        case .resource: offer.resources.append(definition)
+                        case .prompt: offer.prompts.append(definition)
+                        }
                     }
-                    let name = exposedName(original, key: key)
-                    var definition = tool
-                    definition["name"] = name
-                    let description = tool["description"] as? String ?? ""
-                    let origin = String(localized: "aus dem ScriptX-Script „\(c.server)“", bundle: .module)
-                    definition["description"] = description.isEmpty ? origin : "\(description) (\(origin))"
-                    found[name] = Exposed(tool: original, route: c.route, definition: definition)
-                    list.append(definition)
                 }
             }
             exposed = found
-            return list
+            return offer
         }
     }
 
-    /// Name für ein Werkzeug (nur mit gehaltener Sperre). Ist der eigene Name schon vergeben – auch an ein Script,
+    /// Adresse einer Ressource. Eigenes Schema: `scriptx://` startet Scripts und soll hier nicht mitspielen.
+    static func uri(script: String, name: String) -> String {
+        var allowed = CharacterSet(charactersIn: "-._~")
+        allowed.insert(charactersIn: "a"..."z")
+        allowed.insert(charactersIn: "A"..."Z")
+        allowed.insert(charactersIn: "0"..."9")
+        return "script://\(script.addingPercentEncoding(withAllowedCharacters: allowed) ?? script)/\(name)"
+    }
+
+    /// Name nach außen (nur mit gehaltener Sperre). Ist der eigene Name schon vergeben – auch an ein Script,
     /// das inzwischen beendet ist –, bekommt das spätere eine Nummer.
-    private func exposedName(_ original: String, key: String) -> String {
-        if let known = names[key] { return known }
-        let taken = Set(names.values).union(BuiltinTool.allCases.map(\.rawValue))
+    private func exposedName(_ kind: ToolOffer.Kind, _ original: String, key: String) -> String {
+        if let known = names[kind]?[key] { return known }
+        var taken = Set((names[kind] ?? [:]).values)
+        if kind == .tool { taken.formUnion(BuiltinTool.allCases.map(\.rawValue)) }
         var name = original
         var n = 2
         while taken.contains(name) {
-            name = "\(original.prefix(60))_\(n)"
+            name = "\(kind == .resource ? original : String(original.prefix(60)))_\(n)"
             n += 1
         }
-        names[key] = name
+        names[kind, default: [:]][key] = name
         return name
     }
 
-    /// Hat sich die Liste geändert, erfährt es die KI-App (notifications/tools/list_changed): nach `initialize` ohne Weiteres,
+    /// Hat sich eine Liste geändert, erfährt es die KI-App (notifications/…/list_changed): nach `initialize` ohne Weiteres,
     /// in der neuen Fassung über ihre Abos. Hört gerade niemand zu, bleibt die Änderung vorgemerkt.
     func checkForChanges() {
-        let after = Self.signature(refresh())
-        lock.withLock {
-            guard let known = signature, known != after else { return }
-            let listening = subscriptions.values.filter(\.tools).map(\.id)
-            guard initialized || !listening.isEmpty else { return }
-            signature = after
-            let method = "notifications/tools/list_changed"
-            if initialized { send(Self.encode(["jsonrpc": "2.0", "method": method])) }
-            for id in listening {
-                send(Self.encode(["jsonrpc": "2.0", "method": method, "params": ["_meta": [MCPProtocol.subscriptionKey: id]]]))
+        let now = refresh()
+        for kind in ToolOffer.Kind.allCases {
+            let after = Self.signature(now[kind])
+            lock.withLock {
+                guard let known = signatures[kind], known != after else { return }
+                let listening = subscriptions.values.filter { $0.kinds.contains(kind) }.map(\.id)
+                guard initialized || !listening.isEmpty else { return }
+                signatures[kind] = after
+                let method = "notifications/\(kind.list)/list_changed"
+                if initialized { send(Self.encode(["jsonrpc": "2.0", "method": method])) }
+                for id in listening {
+                    send(Self.encode(["jsonrpc": "2.0", "method": method, "params": ["_meta": [MCPProtocol.subscriptionKey: id]]]))
+                }
             }
         }
     }
 
-    private func call(_ name: String, _ arguments: [String: Any], _ open: OpenCall) -> [String: Any] {
+    /// Antwort des Scripts; `isError` mit Text in `content`, `unknown` = dieses Angebot oder die Angaben dazu passen nicht.
+    private func call(_ kind: ToolOffer.Kind, _ name: String, _ arguments: [String: Any], _ open: OpenCall) -> [String: Any] {
         var problem: String?
         // Ein zweiter Versuch, falls das Script oder ScriptX seit der letzten Abfrage endete; dann wurde noch nichts ausgeführt.
         for attempt in 0..<2 {
-            var target = attempt == 0 ? lock.withLock { exposed[name] } : nil
+            var target = attempt == 0 ? lock.withLock { exposed[kind]?[name] } : nil
             if target == nil {
                 refresh()
-                target = lock.withLock { exposed[name] }
+                target = lock.withLock { exposed[kind]?[name] }
             }
             guard let target else { break }
-            var message: [String: Any] = ["tool": target.tool, "arguments": arguments, "call": open.token, "wantsProgress": open.progressToken != nil]
+            if let missing = Self.missingArgument(kind, target.definition, arguments) {
+                return Self.unknown(String(localized: "Für „\(name)“ fehlt die Angabe „\(missing)“.", bundle: .module))
+            }
+            var message: [String: Any] = ["kind": kind.rawValue, "tool": target.name, "arguments": arguments, "call": open.token, "wantsProgress": open.progressToken != nil]
             let socket: String
             switch target.route {
             case .live(let path, let server):
@@ -326,16 +408,26 @@ public final class MCPServer: @unchecked Sendable {
                     continue
                 }
                 if let error = answer["error"] as? String { return AIToolsHost.failure(error) }
-                var result: [String: Any] = ["content": answer["content"] as? [Any] ?? [], "isError": (answer["isError"] as? Bool) ?? false]
-                result["structuredContent"] = answer["structuredContent"]
-                return result
+                return answer
             } catch let e as LocalSocket.ConnectFailure {
                 problem = String(localized: "ScriptX ist nicht erreichbar: \(e.description)", bundle: .module)
             } catch {
                 return AIToolsHost.failure(String(localized: "ScriptX ist nicht erreichbar: \(String(describing: error))", bundle: .module))
             }
         }
-        return AIToolsHost.failure(problem ?? String(localized: "Werkzeug „\(name)“ gibt es nicht (mehr). Läuft das Script noch?", bundle: .module))
+        return Self.unknown(problem ?? String(localized: "„\(name)“ gibt es nicht (mehr). Läuft das Script noch?", bundle: .module))
+    }
+
+    private static func unknown(_ text: String) -> [String: Any] {
+        AIToolsHost.failure(text).merging(["unknown": true]) { $1 }
+    }
+
+    /// Pflichtangabe eines Prompts, die fehlt. Werkzeuge prüft die KI-App selbst gegen das Schema.
+    private static func missingArgument(_ kind: ToolOffer.Kind, _ definition: [String: Any], _ arguments: [String: Any]) -> String? {
+        guard kind == .prompt else { return nil }
+        return (definition["arguments"] as? [[String: Any]] ?? []).first { a in
+            a["required"] as? Bool == true && (a["name"] as? String).map { arguments[$0] == nil } ?? false
+        }?["name"] as? String
     }
 
     private func progress(_ p: [String: Any], _ open: OpenCall) {
