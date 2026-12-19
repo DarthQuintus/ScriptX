@@ -122,6 +122,17 @@ tools.add({
 
 ScriptX waits 5 minutes for an answer; every progress report extends that.
 
+**Structured results:** with `returns` (a JSON schema with `type: "object"`) you describe what a tool returns. The AI app then gets the result
+as data too, not only as text. `run` must return an object with all `required` fields:
+
+```js
+tools.add({
+  name: "today",
+  returns: { type: "object", properties: { kcal: { type: "number" } }, required: ["kcal"] },
+  run: () => ({ kcal: 1850 }),
+})
+```
+
 **On demand:** right-click the tile › **Run Automatically…** › **Offer tools on demand**. The AI app then always sees the tools, and ScriptX starts
 the script only when one is called (`config.runsForTools` is `true`). After 2 minutes without a call ScriptX closes the tools again, so keep
 anything that should last in a file or the keychain. Call `open()` in this case too, and don't show windows at the start.
@@ -147,7 +158,7 @@ Enter a name, the command (from the server's instructions, e.g. `npx -y @modelco
 
 ```js
 const github = new MCPClient("github")
-const tools = await github.listTools()      // [{name, description, parameters, readOnly, destructive}]
+const tools = await github.listTools()      // [{name, description, parameters, returns, readOnly, destructive}]
 const r = await github.callTool("search_repositories", { query: "scriptable widget" })
 console.log(r.text)                         // r.images: [Image], r.data: structured data or null
 ```
@@ -156,6 +167,8 @@ console.log(r.text)                         // r.images: [Image], r.data: struct
   tools of that server. Revoke it under **Settings › Security**.
 - Errors carry `e.code`: `not_found` (server not added), `cancelled` (not allowed), `tool_error` (the tool reports an error, text in
   `e.message`), `host_error` (the server does not start or answer).
+- A call fails when neither an answer nor progress arrives for 5 minutes. To follow long calls, pass
+  `callTool(name, args, { onProgress: (p) => console.log(p.progress, p.total, p.message) })`; `total` and `message` can be `null`, and not every server reports progress.
 - The server starts with the first call and ends with the run (earlier with `github.close()`). In a widget this means it starts anew on every refresh.
 - `await MCPClient.servers()` lists the names you added; `ScriptX.supports("mcp")` tells whether this version can do it.
 - Only servers that run as a program on your Mac (stdio) work, not addresses on the network. The values of the variables are in the keychain; scripts cannot read them.

@@ -13,10 +13,12 @@ async function run(source, hostOpts = {}) {
 
 const github = {
   tools: [
-    { name: 'suchen', description: 'Sucht', inputSchema: { type: 'object', properties: { q: { type: 'string' } } }, annotations: { readOnlyHint: true } },
+    { name: 'suchen', description: 'Sucht', inputSchema: { type: 'object', properties: { q: { type: 'string' } } }, annotations: { readOnlyHint: true }, outputSchema: { type: 'object' } },
     { name: 'leer' },
   ],
-  call: (tool, args) => {
+  call: (tool, args, report) => {
+    report({ progress: 1, total: 4, message: 'los' });
+    report({ progress: 2 });
     if (tool === 'kaputt') return { content: [{ type: 'text', text: 'geht nicht' }], isError: true };
     if (tool === 'stumm') return { isError: true };
     return {
@@ -38,8 +40,8 @@ test('MCPClient: Server, Werkzeuge, Aufruf', async () => {
   `, { mcpServers: { github } });
   ok(result.ok);
   eq(logs, ['github', JSON.stringify([
-    { name: 'suchen', description: 'Sucht', parameters: { type: 'object', properties: { q: { type: 'string' } } }, readOnly: true, destructive: null },
-    { name: 'leer', description: '', parameters: { type: 'object', properties: {} }, readOnly: null, destructive: null },
+    { name: 'suchen', description: 'Sucht', parameters: { type: 'object', properties: { q: { type: 'string' } } }, returns: { type: 'object' }, readOnly: true, destructive: null },
+    { name: 'leer', description: '', parameters: { type: 'object', properties: {} }, returns: null, readOnly: null, destructive: null },
   ]), 'Suche x\nAnhang 1 3 2']);
   eq(host.state.calls.filter((c) => c.name === 'mcp.close').map((c) => c.params), [{ server: 'github' }]);
 });
@@ -53,6 +55,18 @@ test('MCPClient: Fehler', async () => {
     try { await c.callTool("kaputt") } catch (e) { console.log(e.message) }
   `, { mcpServers: { github } });
   eq(logs, ['TypeError -', 'TypeError -', 'TypeError -', 'Error tool_error', 'Error tool_error', 'HostError not_found', 'geht nicht']);
+});
+
+test('MCPClient: Fortschritt', async () => {
+  const { logs, host } = await run(`
+    const c = new MCPClient("github")
+    await c.callTool("suchen", { q: "x" }, { onProgress: (p) => console.log(p.progress, p.total, p.message) })
+    await c.callTool("suchen", { q: "x" }, { onProgress: () => { throw new Error("ups") } })
+    await c.callTool("suchen", { q: "x" })
+    try { await c.callTool("suchen", {}, { onProgress: 1 }) } catch (e) { console.log(e.name) }
+  `, { mcpServers: { github } });
+  eq(logs, ['1 4 los', '2 null null', 'MCPClient suchen: Error: ups', 'MCPClient suchen: Error: ups', 'TypeError']);
+  eq(host.state.calls.filter((c) => c.name === 'mcp.callTool').map((c) => typeof c.params.progress), ['string', 'string', 'object']);
 });
 
 test('MCPClient: ohne Fähigkeit', async () => {

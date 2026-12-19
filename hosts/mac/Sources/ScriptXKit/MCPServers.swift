@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Ein fremder MCP-Server, den Scripts mit `MCPClient` nutzen dürfen: ein Programm auf diesem Mac (stdio).
 public struct MCPServerConfig: Identifiable, Equatable, Sendable {
@@ -166,15 +167,35 @@ public enum MCPServers {
             values[variable] = value
         }
         try Task.checkCancellation()
-        let connection = MCPConnection(name: config.name, process: try config.process(values: values, folder: folder))
+        func open(probe: Bool) async throws -> MCPConnection {
+            let connection = MCPConnection(name: config.name, process: try config.process(values: values, folder: folder))
+            do {
+                try await connection.open(probe: probe)
+            } catch {
+                connection.close()
+                throw error
+            }
+            return connection
+        }
+        let known = legacyCommands.withLock { $0.contains(config.command) }
         do {
-            try await connection.open()
+            let connection: MCPConnection
+            do {
+                connection = try await open(probe: !known)
+            } catch is MCPConnection.ProbeEnded {
+                connection = try await open(probe: false)
+            }
+            if connection.isLegacy { legacyCommands.withLock { _ = $0.insert(config.command) } }
+            return connection
         } catch {
-            connection.close()
+            // Vielleicht spricht er inzwischen die neue Fassung: beim nächsten Mal wieder fragen.
+            legacyCommands.withLock { _ = $0.remove(config.command) }
             throw error
         }
-        return connection
     }
+
+    /// Server mit alter Protokollfassung, gemerkt bis zum Ende von ScriptX: Die Frage nach der neuen kostet bei manchen einige Sekunden.
+    private static let legacyCommands = OSAllocatedUnfairLock(initialState: Set<String>())
 }
 
 /// Fehler für die Einstellungen der App.

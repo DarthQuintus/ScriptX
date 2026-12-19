@@ -228,7 +228,7 @@ declare class MCPClient {
   constructor(server?: any);
   server: string;
   listTools(): Promise<any[]>;
-  callTool(name?: string, args?: any): Promise<any>;
+  callTool(name?: string, args?: any, options?: any): Promise<any>;
   close(): void;
   static servers(): Promise<string[]>;
 }

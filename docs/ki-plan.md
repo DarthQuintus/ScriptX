@@ -159,12 +159,22 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
 - `new MCPClient("name")`: `listTools()`, `callTool(name, args)` → `{text, images, data}`, `close()`, `MCPClient.servers()`; Host-Aufrufe `mcp.*`, Fähigkeit `mcp`.
 - Nur lokale Server (stdio), eingetragen vom Nutzer (Einstellungen › KI › MCP-Server für Scripts: Name, Befehl ohne Shell, Umgebungsvariablen mit Werten im Schlüsselbund).
   Freigabe je Script und Server; sie verfällt, wenn sich der Befehl ändert oder der Server entfernt wird. In der CLI ohne Rückfrage (wie bei `AI`).
-- Nicht umgesetzt: Server im Netz (HTTP, Anmeldung), Ressourcen, Prompts, Fortschritt, `list_changed`, Freigabe einzelner Werkzeuge.
+- Nicht umgesetzt: Server im Netz (HTTP, Anmeldung), Ressourcen, Prompts, `list_changed`, Freigabe einzelner Werkzeuge.
 - Geprüft mit nachgebautem Server (`MCPClientTests`) und in einer Test-Kopie der App mit `scriptx mcp` als Server: eintragen, prüfen, Rückfrage, Aufruf, Freigabe unter Sicherheit.
 - Getestet mit einem fremden Programm und vom Nutzer abgeschlossen (2026-12-19): SolidCraft als MCP-Server, Anwendungsfall
   [usecases/mcp-solidcraft.md](usecases/mcp-solidcraft.md). In der App: Server eingetragen, Freigabe erteilt, Werkzeug `batch` aufgerufen.
   Ganzer Ablauf mit Dateien und Bild nur über die CLI (`--no-ui`); die Fenster der überarbeiteten Fassung von `Sortierkasten.js` sind nicht geprüft.
   Nicht geprüft: Server über `npx` und Umgebungsvariablen mit echtem Schlüsselbund.
+
+**Protokoll und Ergebnisse 2026-12-19** (K4d):
+- `MCPProtocol`: neue Fassung 2026-07-28 (ohne `initialize`, Angaben je Anfrage in `_meta`, `server/discover`, `subscriptions/listen`, `resultType`) neben
+  2025-11-25 und älter. Der Server erkennt die Fassung an jeder Anfrage. Der Client fragt erst mit `server/discover`; bei einem Fehler folgt `initialize`,
+  bei 5 s Schweigen laufen beide, beendet sich der Server daran, startet er neu und bekommt gleich `initialize` (gemerkt bis zum Ende von ScriptX).
+- `AITools`: `returns` → `outputSchema`/`structuredContent` (nur Objekte, Pflichtfelder der obersten Ebene geprüft). `MCPClient.listTools()` liefert `returns`.
+- `MCPClient.callTool(…, { onProgress })`, Ereignis `mcp.progress`; Fortschritt verlängert die 5 Minuten auch ohne `onProgress`.
+- Geprüft mit Claude Code 2.1.341 (`claude -p`, `MCP_SDK_GENERATION=v2`): neue Fassung ausgehandelt, Abo, Fortschritt und `structuredContent` kamen an.
+  In der Claude-App noch nicht geprüft.
+- Nicht umgesetzt: Ressourcen, Prompts, Rückfragen (Elicitation), MCP Apps, Server im Netz. Sampling, Roots und Logging sind seit 2026-07-28 veraltet.
 
 **Geprüft am 2026-12-12 in Claude Code** (`claude mcp add`): `notizen_lesen` lieferte die Liste; `notiz_vorschlagen` zeigte den Alert,
 der Nutzer übernahm, die Notiz stand danach in der Liste. Werkzeuge, die erst während der Sitzung kamen, übernahm Claude Code (`list_changed`).

@@ -229,7 +229,7 @@ class AITools(name)
 class MCPClient(server)
   server: string
   listTools(): Promise<object[]>
-  callTool(name, args): Promise<object>
+  callTool(name, args, options): Promise<object>
   close()
   static servers(): Promise<string[]>
 

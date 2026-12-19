@@ -91,6 +91,60 @@ final class AIToolsTests: XCTestCase {
         XCTAssertEqual(empty?.count, 0)
     }
 
+    /// Neue Protokollfassung (2026-07-28): ohne `initialize`, Änderungen über `subscriptions/listen`.
+    func testModernProtocol() throws {
+        let registry = ToolRegistry(directory: socketDir)
+        try registry.add(id: "A", name: "Kcal", tools: [["name": "heute", "inputSchema": ["type": "object"], "outputSchema": ["type": "object"]]]) { call in
+            call.finish(["content": [], "isError": false, "structuredContent": ["kcal": 5]])
+        }
+        defer { registry.remove(id: "A") }
+        let client = Client(directory: socketDir)
+        func meta(_ version: String = "2026-07-28") -> [String: Any] {
+            ["_meta": ["io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientCapabilities": [String: Any]()] as [String: Any]]
+        }
+        func code(_ answer: [String: Any]?) -> Int? { (answer?["error"] as? [String: Any])?["code"] as? Int }
+
+        let discover = client.request(1, "server/discover", meta())?["result"] as? [String: Any]
+        XCTAssertEqual(discover?["supportedVersions"] as? [String], ["2026-07-28"])
+        XCTAssertEqual(discover?["resultType"] as? String, "complete")
+        XCTAssertEqual(code(client.request(2, "server/discover")), -32602)
+        let wrong = client.request(3, "tools/list", meta("1900-01-01"))
+        XCTAssertEqual(code(wrong), -32022)
+        XCTAssertEqual(((wrong?["error"] as? [String: Any])?["data"] as? [String: Any])?["supported"] as? [String], ["2026-07-28"])
+        XCTAssertEqual(code(client.request(4, "ping", meta())), -32601)
+
+        let list = client.request(5, "tools/list", meta())?["result"] as? [String: Any]
+        XCTAssertEqual(list?["ttlMs"] as? Int, 0)
+        XCTAssertEqual(list?["cacheScope"] as? String, "private")
+        XCTAssertNotNil((list?["tools"] as? [[String: Any]])?.first?["outputSchema"])
+        let call = client.request(6, "tools/call", meta().merging(["name": "heute"]) { $1 })?["result"] as? [String: Any]
+        XCTAssertEqual((call?["structuredContent"] as? [String: Any])?["kcal"] as? Int, 5)
+        XCTAssertEqual(call?["resultType"] as? String, "complete")
+
+        // Eine Änderung vor dem Abo geht nicht verloren.
+        func changes() -> [[String: Any]] { client.lock.withLock { client.lines.filter { $0["method"] as? String == "notifications/tools/list_changed" } } }
+        registry.update(id: "A", tools: [["name": "morgen", "inputSchema": ["type": "object"]]])
+        client.server.checkForChanges()
+        XCTAssertEqual(changes().count, 0)
+        XCTAssertNil(client.request(7, "subscriptions/listen", meta().merging(["notifications": ["toolsListChanged": true]]) { $1 }, timeout: 0.1))
+        XCTAssertEqual(client.lock.withLock { client.lines.last?["method"] as? String }, "notifications/subscriptions/acknowledged")
+        client.server.checkForChanges()
+        client.server.checkForChanges()
+        XCTAssertEqual(changes().count, 1)
+        let id = ((changes().first?["params"] as? [String: Any])?["_meta"] as? [String: Any])?["io.modelcontextprotocol/subscriptionId"] as? Int
+        XCTAssertEqual(id, 7)
+
+        // Abgemeldet: keine Meldung mehr, auch keine Antwort am Ende.
+        client.server.handle(line: #"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}"#)
+        registry.update(id: "A", tools: [])
+        client.server.checkForChanges()
+        XCTAssertEqual(changes().count, 1)
+        XCTAssertNil(client.request(8, "subscriptions/listen", meta(), timeout: 0.1))
+        client.server.endSubscriptions()
+        XCTAssertEqual(client.lock.withLock { client.lines.compactMap { $0["result"] == nil ? nil : $0["id"] as? Int }.suffix(1) }, [8])
+        XCTAssertFalse(client.lock.withLock { client.lines.contains { $0["id"] as? Int == 7 } })
+    }
+
     func testStaleSocketIsRemoved() throws {
         try FileManager.default.createDirectory(atPath: socketDir, withIntermediateDirectories: true)
         // Prozess 999999 gibt es nicht: Die Datei ist ein Überbleibsel.
@@ -107,7 +161,7 @@ final class AIToolsTests: XCTestCase {
         const tools = new AITools()
         let calls = 0
         tools.add({ name: "addiere", description: "Summe", parameters: { type: "object", properties: { a: { type: "number" }, b: { type: "number" } } },
-          run: async ({ a, b }) => { calls++; return { summe: a + b } } })
+          returns: { type: "object", required: ["summe"] }, run: async ({ a, b }) => { calls++; return { summe: a + b } } })
         tools.add({ name: "fehler", run: () => { throw new Error("kaputt") } })
         tools.add({ name: "ende", run: () => { Timer.schedule(50, false, () => tools.close()); return "tschüss" } })
         tools.open()
@@ -133,6 +187,9 @@ final class AIToolsTests: XCTestCase {
 
         let sum = client.request(2, "tools/call", ["name": "addiere", "arguments": ["a": 2, "b": 3]])?["result"] as? [String: Any]
         XCTAssertEqual((sum?["content"] as? [[String: Any]])?.first?["text"] as? String, "{\n  \"summe\": 5\n}")
+        XCTAssertEqual((sum?["structuredContent"] as? [String: Any])?["summe"] as? Int, 5)
+        XCTAssertNotNil(tools[0]["outputSchema"])
+        XCTAssertNil(tools[1]["outputSchema"])
         let failed = client.request(3, "tools/call", ["name": "fehler"])?["result"] as? [String: Any]
         XCTAssertEqual(failed?["isError"] as? Bool, true)
         XCTAssertEqual((failed?["content"] as? [[String: Any]])?.first?["text"] as? String, "kaputt")

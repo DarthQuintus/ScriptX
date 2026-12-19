@@ -20,6 +20,28 @@ function toolContent(value) {
   return [{ type: 'text', text: JSON.stringify(value, null, 2) }];
 }
 
+/** JSON-Schema für das Ergebnis (`returns`); MCP verlangt ein Objekt. */
+function checkReturns(tool, name) {
+  const schema = tool.returns ?? null;
+  if (schema === null) return null;
+  if (typeof schema !== 'object' || schema.type !== 'object') {
+    throw new TypeError(msg('{0}: returns von „{1}“ muss ein JSON-Schema mit type "object" sein.', 'AITools.add', name));
+  }
+  return JSON.parse(JSON.stringify(schema));
+}
+
+/** Ergebnis eines Werkzeugs mit `returns`: einfaches Objekt mit allen Pflichtfeldern – sonst lehnt die KI-App es ab. */
+function structuredResult(value, tool) {
+  const plain = value !== null && typeof value === 'object' && !(value instanceof Image) && !(value instanceof Data);
+  const data = plain ? JSON.parse(JSON.stringify(value)) : null;
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new TypeError(msg('„{0}“ muss ein Objekt zurückgeben (siehe returns).', tool.name));
+  }
+  const missing = (Array.isArray(tool.returns.required) ? tool.returns.required : []).filter((key) => !(key in data));
+  if (missing.length) throw new TypeError(msg('Im Ergebnis von „{0}“ fehlt: {1}', tool.name, missing.join(', ')));
+  return data;
+}
+
 export function createAIToolsClass(bridge, nextId, scriptName) {
   const served = new Map(); // id → AITools
   const running = new Map(); // Kennung des Aufrufs → Abbrechen
@@ -66,8 +88,8 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
     };
   }
 
-  function answerCall(call, content, isError) {
-    try { bridge.callSync('tools.result', { call, content, isError }); } catch { /* Lauf schon beendet */ }
+  function answerCall(call, content, isError, structuredContent = null) {
+    try { bridge.callSync('tools.result', { call, content, isError, structuredContent }); } catch { /* Lauf schon beendet */ }
   }
 
   /** Werkzeuge, die KI-Apps aufrufen dürfen, solange das Script läuft. */
@@ -83,10 +105,12 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
     /** Namen der Werkzeuge */
     get tools() { return [...this._tools.keys()]; }
 
-    /** {name, description, parameters (JSON-Schema), readOnly, destructive, run: async (args, call) => Text | Image | Data | Objekt}
-     *  readOnly/destructive sind Hinweise für die KI-App (fragt sie vorher nach?); call: isCancelled, onCancel(fn), progress(0–1, Text) */
+    /** {name, description, parameters (JSON-Schema), returns (JSON-Schema), readOnly, destructive, run: async (args, call) => Text | Image | Data | Objekt}
+     *  readOnly/destructive sind Hinweise für die KI-App (fragt sie vorher nach?); call: isCancelled, onCancel(fn), progress(0–1, Text);
+     *  mit returns ist das Ergebnis immer ein Objekt, das die KI-App auch als Daten bekommt */
     add(tool) {
       const t = checkAITool(tool, 'AITools.add');
+      t.returns = checkReturns(tool, t.name);
       this._tools.set(t.name, t);
       this._update();
       return this;
@@ -121,7 +145,7 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
     }
 
     _list() {
-      return [...this._tools.values()].map((t) => ({ name: t.name, description: t.description, parameters: t.parameters, readOnly: t.readOnly, destructive: t.destructive }));
+      return [...this._tools.values()].map((t) => ({ name: t.name, description: t.description, parameters: t.parameters, returns: t.returns, readOnly: t.readOnly, destructive: t.destructive }));
     }
 
     _update() {
@@ -131,17 +155,20 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
     async _handle(d) {
       const tool = this._tools.get(d.tool);
       let content;
+      let data = null;
       let isError = false;
       try {
         if (!tool) throw new Error(msg('Unbekanntes Werkzeug: {0}', d.tool));
-        content = toolContent(await tool.run(d.arguments ?? {}, callContext(d.call, tool.name)));
+        const value = await tool.run(d.arguments ?? {}, callContext(d.call, tool.name));
+        if (tool.returns) data = structuredResult(value, tool);
+        content = toolContent(data ?? value);
       } catch (e) {
         isError = true;
         content = [{ type: 'text', text: e && e.message ? e.message : String(e) }];
         if (tool) logCallbackError(bridge, `AITools ${tool.name}`, e);
       }
       running.delete(d.call);
-      answerCall(d.call, content, isError);
+      answerCall(d.call, content, isError, data);
     }
   };
 }

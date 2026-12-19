@@ -106,4 +106,4 @@ export const HOST_CALLS = {
   'widget.present':    { mode: 'async', cap: 'ui' },
 };
 
-export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta', 'ai.tool', 'tools.call', 'tools.cancel'];
+export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta', 'ai.tool', 'tools.call', 'tools.cancel', 'mcp.progress'];

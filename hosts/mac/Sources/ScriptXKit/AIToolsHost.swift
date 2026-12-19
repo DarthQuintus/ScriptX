@@ -29,7 +29,7 @@ public final class ToolCall: @unchecked Sendable {
     public var isCancelled: Bool { lock.withLock { cancelled } }
     public var isFinished: Bool { lock.withLock { answer != nil } }
 
-    /// Antwort im MCP-Format (`content`, `isError`).
+    /// Antwort im MCP-Format (`content`, `isError`, bei Werkzeugen mit `outputSchema` auch `structuredContent`).
     public func finish(_ value: [String: Any]) {
         let first = lock.withLock { () -> Bool in
             guard answer == nil else { return false }
@@ -303,7 +303,9 @@ final class AIToolsHost: @unchecked Sendable {
 
     func result(_ p: [String: Any]) {
         guard let call = p["call"] as? String, let open = lock.withLock({ calls.removeValue(forKey: call) }) else { return }
-        open.call.finish(["content": p["content"] as? [Any] ?? [], "isError": (p["isError"] as? Bool) ?? false])
+        var answer: [String: Any] = ["content": p["content"] as? [Any] ?? [], "isError": (p["isError"] as? Bool) ?? false]
+        answer["structuredContent"] = p["structuredContent"] as? [String: Any]
+        open.call.finish(answer)
     }
 
     func progress(_ p: [String: Any]) {
@@ -352,7 +354,7 @@ final class AIToolsHost: @unchecked Sendable {
         return a.isEmpty ? nil : a
     }
 
-    /// Werkzeugliste prüfen und ins MCP-Format bringen (`parameters` → `inputSchema`).
+    /// Werkzeugliste prüfen und ins MCP-Format bringen (`parameters` → `inputSchema`, `returns` → `outputSchema`).
     static func tools(_ p: [String: Any]) throws -> [[String: Any]] {
         guard let list = p["tools"] as? [[String: Any]] else { throw WireError("invalid_params", "tools fehlt") }
         return try list.map { t in
@@ -364,6 +366,7 @@ final class AIToolsHost: @unchecked Sendable {
                 "description": t["description"] as? String ?? "",
                 "inputSchema": t["parameters"] as? [String: Any] ?? ["type": "object", "properties": [String: Any]()],
             ]
+            definition["outputSchema"] = t["returns"] as? [String: Any]
             if let hints = annotations(readOnly: t["readOnly"] as? Bool, destructive: t["destructive"] as? Bool) { definition["annotations"] = hints }
             return definition
         }

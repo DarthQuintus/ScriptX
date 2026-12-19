@@ -4,10 +4,9 @@ import Foundation
 /// Scripts (`AITools`) einer KI-App bereit (Claude-App, Claude Code, Codex), dazu die eingebauten Werkzeuge der App und
 /// Scripts, die sie bei Bedarf startet (`ToolCatalog`). Läuft ScriptX dafür noch nicht, startet der Server es im Hintergrund. Die Scripts laufen in anderen Prozessen
 /// (App oder CLI); dieser Server findet sie über die Sockets in `ToolRegistry.defaultDirectory`.
-/// Protokoll: JSON-RPC 2.0, eine Nachricht je Zeile (MCP „stdio transport“).
+/// Protokoll: JSON-RPC 2.0, eine Nachricht je Zeile (MCP „stdio transport“). Alte (mit `initialize`) und neue Fassung
+/// (`MCPProtocol.modern`) nebeneinander: Welche gilt, sagt jede Anfrage selbst.
 public final class MCPServer: @unchecked Sendable {
-    static let protocolVersions = ["2025-06-18", "2025-03-26", "2024-11-05"]
-
     enum Route {
         /// Werkzeug eines laufenden Scripts
         case live(socket: String, server: String)
@@ -44,8 +43,11 @@ public final class MCPServer: @unchecked Sendable {
     private let launchApp: @Sendable () -> Void
     /// So lange darf ScriptX zum Starten brauchen.
     var launchTimeout: Double = 20
-    private var signature = ""
+    /// Stand der Liste, den die KI-App kennt (geholt oder gemeldet); nil = noch nie geholt.
+    private var signature: String?
     private var initialized = false
+    /// Offene `subscriptions/listen` (neue Fassung): Schlüssel → Kennung der Anfrage und ob sie die Werkzeugliste betrifft
+    private var subscriptions: [String: (id: Any, tools: Bool)] = [:]
     private let work = DispatchQueue(label: "scriptx.mcp.calls", attributes: .concurrent)
 
     public init(directory: String = ToolRegistry.defaultDirectory, launchApp: @escaping @Sendable () -> Void = MCPServer.openApp,
@@ -75,6 +77,7 @@ public final class MCPServer: @unchecked Sendable {
             server.handle(line: line)
         }
         server.waitForOpenRequests()
+        server.endSubscriptions()
         exit(0)
     }
 
@@ -95,37 +98,95 @@ public final class MCPServer: @unchecked Sendable {
             if method == "notifications/cancelled", let request = params["requestId"] { cancel(Self.key(request)) }
             return
         }
+        let meta = params["_meta"] as? [String: Any] ?? [:]
+        // `initialize` gibt es nur in den alten Fassungen, `server/discover` nur in der neuen.
+        let modern = method != "initialize" && (meta[MCPProtocol.versionKey] != nil || method == "server/discover")
+        if modern {
+            guard let version = meta[MCPProtocol.versionKey] as? String, meta[MCPProtocol.capabilitiesKey] is [String: Any] else {
+                reply(id: id, error: (-32602, "_meta: \(MCPProtocol.versionKey) and \(MCPProtocol.capabilitiesKey) are required"))
+                return
+            }
+            guard version == MCPProtocol.modern else {
+                reply(id: id, error: (MCPProtocol.unsupportedVersion, "Unsupported protocol version"),
+                      data: ["supported": [MCPProtocol.modern], "requested": version])
+                return
+            }
+        }
         switch method {
+        case "server/discover":
+            reply(id: id, result: Self.modernResult([
+                "supportedVersions": [MCPProtocol.modern],
+                "capabilities": ["tools": ["listChanged": true]],
+                "instructions": Self.instructions,
+            ], ttl: 3_600_000))
+        case "subscriptions/listen" where modern:
+            let tools = (params["notifications"] as? [String: Any])?["toolsListChanged"] as? Bool == true
+            let accepted: [String: Any] = tools ? ["toolsListChanged": true] : [:]
+            let params: [String: Any] = ["_meta": [MCPProtocol.subscriptionKey: id], "notifications": accepted]
+            let line = Self.encode(["jsonrpc": "2.0", "method": "notifications/subscriptions/acknowledged", "params": params])
+            // Bestätigen und eintragen in einem: Vor der Bestätigung darf keine Meldung hinausgehen.
+            lock.withLock {
+                subscriptions[Self.key(id)] = (id, tools)
+                send(line)
+            }
         case "initialize":
             let wanted = params["protocolVersion"] as? String ?? ""
             reply(id: id, result: [
-                "protocolVersion": Self.protocolVersions.contains(wanted) ? wanted : Self.protocolVersions[0],
+                "protocolVersion": MCPProtocol.legacy.contains(wanted) ? wanted : MCPProtocol.legacy[0],
                 "capabilities": ["tools": ["listChanged": true]],
-                "serverInfo": ["name": "scriptx", "title": "ScriptX", "version": HostDispatcher.hostVersion],
+                "serverInfo": Self.serverInfo,
                 "instructions": Self.instructions,
             ])
-        case "ping":
+        case "ping" where !modern:
             reply(id: id, result: [:])
         case "tools/list":
-            work.async { self.reply(id: id, result: ["tools": self.refresh()]) }
+            work.async {
+                let tools = self.refresh()
+                self.lock.withLock { self.signature = Self.signature(tools) }
+                // Die Liste kann sich jederzeit ändern: nicht zwischenspeichern (ttl 0).
+                self.reply(id: id, result: modern ? Self.modernResult(["tools": tools], ttl: 0) : ["tools": tools])
+            }
         case "tools/call":
             guard let name = params["name"] as? String else {
                 reply(id: id, error: (-32602, "name fehlt"))
                 return
             }
             let arguments = params["arguments"] as? [String: Any] ?? [:]
-            let call = OpenCall(progressToken: (params["_meta"] as? [String: Any])?["progressToken"])
+            let call = OpenCall(progressToken: meta["progressToken"])
             let key = Self.key(id)
             lock.withLock { open[key] = call }
             work.async {
                 let result = self.call(name, arguments, call)
                 self.lock.withLock { self.open[key] = nil }
                 // Auf eine abgebrochene Anfrage antwortet der Server nicht (MCP „cancellation“).
-                if !call.isCancelled { self.reply(id: id, result: result) }
+                if !call.isCancelled { self.reply(id: id, result: modern ? Self.modernResult(result) : result) }
             }
         default:
             reply(id: id, error: (-32601, "Method not found: \(method)"))
         }
+    }
+
+    private static var serverInfo: [String: Any] { ["name": "scriptx", "title": "ScriptX", "version": HostDispatcher.hostVersion] }
+
+    /// Antwort im Format der neuen Fassung; `ttl` (ms) nur bei Antworten, die sich zwischenspeichern ließen.
+    private static func modernResult(_ result: [String: Any], ttl: Int? = nil) -> [String: Any] {
+        var r = result
+        r["resultType"] = "complete"
+        r["_meta"] = [MCPProtocol.serverKey: serverInfo]
+        if let ttl {
+            r["ttlMs"] = ttl
+            r["cacheScope"] = "private"
+        }
+        return r
+    }
+
+    /// Der Server endet: offene Abos sauber abschließen.
+    func endSubscriptions() {
+        let open = lock.withLock { () -> [Any] in
+            defer { subscriptions = [:] }
+            return subscriptions.values.map(\.id)
+        }
+        for id in open { reply(id: id, result: ["resultType": "complete", "_meta": [MCPProtocol.subscriptionKey: id]]) }
     }
 
     /// Wartet, bis alle angenommenen Anfragen beantwortet sind (Eingabe zu Ende).
@@ -196,7 +257,6 @@ public final class MCPServer: @unchecked Sendable {
                 }
             }
             exposed = found
-            signature = Self.signature(list)
             return list
         }
     }
@@ -216,12 +276,20 @@ public final class MCPServer: @unchecked Sendable {
         return name
     }
 
-    /// Hat sich die Liste geändert, erfährt es die KI-App (notifications/tools/list_changed).
+    /// Hat sich die Liste geändert, erfährt es die KI-App (notifications/tools/list_changed): nach `initialize` ohne Weiteres,
+    /// in der neuen Fassung über ihre Abos. Hört gerade niemand zu, bleibt die Änderung vorgemerkt.
     func checkForChanges() {
-        let before = lock.withLock { signature }
         let after = Self.signature(refresh())
-        if before != after && lock.withLock({ initialized }) {
-            send(Self.encode(["jsonrpc": "2.0", "method": "notifications/tools/list_changed"]))
+        lock.withLock {
+            guard let known = signature, known != after else { return }
+            let listening = subscriptions.values.filter(\.tools).map(\.id)
+            guard initialized || !listening.isEmpty else { return }
+            signature = after
+            let method = "notifications/tools/list_changed"
+            if initialized { send(Self.encode(["jsonrpc": "2.0", "method": method])) }
+            for id in listening {
+                send(Self.encode(["jsonrpc": "2.0", "method": method, "params": ["_meta": [MCPProtocol.subscriptionKey: id]]]))
+            }
         }
     }
 
@@ -258,7 +326,9 @@ public final class MCPServer: @unchecked Sendable {
                     continue
                 }
                 if let error = answer["error"] as? String { return AIToolsHost.failure(error) }
-                return ["content": answer["content"] as? [Any] ?? [], "isError": (answer["isError"] as? Bool) ?? false]
+                var result: [String: Any] = ["content": answer["content"] as? [Any] ?? [], "isError": (answer["isError"] as? Bool) ?? false]
+                result["structuredContent"] = answer["structuredContent"]
+                return result
             } catch let e as LocalSocket.ConnectFailure {
                 problem = String(localized: "ScriptX ist nicht erreichbar: \(e.description)", bundle: .module)
             } catch {
@@ -275,7 +345,10 @@ public final class MCPServer: @unchecked Sendable {
 
     /// Die KI-App will die Antwort nicht mehr: dem Script Bescheid geben.
     private func cancel(_ key: String) {
-        guard let call = lock.withLock({ open[key] }) else { return }
+        guard let call = lock.withLock({ () -> OpenCall? in
+            subscriptions[key] = nil
+            return open[key]
+        }) else { return }
         call.cancel()
         DispatchQueue.global(qos: .userInitiated).async {
             // Der Aufruf ist vielleicht gerade erst unterwegs: kurz wiederholen, bis ihn jemand kennt.
@@ -346,8 +419,10 @@ public final class MCPServer: @unchecked Sendable {
         send(Self.encode(["jsonrpc": "2.0", "id": id, "result": result]))
     }
 
-    private func reply(id: Any, error: (Int, String)) {
-        send(Self.encode(["jsonrpc": "2.0", "id": id, "error": ["code": error.0, "message": error.1]]))
+    private func reply(id: Any, error: (Int, String), data: [String: Any]? = nil) {
+        var e: [String: Any] = ["code": error.0, "message": error.1]
+        e["data"] = data
+        send(Self.encode(["jsonrpc": "2.0", "id": id, "error": e]))
     }
 
     static func encode(_ object: [String: Any]) -> String {

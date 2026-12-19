@@ -82,7 +82,7 @@ export function createApi({ bridge, run, name, args }) {
     // nur in ScriptX
     AI: createAIClass(bridge, nextId),
     AITools: createAIToolsClass(bridge, nextId, name),
-    MCPClient: createMCPClientClass(bridge),
+    MCPClient: createMCPClientClass(bridge, nextId),
     ScriptX: createScriptXInfo(bridge, run),
   };
 }

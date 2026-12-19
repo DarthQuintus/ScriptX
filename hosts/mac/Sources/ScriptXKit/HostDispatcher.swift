@@ -275,7 +275,7 @@ final class HostDispatcher: @unchecked Sendable {
             guard let id = p["id"] as? String else { done(.failure(WireError("invalid_params", "id fehlt"))); return }
             tools.wait(id, done: done)
         case "mcp.servers", "mcp.listTools", "mcp.callTool":
-            mcp.call(name, p, done: done)
+            mcp.call(name, p, emit: { [weak self] event, data in self?.emit(event, data) }, done: done)
         case "ai.providers", "ai.ask":
             ai.call(name, p, emit: { [weak self] event, data in self?.emit(event, data) }, done: done)
         case "sys.photoSave":

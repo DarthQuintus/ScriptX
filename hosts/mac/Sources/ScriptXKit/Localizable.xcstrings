@@ -505,6 +505,16 @@
         }
       }
     },
+    "Das Werkzeug „%@“ braucht Rückfragen, die ScriptX nicht unterstützt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tool “%@” asks questions back, which ScriptX does not support."
+          }
+        }
+      }
+    },
     "Das Werkzeug „%@“ hat nach %lld Minuten nicht geantwortet.": {
       "localizations": {
         "de": {

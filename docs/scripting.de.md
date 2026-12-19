@@ -122,6 +122,17 @@ tools.add({
 
 ScriptX wartet 5 Minuten auf eine Antwort; jeder Fortschritt verlängert das.
 
+**Strukturierte Ergebnisse:** Mit `returns` (JSON-Schema mit `type: "object"`) beschreibst du, was ein Werkzeug liefert. Die KI-App bekommt das
+Ergebnis dann auch als Daten, nicht nur als Text. `run` muss dafür ein Objekt mit allen Feldern aus `required` zurückgeben:
+
+```js
+tools.add({
+  name: "heute",
+  returns: { type: "object", properties: { kcal: { type: "number" } }, required: ["kcal"] },
+  run: () => ({ kcal: 1850 }),
+})
+```
+
 **Auf Abruf:** Rechtsklick auf die Kachel › **Automatisch ausführen …** › **Werkzeuge auf Abruf bereitstellen**. Die KI-App sieht die Werkzeuge dann immer,
 und ScriptX startet das Script erst beim Aufruf (`config.runsForTools` ist dann `true`). Nach 2 Minuten ohne Aufruf schließt ScriptX die
 Werkzeuge wieder; was bleiben soll, gehört also in eine Datei oder den Schlüsselbund. Rufe `open()` auch in diesem Fall auf und zeige beim Start keine Fenster.
@@ -147,7 +158,7 @@ Dort gibst du Name, Befehl (aus der Anleitung des Servers, z. B. `npx -y @modelc
 
 ```js
 const github = new MCPClient("github")
-const tools = await github.listTools()      // [{name, description, parameters, readOnly, destructive}]
+const tools = await github.listTools()      // [{name, description, parameters, returns, readOnly, destructive}]
 const r = await github.callTool("search_repositories", { query: "scriptable widget" })
 console.log(r.text)                         // r.images: [Image], r.data: strukturierte Daten oder null
 ```
@@ -156,6 +167,8 @@ console.log(r.text)                         // r.images: [Image], r.data: strukt
   Werkzeuge des Servers aufrufen. Entziehen: **Einstellungen › Sicherheit**.
 - Fehler tragen `e.code`: `not_found` (Server nicht eingetragen), `cancelled` (nicht erlaubt), `tool_error` (das Werkzeug meldet einen Fehler,
   Text in `e.message`), `host_error` (Server startet oder antwortet nicht).
+- Ein Aufruf schlägt fehl, wenn 5 Minuten lang weder Antwort noch Fortschritt kommt. Lange Aufrufe verfolgst du mit
+  `callTool(name, args, { onProgress: (p) => console.log(p.progress, p.total, p.message) })`; `total` und `message` können `null` sein, und nicht jeder Server meldet Fortschritt.
 - Der Server startet beim ersten Aufruf und endet mit dem Lauf (früher mit `github.close()`). Im Widget heißt das: Er startet bei jeder Aktualisierung neu.
 - `await MCPClient.servers()` nennt die eingetragenen Namen, `ScriptX.supports("mcp")` sagt, ob diese Fassung es kann.
 - Es gehen nur Server, die als Programm auf deinem Mac laufen (stdio), keine Adressen im Netz. Die Werte der Variablen liegen im Schlüsselbund, Scripts können sie nicht lesen.

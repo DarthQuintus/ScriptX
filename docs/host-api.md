@@ -275,10 +275,10 @@ eingetragen in der Claude-App, in Claude Code oder Codex). Der Host meldet sie d
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `tools.open` | sync | `{id, name, tools: [{name, description, parameters (JSON-Schema), readOnly, destructive (je true, false oder null = keine Angabe)}]}` | `null`; ab jetzt aufrufbar |
+| `tools.open` | sync | `{id, name, tools: [{name, description, parameters (JSON-Schema), returns (JSON-Schema des Ergebnisses oder null), readOnly, destructive (je true, false oder null = keine Angabe)}]}` | `null`; ab jetzt aufrufbar |
 | `tools.update` | sync | `{id, tools}` | `null`; ersetzt die Liste |
 | `tools.close` | sync | `{id}` | `null`; offene Aufrufe enden mit Fehler, `tools.wait` endet |
-| `tools.result` | sync | `{call, content: [{type: "text", text} \| {type: "image", mimeType, data (base64)}], isError}` | `null`; Antwort auf `tools.call` |
+| `tools.result` | sync | `{call, content: [{type: "text", text} \| {type: "image", mimeType, data (base64)}], isError, structuredContent (Objekt oder null)}` | `null`; Antwort auf `tools.call`; `structuredContent` bei Werkzeugen mit `returns` |
 | `tools.progress` | sync | `{call, progress (0–1), message (Text oder null)}` | `null`; Fortschritt eines offenen Aufrufs, verlängert auch die Wartezeit |
 | `tools.wait` | async | `{id}` | `null`, sobald die Werkzeuge geschlossen sind (hält den Lauf offen) |
 
@@ -294,12 +294,13 @@ Der Host startet den Server als Unterprozess (stdio), je Lauf und Server höchst
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
 | `mcp.servers` | async | – | `{servers: [Name]}` |
-| `mcp.listTools` | async | `{server}` | `{tools}` im MCP-Format (`name, description, inputSchema, annotations`) |
-| `mcp.callTool` | async | `{server, tool, arguments}` | `{content, structuredContent, isError}` im MCP-Format |
+| `mcp.listTools` | async | `{server}` | `{tools}` im MCP-Format (`name, description, inputSchema, outputSchema, annotations`) |
+| `mcp.callTool` | async | `{server, tool, arguments, progress (Kennung oder null)}` | `{content, structuredContent, isError}` im MCP-Format; mit `progress` kommt Fortschritt als Ereignis `mcp.progress` |
 | `mcp.close` | sync | `{server}` | `null`; beendet den Server, offene Aufrufe enden mit `cancelled` |
 
 Fehler: `not_found` (Server nicht eingetragen), `cancelled` (nicht erlaubt oder Lauf beendet), sonst `host_error` (startet nicht, antwortet nicht,
-meldet einen Protokollfehler). Ein Aufruf wartet höchstens 5 Minuten, der Start höchstens 2 (manche Server lädt `npx` erst herunter).
+meldet einen Protokollfehler). Ein Aufruf endet, wenn 5 Minuten lang weder Antwort noch Fortschritt kommt; der Start dauert höchstens 2 (manche Server lädt `npx` erst herunter).
+
 
 ### widget
 
@@ -339,3 +340,4 @@ Auch hier kein eigener Aufruf, sondern Lauf-Optionen und Lauf-Ergebnis:
 | `ai.tool` | `{id, call, tool, arguments}` – die KI ruft ein Werkzeug des Scripts auf; Antwort mit `ai.toolResult` |
 | `tools.call` | `{id, call, tool, arguments}` – eine KI-App ruft ein Werkzeug auf; Antwort mit `tools.result` |
 | `tools.cancel` | `{id, call}` – die KI-App hat den Aufruf abgebrochen; eine Antwort ist nicht mehr nötig |
+| `mcp.progress` | `{id, progress, total (Zahl oder null), message (Text oder null)}` – Fortschritt eines `mcp.callTool`; `id` ist dessen `progress` |

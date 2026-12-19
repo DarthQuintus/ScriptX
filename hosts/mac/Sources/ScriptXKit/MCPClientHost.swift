@@ -8,19 +8,42 @@ public enum MCPPermission {
 }
 
 /// Verbindung zu einem MCP-Server: startet ihn als Unterprozess und spricht JSON-RPC 2.0, eine Nachricht je Zeile (stdio).
+/// Beim Öffnen zeigt sich, ob der Server die neue Protokollfassung (`MCPProtocol.modern`) oder eine alte mit `initialize` spricht.
 final class MCPConnection: @unchecked Sendable {
     typealias Object = UncheckedBox<[String: Any]>
+    typealias Progress = @Sendable ([String: Any]) -> Void
+
+    /// Fehlerantwort des Servers (JSON-RPC)
+    private struct RPCError: Error {
+        let code: Int
+        let message: String
+        let supported: [String]
+    }
+
+    /// Der Server hat sich auf die Anfrage nach der neuen Fassung hin beendet: noch einmal starten, nur mit `initialize`.
+    struct ProbeEnded: Error {}
+
+    private struct Waiting {
+        let continuation: CheckedContinuation<Object, Error>
+        let timeout: TimeInterval
+        let onProgress: Progress?
+        var lastSign = Date()
+    }
 
     /// Manche Server lädt `npx` beim ersten Mal erst herunter.
     var startTimeout: TimeInterval = 120
+    /// So lange wartet ein Aufruf auf ein Lebenszeichen (Antwort oder Fortschritt).
     var callTimeout: TimeInterval = 300
+    /// Schweigt der Server so lange zur neuen Fassung, fragt ScriptX zusätzlich mit `initialize`.
+    var probeTimeout: TimeInterval = 5
 
     private let name: String
     private let process: Process
     private let input = Pipe()
     private let lock = NSLock()
     private let writer = DispatchQueue(label: "scriptx.mcp.client.write")
-    private var waiting: [Int: CheckedContinuation<Object, Error>] = [:]
+    private var waiting: [Int: Waiting] = [:]
+    private var modern = false
     private var nextID = 1
     private var closed = false
     private var errorText = Data()
@@ -32,8 +55,11 @@ final class MCPConnection: @unchecked Sendable {
 
     var isOpen: Bool { lock.withLock { !closed } }
 
-    /// Startet den Server und handelt das Protokoll aus.
-    func open() async throws {
+    /// Spricht der Server eine alte Fassung mit `initialize`?
+    var isLegacy: Bool { lock.withLock { !modern } }
+
+    /// Startet den Server und handelt das Protokoll aus. `probe`: erst nach der neuen Fassung fragen.
+    func open(probe: Bool = true) async throws {
         let output = Pipe(), errors = Pipe()
         process.standardInput = input
         process.standardOutput = output
@@ -51,16 +77,112 @@ final class MCPConnection: @unchecked Sendable {
             }
         }
         DispatchQueue.global(qos: .userInitiated).async { [self] in read(output.fileHandleForReading) }
-        let answer = try await request("initialize", [
-            "protocolVersion": MCPServer.protocolVersions[0],
-            "capabilities": [String: Any](),
-            "clientInfo": ["name": "ScriptX", "version": HostDispatcher.hostVersion],
-        ], timeout: startTimeout).value
-        let version = answer["protocolVersion"] as? String ?? ""
-        guard MCPServer.protocolVersions.contains(version) else {
-            throw WireError("host_error", "Der MCP-Server „\(name)“ spricht eine unbekannte Protokollfassung (\(version)).")
+        if probe { try await negotiate() } else { try finishHandshake(try await wrap { try await self.handshake() }) }
+    }
+
+    private enum Step {
+        case discover(Result<Object, Error>)
+        case quiet
+        case initialize(Result<Object, Error>)
+    }
+
+    /// Fragt mit `server/discover` nach der neuen Fassung. Ein Fehler heißt: alter Server, also `initialize`. Manche alten Server
+    /// schweigen stattdessen (oder laden noch); dann laufen beide Anfragen, und die erste brauchbare Antwort zählt.
+    private func negotiate() async throws {
+        let (steps, feed) = AsyncStream.makeStream(of: Step.self)
+        var tasks: [Task<Void, Never>] = [
+            Task { _ = feed.yield(.discover(await Self.result { try await self.rpc("server/discover", self.modernParams([:]), timeout: self.startTimeout) })) },
+            Task { [probeTimeout] in
+                try? await Task.sleep(nanoseconds: UInt64(probeTimeout * 1_000_000_000))
+                _ = feed.yield(.quiet)
+            },
+        ]
+        defer { tasks.forEach { $0.cancel() } }
+        var initializing = false
+        var discovering = true
+        var failure: Error?
+        func initialize() {
+            guard !initializing else { return }
+            initializing = true
+            tasks.append(Task { _ = feed.yield(.initialize(await Self.result { try await self.handshake() })) })
         }
+        func useShared(_ versions: [String]) throws {
+            if versions.contains(MCPProtocol.modern) {
+                lock.withLock { modern = true }
+            } else if versions.contains(where: MCPProtocol.legacy.contains) {
+                initialize()
+            } else {
+                throw unknownVersion(versions.joined(separator: ", "))
+            }
+        }
+        for await step in steps {
+            switch step {
+            case .discover(.success(let answer)):
+                discovering = false
+                try useShared(answer.value["supportedVersions"] as? [String] ?? [])
+                if !isLegacy { return }
+                if let failure { throw failure }
+            case .discover(.failure(let error)):
+                discovering = false
+                if let e = error as? RPCError {
+                    if e.code == MCPProtocol.unsupportedVersion {
+                        // Kennt er die neue Fassung doch nicht, bleibt nur eine alte.
+                        try useShared(e.supported.filter { $0 != MCPProtocol.modern })
+                    } else if MCPProtocol.modernErrors.contains(e.code) {
+                        throw describe(e)
+                    }
+                } else if !Task.isCancelled, !isOpen, !initializing {
+                    throw ProbeEnded()
+                }
+                if let failure { throw failure }
+                initialize()
+            case .quiet:
+                if discovering { initialize() }
+            case .initialize(.success(let answer)):
+                try finishHandshake(answer)
+                return
+            case .initialize(.failure(let error)):
+                // Ein neuer Server lehnt `initialize` ab; seine Antwort auf `server/discover` kann noch kommen.
+                failure = describe(error)
+                if !discovering || !(error is RPCError) { throw describe(error) }
+            }
+        }
+        throw CancellationError()
+    }
+
+    private static func result(_ body: () async throws -> Object) async -> Result<Object, Error> {
+        do { return .success(try await body()) } catch { return .failure(error) }
+    }
+
+    private func handshake() async throws -> Object {
+        try await rpc("initialize", [
+            "protocolVersion": MCPProtocol.legacy[0],
+            "capabilities": [String: Any](),
+            "clientInfo": Self.clientInfo,
+        ], timeout: startTimeout)
+    }
+
+    private func finishHandshake(_ answer: Object) throws {
+        let version = answer.value["protocolVersion"] as? String ?? ""
+        guard MCPProtocol.legacy.contains(version) else { throw unknownVersion(version) }
         send(["jsonrpc": "2.0", "method": "notifications/initialized"])
+    }
+
+    private func unknownVersion(_ version: String) -> WireError {
+        WireError("host_error", "Der MCP-Server „\(name)“ spricht eine unbekannte Protokollfassung (\(version)).")
+    }
+
+    private static var clientInfo: [String: Any] { ["name": "ScriptX", "version": HostDispatcher.hostVersion] }
+
+    /// Ergänzt, was die neue Fassung an jeder Anfrage verlangt.
+    private func modernParams(_ params: [String: Any]) -> [String: Any] {
+        var p = params
+        p["_meta"] = (params["_meta"] as? [String: Any] ?? [:]).merging([
+            MCPProtocol.versionKey: MCPProtocol.modern,
+            MCPProtocol.clientKey: Self.clientInfo,
+            MCPProtocol.capabilitiesKey: [String: Any](),
+        ]) { $1 }
+        return p
     }
 
     func listTools() async throws -> UncheckedBox<[[String: Any]]> {
@@ -76,8 +198,18 @@ final class MCPConnection: @unchecked Sendable {
         return UncheckedBox(value: tools)
     }
 
-    func callTool(_ tool: String, _ arguments: Object) async throws -> Object {
-        try await request("tools/call", ["name": tool, "arguments": arguments.value], timeout: callTimeout)
+    func callTool(_ tool: String, _ arguments: Object, onProgress: Progress? = nil) async throws -> Object {
+        var params: [String: Any] = ["name": tool, "arguments": arguments.value]
+        for _ in 0..<10 {
+            let answer = try await request("tools/call", params, timeout: callTimeout, onProgress: onProgress ?? { _ in })
+            guard let type = answer.value["resultType"] as? String, type != "complete" else { return answer }
+            // „input_required“ ohne Fragen heißt nur: mit dieser Kennung noch einmal anfragen.
+            guard type == "input_required", (answer.value["inputRequests"] as? [String: Any] ?? [:]).isEmpty,
+                  let state = answer.value["requestState"] as? String else { break }
+            params["requestState"] = state
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        throw WireError("host_error", "Das Werkzeug „\(tool)“ braucht Rückfragen, die ScriptX nicht unterstützt.")
     }
 
     /// Beendet den Server: erst die Eingabe schließen, dann nachhelfen. Offene Anfragen enden mit `cancelled`.
@@ -94,17 +226,34 @@ final class MCPConnection: @unchecked Sendable {
 
     // MARK: Nachrichten
 
-    private func request(_ method: String, _ params: [String: Any], timeout: TimeInterval) async throws -> Object {
+    private func request(_ method: String, _ params: [String: Any], timeout: TimeInterval, onProgress: Progress? = nil) async throws -> Object {
+        let p = UncheckedBox(value: isLegacy ? params : modernParams(params))
+        return try await wrap { try await self.rpc(method, p.value, timeout: timeout, onProgress: onProgress) }
+    }
+
+    private func wrap(_ body: () async throws -> Object) async throws -> Object {
+        do { return try await body() } catch { throw describe(error) }
+    }
+
+    private func describe(_ error: Error) -> Error {
+        guard let e = error as? RPCError else { return error }
+        return WireError("host_error", "MCP-Server „\(name)“: \(e.message)")
+    }
+
+    /// `onProgress` gesetzt = der Server darf Fortschritt melden; jede Meldung verlängert die Wartezeit.
+    private func rpc(_ method: String, _ params: [String: Any], timeout: TimeInterval, onProgress: Progress? = nil) async throws -> Object {
         let id = lock.withLock { () -> Int in
             defer { nextID += 1 }
             return nextID
         }
+        var params = params
+        if onProgress != nil { params["_meta"] = (params["_meta"] as? [String: Any] ?? [:]).merging(["progressToken": id]) { $1 } }
         let message = UncheckedBox(value: ["jsonrpc": "2.0", "id": id, "method": method, "params": params] as [String: Any])
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (c: CheckedContinuation<Object, Error>) in
                 let open = lock.withLock { () -> Bool in
                     guard !closed, !Task.isCancelled else { return false }
-                    waiting[id] = c
+                    waiting[id] = Waiting(continuation: c, timeout: timeout, onProgress: onProgress)
                     return true
                 }
                 guard open else {
@@ -112,19 +261,26 @@ final class MCPConnection: @unchecked Sendable {
                     return
                 }
                 send(message.value)
-                DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in
-                    guard let self else { return }
-                    self.giveUp(id, WireError("host_error", "Der MCP-Server „\(self.name)“ hat nach \(Int(timeout)) Sekunden nicht geantwortet."))
-                }
+                watch(id, after: timeout)
             }
         } onCancel: {
             giveUp(id, WireError("cancelled", "Abgebrochen"))
         }
     }
 
+    /// Gibt auf, wenn seit dem letzten Lebenszeichen die Wartezeit um ist.
+    private func watch(_ id: Int, after seconds: TimeInterval) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, let w = self.lock.withLock({ self.waiting[id] }) else { return }
+            let left = w.lastSign.addingTimeInterval(w.timeout).timeIntervalSinceNow
+            if left > 0.001 { return self.watch(id, after: left) }
+            self.giveUp(id, WireError("host_error", "Der MCP-Server „\(self.name)“ hat nach \(Int(w.timeout)) Sekunden nicht geantwortet."))
+        }
+    }
+
     /// Wartet nicht länger auf eine Antwort und sagt es dem Server.
     private func giveUp(_ id: Int, _ error: Error) {
-        guard let c = lock.withLock({ waiting.removeValue(forKey: id) }) else { return }
+        guard let c = lock.withLock({ waiting.removeValue(forKey: id) })?.continuation else { return }
         send(["jsonrpc": "2.0", "method": "notifications/cancelled", "params": ["requestId": id]])
         c.resume(throwing: error)
     }
@@ -158,18 +314,29 @@ final class MCPConnection: @unchecked Sendable {
         // Was kein JSON ist (Meldungen, die eigentlich auf stderr gehören), wird übergangen.
         guard let message = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else { return }
         if let method = message["method"] as? String {
-            // Anfragen des Servers: nur ping; ScriptX bietet ihm sonst nichts an. Mitteilungen brauchen keine Antwort.
-            guard let id = message["id"] else { return }
+            if method == "notifications/progress" { progress(message["params"] as? [String: Any] ?? [:]) }
+            // Anfragen des Servers (nur alte Fassungen): nur ping; ScriptX bietet ihm sonst nichts an. Mitteilungen brauchen keine Antwort.
+            guard let id = message["id"], isLegacy else { return }
             send(method == "ping" ? ["jsonrpc": "2.0", "id": id, "result": [String: Any]()]
                 : ["jsonrpc": "2.0", "id": id, "error": ["code": -32601, "message": "Method not found: \(method)"]])
             return
         }
-        guard let id = (message["id"] as? NSNumber)?.intValue, let c = lock.withLock({ waiting.removeValue(forKey: id) }) else { return }
+        guard let id = (message["id"] as? NSNumber)?.intValue, let c = lock.withLock({ waiting.removeValue(forKey: id) })?.continuation else { return }
         if let error = message["error"] as? [String: Any] {
-            c.resume(throwing: WireError("host_error", "MCP-Server „\(name)“: \(error["message"] as? String ?? "?")"))
+            c.resume(throwing: RPCError(code: (error["code"] as? NSNumber)?.intValue ?? 0, message: error["message"] as? String ?? "?",
+                                        supported: (error["data"] as? [String: Any])?["supported"] as? [String] ?? []))
         } else {
             c.resume(returning: UncheckedBox(value: message["result"] as? [String: Any] ?? [:]))
         }
+    }
+
+    private func progress(_ p: [String: Any]) {
+        guard let id = (p["progressToken"] as? NSNumber)?.intValue, let value = p["progress"] as? NSNumber else { return }
+        let report = lock.withLock { () -> Progress? in
+            waiting[id]?.lastSign = Date()
+            return waiting[id]?.onProgress
+        }
+        report?(["progress": value, "total": p["total"] as? NSNumber ?? NSNull(), "message": p["message"] as? String ?? NSNull()] as [String: Any])
     }
 
     private func endedError() -> WireError {
@@ -182,7 +349,7 @@ final class MCPConnection: @unchecked Sendable {
         let open = lock.withLock { () -> [CheckedContinuation<Object, Error>] in
             closed = true
             defer { waiting.removeAll() }
-            return Array(waiting.values)
+            return waiting.values.map(\.continuation)
         }
         open.forEach { $0.resume(throwing: error) }
     }
@@ -218,7 +385,7 @@ final class MCPClientHost: @unchecked Sendable {
         }
     }
 
-    func call(_ method: String, _ p: [String: Any], done: @escaping @Sendable (Result<Any?, Error>) -> Void) {
+    func call(_ method: String, _ p: [String: Any], emit: @escaping @Sendable (String, [String: Any]) -> Void = { _, _ in }, done: @escaping @Sendable (Result<Any?, Error>) -> Void) {
         if method == "mcp.servers" {
             done(.success(["servers": servers().map(\.name)]))
             return
@@ -226,6 +393,10 @@ final class MCPClientHost: @unchecked Sendable {
         guard let server = p["server"] as? String else { done(.failure(WireError("invalid_params", "Parameter fehlt: \("server")"))); return }
         let tool = p["tool"] as? String
         if method == "mcp.callTool" && tool == nil { done(.failure(WireError("invalid_params", "Parameter fehlt: \("tool")"))); return }
+        // Will das Script den Fortschritt, gibt es eine Kennung mit; sie kommt in jedem Ereignis zurück.
+        let onProgress = (p["progress"] as? String).map { id -> MCPConnection.Progress in
+            { emit("mcp.progress", $0.merging(["id": id]) { $1 }) }
+        }
         let arguments = UncheckedBox(value: p["arguments"] as? [String: Any] ?? [:])
         Task {
             let started = Date()
@@ -233,7 +404,7 @@ final class MCPClientHost: @unchecked Sendable {
             do {
                 let connection = try await connection(to: server)
                 if let tool {
-                    result = .success(try await connection.callTool(tool, arguments).value)
+                    result = .success(try await connection.callTool(tool, arguments, onProgress: onProgress).value)
                 } else {
                     result = .success(["tools": try await connection.listTools().value])
                 }

@@ -101,3 +101,30 @@ test('AITools: Hinweise, Fortschritt und Abbruch', async () => {
   await done;
   eq(logs(), ['TypeError', 'Abbruch true']);
 });
+
+test('AITools: strukturierte Ergebnisse (returns)', async () => {
+  const { host, done, logs, server } = start(`
+    const tools = new AITools()
+    const returns = { type: "object", properties: { kcal: { type: "number" } }, required: ["kcal"] }
+    tools.add({ name: "gut", returns, run: () => ({ kcal: 5, wann: new Date(0), leer: undefined }) })
+    tools.add({ name: "fehlt", returns, run: () => ({ x: 1 }) })
+    tools.add({ name: "liste", returns, run: () => [1] })
+    tools.add({ name: "ohne", run: () => ({ kcal: 5 }) })
+    try { tools.add({ name: "x", returns: { type: "array" }, run: () => 1 }) } catch (e) { console.log(e.name) }
+    tools.open()
+  `);
+  await flush();
+  const [id, s] = server();
+  eq(s.tools.map((t) => t.returns?.required ?? null), [['kcal'], ['kcal'], ['kcal'], null]);
+  const good = await host.callTool(id, 'gut');
+  eq(good.structuredContent, { kcal: 5, wann: '1970-01-01T00:00:00.000Z' });
+  eq(JSON.parse(good.content[0].text), good.structuredContent);
+  for (const name of ['fehlt', 'liste']) {
+    const r = await host.callTool(id, name);
+    eq([r.isError, 'structuredContent' in r], [true, false]);
+  }
+  eq('structuredContent' in (await host.callTool(id, 'ohne')), false);
+  host.handlers['tools.close']({ id });
+  await done;
+  eq(logs()[0], 'TypeError');
+});

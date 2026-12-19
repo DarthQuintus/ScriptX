@@ -13,6 +13,19 @@ final class MCPClientTests: XCTestCase {
     while IFS= read -r line; do
       id=$(printf '%s' "$line" | sed -nE 's/.*"id":([0-9]+).*/\\1/p')
       case "$line" in
+        *server/discover*) case "$MODE" in
+            stumm) ;;
+            stirbt) exit 1 ;;
+            neu) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resultType\\":\\"complete\\",\\"supportedVersions\\":[\\"2026-07-28\\"],\\"capabilities\\":{}}}" ;;
+            fremd) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"error\\":{\\"code\\":-32022,\\"message\\":\\"x\\",\\"data\\":{\\"supported\\":[\\"2031-01-01\\"]}}}" ;;
+            *) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"error\\":{\\"code\\":-32601,\\"message\\":\\"?\\"}}" ;;
+          esac ;;
+        *'"langsam"'*) for i in 1 2 3 4; do sleep 0.4
+            echo "{\\"jsonrpc\\":\\"2.0\\",\\"method\\":\\"notifications/progress\\",\\"params\\":{\\"progressToken\\":$id,\\"progress\\":$i,\\"total\\":4}}"; done
+          echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"content\\":[]}}" ;;
+        *'"nochmal"'*requestState*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resultType\\":\\"complete\\",\\"content\\":[{\\"type\\":\\"text\\",\\"text\\":\\"fertig\\"}]}}" ;;
+        *'"nochmal"'*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resultType\\":\\"input_required\\",\\"requestState\\":\\"s1\\"}}" ;;
+        *'"fragt"'*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"resultType\\":\\"input_required\\",\\"inputRequests\\":{\\"a\\":{}}}}" ;;
         *'"initialize"'*) echo '{"jsonrpc":"2.0","id":99,"method":"ping"}'
           echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"protocolVersion\\":\\"${VERSION:-2025-06-18}\\",\\"capabilities\\":{}}}" ;;
         *'"cursor":"2"'*) echo "{\\"jsonrpc\\":\\"2.0\\",\\"id\\":$id,\\"result\\":{\\"tools\\":[{\\"name\\":\\"zwei\\"}]}}" ;;
@@ -175,6 +188,78 @@ final class MCPClientTests: XCTestCase {
         try secrets.set("test/VERSION", "1999-01-01")
         let version = try run(source, config: config(["TOKEN", "PIDS", "VERSION"])).1.console
         XCTAssertTrue(version.first?.contains("1999-01-01") == true, "\(version)")
+    }
+
+    private func connection(_ mode: String) throws -> MCPConnection {
+        MCPConnection(name: "test", process: try config().process(values: ["TOKEN": "t", "PIDS": dir + "/pids", "MODE": mode], folder: dir + "/lauf"))
+    }
+
+    func testModernServer() async throws {
+        let c = try connection("neu")
+        defer { c.close() }
+        try await c.open()
+        XCTAssertFalse(c.isLegacy)
+        let empty = UncheckedBox(value: [String: Any]())
+        let again = try await c.callTool("nochmal", empty).value
+        XCTAssertEqual((again["content"] as? [[String: Any]])?.first?["text"] as? String, "fertig")
+        do {
+            _ = try await c.callTool("fragt", empty)
+            XCTFail("Rückfragen gehen nicht")
+        } catch let e as WireError { XCTAssertEqual(e.code, "host_error") }
+    }
+
+    func testSilentLegacyServer() async throws {
+        let c = try connection("stumm")
+        defer { c.close() }
+        c.probeTimeout = 0.3
+        try await c.open()
+        XCTAssertTrue(c.isLegacy)
+        let tools = try await c.listTools().value
+        XCTAssertEqual(tools.count, 2)
+    }
+
+    func testUnknownModernVersion() async throws {
+        let c = try connection("fremd")
+        defer { c.close() }
+        do {
+            try await c.open()
+            XCTFail("Fassung ist unbekannt")
+        } catch let e as WireError { XCTAssertTrue(e.message.contains("2031-01-01"), e.message) }
+    }
+
+    /// Beendet sich ein alter Server an der unbekannten Anfrage, startet er neu – beim nächsten Mal ohne diese Anfrage.
+    func testServerEndsOnProbe() throws {
+        try secrets.set("test/MODE", "stirbt")
+        let source = "console.log((await new MCPClient('test').callTool('echo')).text)"
+        for starts in [2, 3] {
+            let (_, logs) = try run(source, config: config(["TOKEN", "PIDS", "MODE"]))
+            XCTAssertEqual(logs.console, ["geheim a b"])
+            XCTAssertEqual(pids.count, starts)
+        }
+    }
+
+    func testProgressExtendsTimeout() async throws {
+        let c = try connection("")
+        defer { c.close() }
+        try await c.open()
+        c.callTimeout = 1.2 // der Aufruf dauert 1,6 s
+        let seen = LogBoxLines()
+        _ = try await c.callTool("langsam", UncheckedBox(value: [:])) { p in
+            seen.add(LogEntry(level: .log, text: "\(p["progress"] ?? "-")/\(p["total"] ?? "-")"))
+        }
+        XCTAssertEqual(seen.console, ["1/4", "2/4", "3/4", "4/4"])
+        do {
+            _ = try await c.callTool("haengt", UncheckedBox(value: [:]))
+            XCTFail("muss ablaufen")
+        } catch let e as WireError { XCTAssertEqual(e.code, "host_error") }
+    }
+
+    func testProgressReachesScript() throws {
+        let (_, logs) = try run("""
+        await new MCPClient("test").callTool("langsam", {}, { onProgress: (p) => console.log(p.progress, p.total, p.message) })
+        console.log("fertig")
+        """)
+        XCTAssertEqual(logs.console, ["1 4 null", "2 4 null", "3 4 null", "4 4 null", "fertig"])
     }
 
     func testCommandLineAndEnvironment() throws {
