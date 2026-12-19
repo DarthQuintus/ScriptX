@@ -173,7 +173,7 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
 - `AITools`: `returns` → `outputSchema`/`structuredContent` (nur Objekte, Pflichtfelder der obersten Ebene geprüft). `MCPClient.listTools()` liefert `returns`.
 - `MCPClient.callTool(…, { onProgress })`, Ereignis `mcp.progress`; Fortschritt verlängert die 5 Minuten auch ohne `onProgress`.
 - Geprüft mit Claude Code 2.1.341 (`claude -p`, `MCP_SDK_GENERATION=v2`): neue Fassung ausgehandelt, Abo, Fortschritt und `structuredContent` kamen an.
-  In der Claude-App noch nicht geprüft.
+  In der Claude-App nach Neustart (2026-12-19): Auflisten und Nachschlagen gehen; sie verbindet lokale Server derzeit noch mit `initialize`.
 - Nicht umgesetzt: Ressourcen, Prompts, Rückfragen (Elicitation), MCP Apps, Server im Netz. Sampling, Roots und Logging sind seit 2026-07-28 veraltet.
 
 **Geprüft am 2026-12-12 in Claude Code** (`claude mcp add`): `notizen_lesen` lieferte die Liste; `notiz_vorschlagen` zeigte den Alert,
