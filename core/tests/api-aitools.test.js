@@ -76,3 +76,28 @@ test('AITools: falsche Werkzeuge, ohne Fähigkeit', async () => {
   await done;
   eq(logs(), ['TypeError', 'TypeError', 'TypeError', 'TypeError', 'UnsupportedError']);
 });
+
+test('AITools: Hinweise, Fortschritt und Abbruch', async () => {
+  const { host, done, logs, server } = start(`
+    const tools = new AITools()
+    tools.add({ name: "lesen", readOnly: true, run: async (a, call) => {
+      call.progress(0.25, "halb halb"); call.progress(0.1); call.progress(7); return "fertig" } })
+    tools.add({ name: "lang", destructive: true, run: (a, call) => new Promise((resolve) => {
+      call.onCancel(() => { console.log("Abbruch", call.isCancelled); call.progress(0.5); resolve("zu spät") }) }) })
+    try { tools.add({ name: "x", readOnly: "ja", run: () => 1 }) } catch (e) { console.log(e.name) }
+    tools.open()
+  `);
+  await flush();
+  const [id, s] = server();
+  eq(s.tools.map((t) => [t.readOnly, t.destructive]), [[true, null], [null, true]]);
+  eq((await host.callTool(id, 'lesen')).content[0].text, 'fertig');
+  eq(host.state.toolProgress.map((p) => [p.progress, p.message]), [[0.25, 'halb halb'], [1, null]]);
+  const open = host.callTool(id, 'lang');
+  await flush();
+  host.cancelTool(id, open.call);
+  await open;
+  eq(host.state.toolProgress.length, 2);
+  host.handlers['tools.close']({ id });
+  await done;
+  eq(logs(), ['TypeError', 'Abbruch true']);
+});

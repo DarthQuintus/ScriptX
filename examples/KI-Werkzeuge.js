@@ -16,6 +16,7 @@ if (typeof ScriptX === "undefined" || !ScriptX.supports("tools")) {
   tools.add({
     name: "notizen_lesen",
     description: "Liefert alle Notizen der Liste.",
+    readOnly: true, // Hinweis für die KI-App: ändert nichts
     run: () => notes,
   })
   tools.add({

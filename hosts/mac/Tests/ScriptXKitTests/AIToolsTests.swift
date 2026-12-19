@@ -50,11 +50,11 @@ final class AIToolsTests: XCTestCase {
 
     func testRegistryAndMCPServer() throws {
         let registry = ToolRegistry(directory: socketDir)
-        try registry.add(id: "A", name: "Kcal", tools: [["name": "heute", "description": "Kalorien", "inputSchema": ["type": "object"]]]) { tool, args, reply in
-            reply(["content": [["type": "text", "text": "\(tool) \(args["x"] ?? "-")"]], "isError": false])
+        try registry.add(id: "A", name: "Kcal", tools: [["name": "heute", "description": "Kalorien", "inputSchema": ["type": "object"]]]) { call in
+            call.finish(text: "\(call.tool) \(call.arguments["x"] ?? "-")")
         }
-        try registry.add(id: "B", name: "Zweites", tools: [["name": "heute", "description": "", "inputSchema": ["type": "object"]]]) { _, _, reply in
-            reply(["content": [["type": "text", "text": "B"]], "isError": false])
+        try registry.add(id: "B", name: "Zweites", tools: [["name": "heute", "description": "", "inputSchema": ["type": "object"]]]) { call in
+            call.finish(text: "B")
         }
         XCTAssertTrue(FileManager.default.fileExists(atPath: registry.socketPath))
 
@@ -165,6 +165,148 @@ final class AIToolsTests: XCTestCase {
         XCTAssertEqual(answer?["isError"] as? Bool, true, "offener Aufruf endet mit Fehler, wenn das Script abbricht")
         wait(for: [finished], timeout: 10)
         XCTAssertFalse(registry.isListening)
+    }
+
+    private func toolNames(_ client: Client, _ id: Int) -> [String] {
+        (((client.request(id, "tools/list")?["result"] as? [String: Any])?["tools"] as? [[String: Any]]) ?? []).compactMap { $0["name"] as? String }
+    }
+
+    private func text(_ answer: [String: Any]?) -> String? {
+        (((answer?["result"] as? [String: Any])?["content"] as? [[String: Any]])?.first)?["text"] as? String
+    }
+
+    func testNamesStayWithTheirScript() throws {
+        let registry = ToolRegistry(directory: socketDir)
+        let tool: [[String: Any]] = [["name": "heute"]]
+        try registry.add(id: "1", script: "Mitte", name: "Mitte", tools: tool) { $0.finish(text: "Mitte") }
+        let client = Client(directory: socketDir)
+        XCTAssertEqual(toolNames(client, 1), ["heute"])
+        // Ein Script, das in der Reihenfolge davor liegt, nimmt den Namen nicht weg.
+        try registry.add(id: "2", script: "Anfang", name: "Anfang", tools: tool) { $0.finish(text: "Anfang") }
+        XCTAssertEqual(Set(toolNames(client, 2)), ["heute", "heute_2"])
+        XCTAssertEqual(text(client.request(3, "tools/call", ["name": "heute"])), "Mitte")
+        // Auch nach seinem Ende zeigt der Name nicht auf das andere Script; nach einem Neustart ist er wieder da.
+        registry.remove(id: "1")
+        XCTAssertEqual(toolNames(client, 4), ["heute_2"])
+        XCTAssertEqual((client.request(5, "tools/call", ["name": "heute"])?["result"] as? [String: Any])?["isError"] as? Bool, true)
+        try registry.add(id: "3", script: "Mitte", name: "Mitte", tools: tool) { $0.finish(text: "Mitte neu") }
+        XCTAssertEqual(text(client.request(6, "tools/call", ["name": "heute"])), "Mitte neu")
+        // Dasselbe Script zweimal: zwei Namen.
+        try registry.add(id: "4", script: "Mitte", name: "Mitte", tools: tool) { $0.finish(text: "zweiter Lauf") }
+        XCTAssertEqual(Set(toolNames(client, 7)).count, 3)
+        ["2", "3", "4"].forEach(registry.remove)
+    }
+
+    func testHintsProgressAndCancelEndToEnd() throws {
+        let registry = ToolRegistry(directory: socketDir)
+        let path = dir + "/Lang.js"
+        try """
+        const tools = new AITools()
+        tools.add({ name: "lesen", readOnly: true, run: (a, call) => { call.progress(0.5, "Hälfte"); return "fertig" } })
+        tools.add({ name: "lang", destructive: true, run: (a, call) => new Promise((r) => call.onCancel(() => { console.log("abgebrochen"); r(); tools.close() })) })
+        tools.open()
+        """.write(toFile: path, atomically: true, encoding: .utf8)
+        let logs = LogCollector()
+        let roots = ScriptXRoots(icloud: dir, local: dir + "/_l", cache: dir + "/_c", temp: dir + "/_t")
+        let engine = try ScriptEngine(roots: roots, secrets: MemorySecretStore(), tools: AIToolsHost(registry: registry), onLog: logs.add)
+        let finished = expectation(description: "Lauf zu Ende")
+        engine.run(path: path) { _ in finished.fulfill() }
+        for _ in 0..<100 where !registry.isOpen(script: "Lang") { Thread.sleep(forTimeInterval: 0.05) }
+        let client = Client(directory: socketDir)
+        let tools = ((client.request(1, "tools/list")?["result"] as? [String: Any])?["tools"] as? [[String: Any]]) ?? []
+        XCTAssertEqual((tools.first?["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool, true)
+        XCTAssertEqual((tools.last?["annotations"] as? [String: Any])?["destructiveHint"] as? Bool, true)
+
+        XCTAssertEqual(text(client.request(2, "tools/call", ["name": "lesen", "_meta": ["progressToken": "p1"]])), "fertig")
+        let progress = client.lock.withLock { client.lines.first { $0["method"] as? String == "notifications/progress" } }?["params"] as? [String: Any]
+        XCTAssertEqual(progress?["progressToken"] as? String, "p1")
+        XCTAssertEqual(progress?["progress"] as? Double, 0.5)
+        XCTAssertEqual(progress?["message"] as? String, "Hälfte")
+
+        client.server.handle(line: #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"lang"}}"#)
+        Thread.sleep(forTimeInterval: 0.2)
+        client.server.handle(line: #"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":3}}"#)
+        wait(for: [finished], timeout: 10)
+        client.server.waitForOpenRequests()
+        XCTAssertTrue(logs.consoleTexts.contains("abgebrochen"), "\(logs.texts)")
+        XCTAssertFalse(client.lock.withLock { client.lines.contains { $0["id"] as? Int == 3 } }, "auf Abgebrochenes keine Antwort")
+    }
+
+    func testProgressExtendsWaiting() {
+        let call = ToolCall(tool: "t", arguments: [:])
+        for i in 1...4 { DispatchQueue.global().asyncAfter(deadline: .now() + Double(i) * 0.2) { call.progress(Double(i) / 10) } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1) { call.finish(text: "da") }
+        XCTAssertNotNil(call.wait(seconds: 0.5))
+        XCTAssertNil(ToolCall(tool: "t", arguments: [:]).wait(seconds: 0.1))
+    }
+
+    /// Eingebaute Werkzeuge und Scripts auf Abruf stehen in der Liste, auch wenn ScriptX nicht läuft; ein Aufruf startet es.
+    func testCatalogStartsAppOnDemand() throws {
+        let registry = ToolRegistry(directory: socketDir)
+        let client = Client(directory: socketDir)
+        XCTAssertEqual(toolNames(client, 1), [])
+        try ToolCatalog(builtin: [.read], scripts: [.init(script: "Kcal", name: "Kcal", tools: [["name": "heute"], ["name": "scriptx_read_script"]])])
+            .write(directory: socketDir)
+        let launches = LogCollector()
+        client.server = MCPServer(directory: socketDir, launchApp: {
+            launches.add(LogEntry(level: .log, text: "start"))
+            try? registry.setAppTools { call in call.finish(text: "\(call.script ?? "App"): \(call.tool)") }
+        }) { line in
+            let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+            client.lock.withLock { client.lines.append(obj ?? [:]) }
+        }
+        // Ein Script kann kein eingebautes Werkzeug verdrängen; ausgeschaltete Gruppen fehlen.
+        XCTAssertEqual(toolNames(client, 2), ["scriptx_list_scripts", "scriptx_read_script", "scriptx_api_reference", "heute", "scriptx_read_script_2"])
+        XCTAssertEqual(text(client.request(3, "tools/call", ["name": "heute"])), "Kcal: heute")
+        XCTAssertEqual(text(client.request(4, "tools/call", ["name": "scriptx_list_scripts"])), "App: scriptx_list_scripts")
+        XCTAssertEqual(launches.texts, ["start"], "läuft die App schon, wird sie nicht noch einmal gestartet")
+        // Läuft das Script, geht der Aufruf direkt dorthin – unter demselben Namen.
+        try registry.add(id: "1", script: "Kcal", name: "Kcal", tools: [["name": "heute"]]) { $0.finish(text: "direkt") }
+        _ = client.server.refresh()
+        XCTAssertEqual(text(client.request(5, "tools/call", ["name": "heute"])), "direkt")
+        // Endet es unbemerkt, startet derselbe Aufruf es wieder.
+        registry.remove(id: "1")
+        XCTAssertEqual(text(client.request(6, "tools/call", ["name": "heute"])), "Kcal: heute")
+        try registry.setAppTools(nil)
+        XCTAssertFalse(registry.isListening)
+        try ToolCatalog().write(directory: socketDir)
+        XCTAssertEqual(toolNames(client, 7), [])
+    }
+
+    func testRunForToolsConfig() throws {
+        let path = dir + "/Config.js"
+        try "console.log(config.runsForTools, config.runsInApp)".write(toFile: path, atomically: true, encoding: .utf8)
+        let logs = LogCollector()
+        let roots = ScriptXRoots(icloud: dir, local: dir + "/_l", cache: dir + "/_c", temp: dir + "/_t")
+        var options = RunOptions()
+        options.forTools = true
+        _ = try ScriptEngine(roots: roots, secrets: MemorySecretStore(), onLog: logs.add).runAndWait(path: path, options: options)
+        XCTAssertEqual(logs.consoleTexts, ["true false"])
+    }
+
+    func testLineDiff() {
+        let old = (1...20).map { "Zeile \($0)" }
+        var new = old
+        new[9] = "neu"
+        let d = LineDiff(from: old.joined(separator: "\n"), to: new.joined(separator: "\n"), context: 1)
+        XCTAssertEqual([d.added, d.removed], [1, 1])
+        XCTAssertEqual(d.lines.map(\.kind), [.skipped, .same, .removed, .added, .same, .skipped])
+        XCTAssertEqual(d.lines.map(\.number), [8, 9, 10, 10, 11, 9])
+        XCTAssertEqual(LineDiff(from: "", to: "a\nb").lines.map(\.kind), [.added, .added])
+        // Unsichtbares, das den Leser täuschen könnte, wird sichtbar.
+        XCTAssertEqual(LineDiff(from: "", to: "a\u{202E}b").lines.first?.text, "a⟨U+202E⟩b")
+    }
+
+    func testAPIReference() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../..").standardized
+        let api = APIReference(types: try String(contentsOf: root.appendingPathComponent("types/scriptable.d.ts"), encoding: .utf8), guide: "Anleitung")
+        XCTAssertTrue(api.lookup(nil).contains("ListWidget, "))
+        XCTAssertTrue(api.lookup("new Alert()").hasPrefix("declare class Alert {"))
+        XCTAssertTrue(api.lookup("ListWidget.addText").contains("addText("))
+        XCTAssertFalse(api.lookup("ListWidget.addText").contains("addSpacer"))
+        XCTAssertTrue(api.lookup("importModule").contains("declare function importModule"))
+        XCTAssertTrue(api.lookup("ScriptX").hasSuffix("Anleitung"))
+        XCTAssertFalse(api.lookup("gibtesnicht").contains("declare"))
     }
 
     func testClaudeConfigEntryKeepsOtherSettings() throws {

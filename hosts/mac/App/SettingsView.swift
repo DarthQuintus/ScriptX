@@ -341,6 +341,7 @@ private struct AISettings: View {
                 ForEach(AIProviders.list) { AIProviderRow(provider: $0, isPreferred: $0.id == preferred) }
             }
             MCPSection()
+            BuiltinToolsSection(tools: .shared)
         }
         .formStyle(.grouped)
     }
@@ -394,7 +395,7 @@ private struct MCPSection: View {
         } header: {
             Text("Werkzeuge für KI-Apps (MCP)")
         } footer: {
-            Text("Eingetragene KI-Apps können nur die Werkzeuge aufrufen, die laufende Scripts mit AITools anbieten. Jeder Aufruf steht in der Konsole.")
+            Text("Eingetragene KI-Apps können nur die Werkzeuge aufrufen, die Scripts mit AITools anbieten, dazu die unten eingeschalteten. Aufrufe von Script-Werkzeugen stehen in der Konsole des Scripts.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .onAppear { entry = MCPSetup.claudeEntry() }
@@ -426,6 +427,31 @@ private struct MCPSection: View {
             message = String(localized: "Konnte die Einstellungen der Claude-App nicht ändern: \(error.localizedDescription)")
         }
         entry = MCPSetup.claudeEntry()
+    }
+}
+
+/// Eingebaute Werkzeuge für KI-Apps; ohne Zutun des Nutzers alle aus.
+private struct BuiltinToolsSection: View {
+    @ObservedObject var tools: AppTools
+
+    var body: some View {
+        Section {
+            toggle(.read, "Scripts lesen", "Liste, Quelltext und Nachschlagen in der Scriptable-API")
+            toggle(.run, "Scripts ausführen", "Auch Widget-Vorschau und Konsole. ScriptX fragt beim ersten Mal und nach jeder Änderung des Scripts.")
+            toggle(.write, "Änderungen vorschlagen", "ScriptX zeigt dir jede Änderung; gesichert wird erst, wenn du sie übernimmst.")
+        } header: {
+            Text("Scripts mit der KI schreiben (MCP)")
+        } footer: {
+            Text("Quelltexte, Konsole und Bilder gehen an die KI-App und damit an deren Hersteller – auch Schlüssel, die fest in einem Script stehen. Läuft ScriptX nicht, startet es beim Aufruf im Hintergrund.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func toggle(_ group: BuiltinTool.Group, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+        Toggle(isOn: Binding(get: { tools.enabled.contains(group) }, set: { tools.set(group, enabled: $0) })) {
+            Text(title)
+            Text(detail)
+        }
     }
 }
 

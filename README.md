@@ -37,7 +37,7 @@ Write once, use everywhere: what you change on your iPad runs on your Mac a mome
 - ⏱️ **Run automatically.** Put a script in the menu bar as its own item, or run it on a schedule: every few minutes, daily, at launch or on wake.
 - 🎨 **A gallery to browse.** Widgets and scripts from [awesome-scriptable](https://github.com/dersvenhesse/awesome-scriptable) and [scriptables.net](https://www.scriptables.net), with previews and search.
 - 🤖 **AI in your scripts.** With a Claude subscription and Claude Code, or a ChatGPT account and Codex, your scripts can ask an AI – no API keys needed –
-  or stay fully local with Ollama or Apple Intelligence (macOS 26 and later). The other way round, the Claude app can use tools a running script offers (MCP).
+  or stay fully local with Ollama or Apple Intelligence (macOS 26 and later). The other way round, the Claude app can use tools your scripts offer (MCP) and – if you turn it on – read and run scripts and propose changes.
 - 🛟 **Nothing gets lost.** Version history for every script, deleted scripts can be restored, and the console shows error lines and network requests.
 - 📤 **Share.** Export scripts with their tile color and icon, or pass them on via the Share menu; the file also runs in Scriptable.
 

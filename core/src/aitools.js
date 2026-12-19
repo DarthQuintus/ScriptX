@@ -1,6 +1,7 @@
 // AITools – Werkzeuge eines laufenden Scripts für KI-Apps (Claude-App, Claude Code, Codex) über MCP; nur in ScriptX.
 // Der Host stellt sie über `scriptx mcp` bereit, solange das Script läuft. Die KI ruft ein Werkzeug auf → Ereignis
 // tools.call → das Script rechnet → tools.result. Was ein Werkzeug darf, entscheidet allein das Script.
+// Unterwegs: tools.progress (Fortschritt) und das Ereignis tools.cancel (die KI-App will die Antwort nicht mehr).
 import { Data } from './data.js';
 import { Image } from './image.js';
 import { aiImage, checkAITool } from './ai.js';
@@ -21,6 +22,7 @@ function toolContent(value) {
 
 export function createAIToolsClass(bridge, nextId, scriptName) {
   const served = new Map(); // id → AITools
+  const running = new Map(); // Kennung des Aufrufs → Abbrechen
   let listening = false;
 
   function listen() {
@@ -32,6 +34,36 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
       if (box) box._handle(d);
       else answerCall(d.call, [{ type: 'text', text: msg('Die Werkzeuge sind nicht mehr bereit.') }], true);
     });
+    bridge.on('tools.cancel', (d) => { if (d) running.get(d.call)?.(); });
+  }
+
+  /** Zweiter Parameter von run(args, call): Abbruch erkennen und Fortschritt melden. */
+  function callContext(call, toolName) {
+    const handlers = [];
+    let cancelled = false;
+    let last = -1;
+    const runHandler = (fn) => {
+      try { fn(); } catch (e) { logCallbackError(bridge, `AITools ${toolName}`, e); }
+    };
+    running.set(call, () => {
+      if (cancelled) return;
+      cancelled = true;
+      handlers.forEach(runHandler);
+    });
+    return {
+      get isCancelled() { return cancelled; },
+      onCancel(fn) {
+        if (typeof fn !== 'function') throw new TypeError(msg('onCancel braucht eine Funktion.'));
+        if (cancelled) runHandler(fn); else handlers.push(fn);
+      },
+      /** Anteil 0–1, dazu ein kurzer Text; Rückschritte und Meldungen nach dem Ende werden übergangen. */
+      progress(value, message = null) {
+        const v = Math.min(1, Math.max(0, Number(value)));
+        if (!(v > last) || cancelled || !running.has(call)) return;
+        last = v;
+        bridge.callSync('tools.progress', { call, progress: v, message: message === null ? null : String(message) });
+      },
+    };
   }
 
   function answerCall(call, content, isError) {
@@ -51,7 +83,8 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
     /** Namen der Werkzeuge */
     get tools() { return [...this._tools.keys()]; }
 
-    /** {name, description, parameters (JSON-Schema), run: async (args) => Text | Image | Data | Objekt} */
+    /** {name, description, parameters (JSON-Schema), readOnly, destructive, run: async (args, call) => Text | Image | Data | Objekt}
+     *  readOnly/destructive sind Hinweise für die KI-App (fragt sie vorher nach?); call: isCancelled, onCancel(fn), progress(0–1, Text) */
     add(tool) {
       const t = checkAITool(tool, 'AITools.add');
       this._tools.set(t.name, t);
@@ -88,7 +121,7 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
     }
 
     _list() {
-      return [...this._tools.values()].map((t) => ({ name: t.name, description: t.description, parameters: t.parameters }));
+      return [...this._tools.values()].map((t) => ({ name: t.name, description: t.description, parameters: t.parameters, readOnly: t.readOnly, destructive: t.destructive }));
     }
 
     _update() {
@@ -101,12 +134,13 @@ export function createAIToolsClass(bridge, nextId, scriptName) {
       let isError = false;
       try {
         if (!tool) throw new Error(msg('Unbekanntes Werkzeug: {0}', d.tool));
-        content = toolContent(await tool.run(d.arguments ?? {}));
+        content = toolContent(await tool.run(d.arguments ?? {}, callContext(d.call, tool.name)));
       } catch (e) {
         isError = true;
         content = [{ type: 'text', text: e && e.message ? e.message : String(e) }];
         if (tool) logCallbackError(bridge, `AITools ${tool.name}`, e);
       }
+      running.delete(d.call);
       answerCall(d.call, content, isError);
     }
   };

@@ -95,9 +95,10 @@ export const HOST_CALLS = {
   'tools.update':      { mode: 'sync',  cap: 'tools' },
   'tools.close':       { mode: 'sync',  cap: 'tools' },
   'tools.result':      { mode: 'sync',  cap: 'tools' },
+  'tools.progress':    { mode: 'sync',  cap: 'tools' },
   'tools.wait':        { mode: 'async', cap: 'tools' },
   // Widgets (Vorschau im Fenster; den Baum für den Schreibtisch liefert das Lauf-Ergebnis)
   'widget.present':    { mode: 'async', cap: 'ui' },
 };
 
-export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta', 'ai.tool', 'tools.call'];
+export const HOST_EVENTS = ['web.request', 'ui.tableSelect', 'ai.delta', 'ai.tool', 'tools.call', 'tools.cancel'];

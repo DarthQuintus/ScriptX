@@ -1,6 +1,7 @@
 import Foundation
 
-/// Unix-Socket für Anfragen innerhalb des Macs: je Verbindung eine JSON-Zeile hin, eine zurück.
+/// Unix-Socket für Anfragen innerhalb des Macs: je Verbindung eine JSON-Zeile hin, eine zurück. Bat die Anfrage mit
+/// `"wantsProgress": true` darum, kommen vor der Antwort beliebig viele Zeilen `{"progress": …}`.
 /// Nur der eigene Benutzer kommt herein (Ordner 0700, Datei 0600, Prüfung mit getpeereid).
 enum LocalSocket {
     struct Failure: Error, CustomStringConvertible {
@@ -38,9 +39,14 @@ enum LocalSocket {
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
     }
 
-    /// Liest bis zum Zeilenende (oder Verbindungsende).
-    static func readLine(_ fd: Int32) throws -> Data {
-        var data = Data()
+    /// Liest bis zum Zeilenende (oder Verbindungsende). Was danach schon ankam, bleibt in `rest` für die nächste Zeile.
+    static func readLine(_ fd: Int32, rest: inout Data) throws -> Data {
+        var data = rest
+        rest = Data()
+        if let end = data.firstIndex(of: 0x0A) {
+            rest = Data(data[data.index(after: end)...])
+            return Data(data[..<end])
+        }
         var buffer = [UInt8](repeating: 0, count: 65536)
         while true {
             let n = read(fd, &buffer, buffer.count)
@@ -51,6 +57,7 @@ enum LocalSocket {
             if n == 0 { return data }
             if let end = buffer[0..<n].firstIndex(of: 0x0A) {
                 data.append(contentsOf: buffer[0..<end])
+                rest = Data(buffer[(end + 1)..<n])
                 return data
             }
             data.append(contentsOf: buffer[0..<n])
@@ -79,8 +86,9 @@ enum LocalSocket {
         return data
     }
 
-    /// Eine Anfrage an den Socket unter `path`.
-    static func request(_ path: String, _ message: [String: Any], timeout: Double) throws -> [String: Any] {
+    /// Eine Anfrage an den Socket unter `path`. `timeout` gilt je gelesener Zeile – Fortschritt verlängert also.
+    static func request(_ path: String, _ message: [String: Any], timeout: Double,
+                        onProgress: (([String: Any]) -> Void)? = nil) throws -> [String: Any] {
         var addr = try address(path)
         let fd = try makeSocket()
         defer { close(fd) }
@@ -90,11 +98,15 @@ enum LocalSocket {
         }
         guard connected == 0 else { throw ConnectFailure(code: errno) }
         try writeAll(fd, encodeLine(message))
-        let line = try readLine(fd)
-        guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else {
-            throw Failure(description: "Keine gültige Antwort")
+        var rest = Data()
+        while true {
+            let line = try readLine(fd, rest: &rest)
+            guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else {
+                throw Failure(description: "Keine gültige Antwort")
+            }
+            guard let progress = object["progress"] as? [String: Any] else { return object }
+            onProgress?(progress)
         }
-        return object
     }
 
     /// Verbindung kam nicht zustande (z. B. ECONNREFUSED: niemand hört mehr zu).
@@ -104,15 +116,36 @@ enum LocalSocket {
     }
 }
 
+/// Schreibt Zwischenmeldungen und die Antwort einer Verbindung; nach der Antwort nichts mehr.
+private final class SocketReply: @unchecked Sendable {
+    private let fd: Int32
+    private let lock = NSLock()
+    private var finished = false
+
+    init(_ fd: Int32) { self.fd = fd }
+
+    func send(_ object: [String: Any], last: Bool) {
+        guard let data = try? LocalSocket.encodeLine(object) else { return }
+        lock.withLock {
+            guard !finished else { return }
+            finished = last
+            try? LocalSocket.writeAll(fd, data)
+        }
+    }
+}
+
 /// Hört auf einem Unix-Socket; jede Verbindung bekommt `handler` auf einer eigenen Queue.
 final class LocalSocketServer: @unchecked Sendable {
+    /// Bekommt die Anfrage und eine Funktion für Zwischenmeldungen, liefert die Antwort.
+    typealias Handler = @Sendable (_ request: [String: Any], _ progress: @escaping @Sendable ([String: Any]) -> Void) -> [String: Any]
+
     let path: String
     private let fd: Int32
     private let source: DispatchSourceRead
-    private let handler: @Sendable ([String: Any]) -> [String: Any]
+    private let handler: Handler
     private let workers = DispatchQueue(label: "scriptx.socket.connections", attributes: .concurrent)
 
-    init(path: String, handler: @escaping @Sendable ([String: Any]) -> [String: Any]) throws {
+    init(path: String, handler: @escaping Handler) throws {
         self.path = path
         self.handler = handler
         let dir = (path as NSString).deletingLastPathComponent
@@ -151,11 +184,14 @@ final class LocalSocketServer: @unchecked Sendable {
             workers.async { [handler] in
                 defer { close(client) }
                 LocalSocket.setTimeout(client, seconds: 30)
-                guard let line = try? LocalSocket.readLine(client),
+                var rest = Data()
+                guard let line = try? LocalSocket.readLine(client, rest: &rest),
                       let request = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { return }
-                let response = handler(request)
-                // Die Antwort kann lange dauern (Werkzeug rechnet); geschrieben wird erst danach.
-                if let data = try? LocalSocket.encodeLine(response) { try? LocalSocket.writeAll(client, data) }
+                let reply = SocketReply(client)
+                let wantsProgress = request["wantsProgress"] as? Bool == true
+                // Die Antwort kann lange dauern (Werkzeug rechnet).
+                let response = handler(request) { if wantsProgress { reply.send(["progress": $0], last: false) } }
+                reply.send(response, last: true)
             }
         }
     }

@@ -17,17 +17,22 @@ final class ScriptTrust: ObservableObject {
 
     private static let trustedKey = "trustedScripts"
     private static let aiKey = "aiAllowedScripts"
+    private static let aiRunKey = "aiRunApproved"
     private static let seededKey = "trustSeeded"
     private let defaults = UserDefaults.standard
 
     @Published private(set) var trusted: Set<String>
     @Published private(set) var aiAllowed: Set<String>
+    /// Fassungen (SHA-256 des Quelltexts), die eine KI-App ohne Rückfrage ausführen darf, je Script eine. Anders als `trusted`
+    /// gilt das nicht für den Namen: Nach jeder Änderung fragt ScriptX wieder.
+    @Published private(set) var aiRunnable: [String: String]
     /// Offene KI-Rückfragen je Script: weitere Anfragen warten auf dieselbe Antwort.
     private var pendingAI: [String: [@Sendable (Bool) -> Void]] = [:]
 
     private init() {
         trusted = Set(defaults.stringArray(forKey: Self.trustedKey) ?? [])
         aiAllowed = Set(defaults.stringArray(forKey: Self.aiKey) ?? [])
+        aiRunnable = defaults.dictionary(forKey: Self.aiRunKey) as? [String: String] ?? [:]
     }
 
     /// Beim ersten Start mit dieser Funktion: Alle vorhandenen Scripts gelten als eigene (außer aus dem Internet geladenen).
@@ -47,13 +52,15 @@ final class ScriptTrust: ObservableObject {
     func forget(_ name: String) {
         let wasTrusted = trusted.remove(name) != nil
         let hadAI = aiAllowed.remove(name) != nil
-        if wasTrusted || hadAI { save() }
+        let hadRun = aiRunnable.removeValue(forKey: name) != nil
+        if wasTrusted || hadAI || hadRun { save() }
     }
 
     /// Alle merken vergessen: Danach fragt ScriptX bei jedem Script von außen und vor jeder KI-Nutzung erneut.
     func reset() {
         trusted = []
         aiAllowed = []
+        aiRunnable = [:]
         save()
     }
 
@@ -62,7 +69,15 @@ final class ScriptTrust: ObservableObject {
         save()
     }
 
+    func mayAIRun(_ name: String, fingerprint: String) -> Bool { aiRunnable[name] == fingerprint }
+
+    func allowAIRun(_ name: String, fingerprint: String) {
+        aiRunnable[name] = fingerprint
+        save()
+    }
+
     private func save() {
+        defaults.set(aiRunnable, forKey: Self.aiRunKey)
         defaults.set(trusted.sorted(), forKey: Self.trustedKey)
         defaults.set(aiAllowed.sorted(), forKey: Self.aiKey)
     }

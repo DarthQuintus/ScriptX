@@ -101,6 +101,44 @@ tools.open()   // the script keeps running until tools.close() or you stop it
 Then ask in the Claude app, e.g. “What's in my ScriptX notes?”. Every call shows up in the script's console.
 Tip: ask with an `Alert` before your tool changes anything.
 
+**Hints, progress, cancelling:** `readOnly: true` (changes nothing) and `destructive: true` (may delete or overwrite something) help the AI app
+decide whether to ask you first. For longer work, `run` gets a second parameter:
+
+```js
+tools.add({
+  name: "load_all",
+  readOnly: true,
+  run: async (args, call) => {
+    const texts = []
+    for (let i = 0; i < urls.length; i++) {
+      if (call.isCancelled) return                       // the AI app no longer wants the answer; also: call.onCancel(() => …)
+      texts.push(await new Request(urls[i]).loadString())
+      call.progress((i + 1) / urls.length, `${i + 1} loaded`)   // 0 to 1, text is optional
+    }
+    return texts
+  },
+})
+```
+
+ScriptX waits 5 minutes for an answer; every progress report extends that.
+
+**On demand:** right-click the tile › **Run Automatically…** › **Offer tools on demand**. The AI app then always sees the tools, and ScriptX starts
+the script only when one is called (`config.runsForTools` is `true`). After 2 minutes without a call ScriptX closes the tools again, so keep
+anything that should last in a file or the keychain. Call `open()` in this case too, and don't show windows at the start.
+
+### Let the AI write scripts
+
+Under **Settings › AI › Write scripts with AI** you can turn on tools that ScriptX itself provides. All are off at first:
+
+| Switch | Tools | What you decide |
+|---|---|---|
+| Read scripts | `scriptx_list_scripts`, `scriptx_read_script`, `scriptx_api_reference` | – |
+| Run scripts | `scriptx_run_script`, `scriptx_preview_widget`, `scriptx_read_console` | ScriptX asks the first time and after every change to the script |
+| Propose changes | `scriptx_propose_script` | You see the changes line by line; nothing is saved until you choose “Accept” |
+
+Then ask, for example: “Write me a widget with the next public holiday and check that it runs.” The previous version stays in the version history.
+The AI app gets the source code of your scripts: keys belong in the keychain, not in the script.
+
 ## 4. Show a script in the menu bar
 
 Right-click a tile › **Run Automatically…** › **Show in Menu Bar**. ScriptX then runs the script regularly and shows its result as an item

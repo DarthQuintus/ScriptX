@@ -143,6 +143,15 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
 - Tests: Kern `api-aitools.test.js` (3), Swift `AIToolsTests` (5: Socket + MCP, Überbleibsel, Script Ende-zu-Ende, Abbruch, Claude-Eintrag).
   Probe über echte Prozesse (`scriptx run` + `scriptx mcp`) klappte.
 
+**Erweiterung 2026-12-19** (K4b):
+- `AITools`: `readOnly`/`destructive` → MCP-`annotations`; `run(args, call)` mit `call.isCancelled`, `onCancel`, `progress` (`tools.progress`, Ereignis
+  `tools.cancel`; MCP `notifications/progress` und `notifications/cancelled`). `ToolCall` trägt Antwort, Fortschritt und Abbruch; Fortschritt verlängert die 5 Minuten.
+- Namen gelten, solange der MCP-Server läuft (`MCPServer.exposedName`): Ein Name zeigt nie auf ein anderes Script.
+- Socket-Protokoll zusätzlich: `{"op":"app", tool, script?, arguments}`, `{"op":"cancel", call}`; mit `"wantsProgress": true` kommen Zeilen `{"progress": …}` vor der Antwort.
+- Eingebaute Werkzeuge (`scriptx_…`) und Scripts auf Abruf: `ToolCatalog`, `AppTools`, `ToolScripts`, `AIRequests`. Nicht umgesetzt: ScriptX als MCP-Client.
+- Geprüft mit abgetrennter Test-Kopie der App und eigenem MCP-Client (Start bei Bedarf, Lauf mit Fehlerzeile, Widget-Bild, Vorschlag übernehmen/ablehnen/abbrechen).
+  In der Claude-App noch nicht geprüft. Hilfsprogramme, die Apps ohne Fenster beenden, schließen ScriptX auch; der nächste Aufruf startet es neu.
+
 **Geprüft am 2026-12-12 in Claude Code** (`claude mcp add`): `notizen_lesen` lieferte die Liste; `notiz_vorschlagen` zeigte den Alert,
 der Nutzer übernahm, die Notiz stand danach in der Liste. Werkzeuge, die erst während der Sitzung kamen, übernahm Claude Code (`list_changed`).
 

@@ -65,6 +65,8 @@ cp editor/dist/editor.html hosts/mac/App/editor.html
 # Typen für VS Code (Einstellungen › Ordner); Endung .dts statt .d.ts, damit Xcode sie nicht als TypeScript-Quelle behandelt.
 cp types/scriptable.d.ts hosts/mac/App/scriptable.dts
 cp types/jsconfig.json hosts/mac/App/scriptx-jsconfig.json
+# Anleitung zu den ScriptX-Extras, für das Werkzeug scriptx_api_reference (MCP).
+cp docs/scripting.md hosts/mac/App/scripting-guide.md
 # Als .bundle bleibt der Ordner in der App so, wie er ist (Xcode würde die Dateien sonst einzeln ablegen).
 rm -rf hosts/mac/App/Beispiele.bundle
 ditto examples hosts/mac/App/Beispiele.bundle

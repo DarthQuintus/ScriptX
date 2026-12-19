@@ -40,7 +40,9 @@ nur der Knopf „Probeanfrage“ schickt eine kurze feste Frage („Antworte nur
 **Werkzeuge für KI-Apps (MCP):** Bietet ein Script mit `AITools` Werkzeuge an, erreicht ScriptX sie nur über einen Socket auf deinem Mac
 (`~/Library/Application Support/ScriptX/MCP`, nur für deinen Benutzer). ScriptX selbst schickt dabei nichts ins Internet. Hast du ScriptX
 in einer KI-App eingetragen (Einstellungen › KI, z. B. die Claude-App), gehen die Ergebnisse der Werkzeuge an diese App und damit an
-deren Hersteller – nur das, was das Script als Werkzeug anbietet. „In Claude eintragen“ ändert die Datei
+deren Hersteller – nur das, was das Script als Werkzeug anbietet. Schaltest du „Scripts mit der KI schreiben“ ein (anfangs aus), bekommt sie je nach
+Schalter auch Namen und Quelltexte deiner Scripts (samt fest eingetragener Schlüssel), Konsole und Widget-Bilder; ausgeführt und geändert wird nur mit deiner
+Freigabe. Bei einem Aufruf startet ScriptX dafür nötigenfalls im Hintergrund. „In Claude eintragen“ ändert die Datei
 `~/Library/Application Support/Claude/claude_desktop_config.json` (vorher als `….scriptx-backup` gesichert) und sonst nichts.
 
 ## Wo ScriptX Daten ablegt

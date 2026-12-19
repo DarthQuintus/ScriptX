@@ -101,6 +101,44 @@ tools.open()   // das Script läuft weiter, bis tools.close() oder du es stoppst
 Dann frag in der Claude-App z. B. „Was steht in meinen ScriptX-Notizen?“. Jeder Aufruf steht in der Konsole des Scripts.
 Tipp: Frag mit einem `Alert` nach, bevor ein Werkzeug etwas ändert.
 
+**Hinweise, Fortschritt, Abbruch:** `readOnly: true` (ändert nichts) und `destructive: true` (kann etwas löschen oder überschreiben) helfen der
+KI-App zu entscheiden, ob sie dich vorher fragt. Für längere Arbeiten bekommt `run` einen zweiten Parameter:
+
+```js
+tools.add({
+  name: "alle_laden",
+  readOnly: true,
+  run: async (args, call) => {
+    const texte = []
+    for (let i = 0; i < adressen.length; i++) {
+      if (call.isCancelled) return                       // die KI-App will die Antwort nicht mehr; auch: call.onCancel(() => …)
+      texte.push(await new Request(adressen[i]).loadString())
+      call.progress((i + 1) / adressen.length, `${i + 1} geladen`)   // 0 bis 1, Text freiwillig
+    }
+    return texte
+  },
+})
+```
+
+ScriptX wartet 5 Minuten auf eine Antwort; jeder Fortschritt verlängert das.
+
+**Auf Abruf:** Rechtsklick auf die Kachel › **Automatisch ausführen …** › **Werkzeuge auf Abruf bereitstellen**. Die KI-App sieht die Werkzeuge dann immer,
+und ScriptX startet das Script erst beim Aufruf (`config.runsForTools` ist dann `true`). Nach 2 Minuten ohne Aufruf schließt ScriptX die
+Werkzeuge wieder; was bleiben soll, gehört also in eine Datei oder den Schlüsselbund. Rufe `open()` auch in diesem Fall auf und zeige beim Start keine Fenster.
+
+### Scripts von der KI schreiben lassen
+
+Unter **Einstellungen › KI › Scripts mit der KI schreiben** schaltest du Werkzeuge ein, die ScriptX selbst mitbringt. Anfangs sind alle aus:
+
+| Schalter | Werkzeuge | Was du entscheidest |
+|---|---|---|
+| Scripts lesen | `scriptx_list_scripts`, `scriptx_read_script`, `scriptx_api_reference` | – |
+| Scripts ausführen | `scriptx_run_script`, `scriptx_preview_widget`, `scriptx_read_console` | ScriptX fragt beim ersten Mal und nach jeder Änderung des Scripts |
+| Änderungen vorschlagen | `scriptx_propose_script` | Du siehst die Änderungen Zeile für Zeile; gesichert wird erst mit „Übernehmen“ |
+
+Dann z. B.: „Schreib mir ein Widget mit dem nächsten Feiertag und prüf, ob es läuft.“ Der vorige Stand bleibt im Versionsverlauf.
+Die KI-App bekommt den Quelltext deiner Scripts: Schlüssel gehören in den Schlüsselbund, nicht ins Script.
+
 ## 4. Ein Script in der Menüleiste zeigen
 
 Rechtsklick auf eine Kachel › **Automatisch ausführen …** › **In der Menüleiste zeigen**. ScriptX lässt das Script dann regelmäßig laufen und

@@ -65,13 +65,15 @@ final class AppModel: ObservableObject {
     /// Scripts in der Menüleiste und nach Zeitplan (Fenster „Automatisch ausführen“).
     let menuBar = MenuBarScripts()
     let scheduler = ScriptScheduler()
+    /// Scripts, deren Werkzeuge KI-Apps auf Abruf nutzen.
+    let toolScripts = ToolScripts()
     @Published var automationScript: ScriptInfo?
     /// Eigene Anordnung der Übersicht (Abschnitte, Reihenfolge) für den aktuellen Scripts-Ordner.
     @Published private(set) var layout = ScriptLayout()
 
     private var started = false
     /// Ein Script wurde von außen angefordert (Adresse, Kurzbefehl, Mitteilung) – beim Start dann kein Fenster zeigen.
-    private(set) var startedByRequest = false
+    private(set) var startedByRequest = CommandLine.arguments.contains(MCPServer.launchArgument)
 
     private init() {
         let sink = LogSink()
@@ -91,6 +93,7 @@ final class AppModel: ObservableObject {
         widgets.start()
         menuBar.start()
         scheduler.start()
+        AppTools.shared.start()
         watchFolder()
         HotKeyCenter.shared.start()
     }
@@ -272,6 +275,11 @@ final class AppModel: ObservableObject {
         run(path: script.path, options: options, then: then)
     }
 
+    /// Lauf für eine KI-App; die Freigabe dieser Fassung hat `AppTools` schon geprüft.
+    func runApproved(path: String, options: RunOptions, then: @escaping (RunResult) -> Void) {
+        run(path: path, options: options, then: then)
+    }
+
     private func run(path: String, options: RunOptions, then: ((RunResult) -> Void)?) {
         guard !running.contains(path) else { return }
         afterRun[path] = then
@@ -322,9 +330,9 @@ final class AppModel: ObservableObject {
     }
 
     /// Bricht einen laufenden Script-Lauf ab.
-    func stop(_ script: ScriptInfo) {
-        engines[script.path]?.stop()
-    }
+    func stop(_ script: ScriptInfo) { stop(path: script.path) }
+
+    func stop(path: String) { engines[path]?.stop() }
 
     func clearLog(for script: ScriptInfo) {
         logs[script.path] = []
@@ -360,6 +368,7 @@ final class AppModel: ObservableObject {
         ScriptTrust.shared.forget(script.name)
         menuBar.forget(script.name)
         scheduler.forget(script.name)
+        toolScripts.forget(script.name)
         changeLayout { $0.forget(script.name) }
         logs[path] = nil
         lastResult[path] = nil

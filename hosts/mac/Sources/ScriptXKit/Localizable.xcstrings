@@ -181,6 +181,16 @@
         }
       }
     },
+    "Aufruf von „%@“ abgebrochen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call to “%@” cancelled"
+          }
+        }
+      }
+    },
     "Beginn und Ende fehlen.": {
       "localizations": {
         "en": {
@@ -591,6 +601,16 @@
         }
       }
     },
+    "Der Aufruf wurde abgebrochen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The call was cancelled."
+          }
+        }
+      }
+    },
     "Der Name darf nicht mit einem Punkt beginnen.": {
       "localizations": {
         "en": {
@@ -781,12 +801,32 @@
         }
       }
     },
+    "Dieses Werkzeug ist in ScriptX ausgeschaltet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This tool is turned off in ScriptX."
+          }
+        }
+      }
+    },
     "Ein Modell laden": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Download a model"
+          }
+        }
+      }
+    },
+    "Ein bis zwei Sätze für den Nutzer: was sich ändert und warum": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One or two sentences for the user: what changes and why"
           }
         }
       }
@@ -881,6 +921,26 @@
         }
       }
     },
+    "Führt ein Script als Widget aus und liefert ein Bild des Widgets und die Konsole. Fragt den Nutzer wie scriptx_run_script.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs a script as a widget and returns a picture of the widget and the console. Asks the user like scriptx_run_script."
+          }
+        }
+      }
+    },
+    "Führt ein Script aus und liefert Ergebnis, Konsole und Fehler mit Zeilennummer. Beim ersten Mal und nach jeder Änderung des Scripts fragt ScriptX den Nutzer. Läuft das Script nach timeout Sekunden noch, läuft es weiter; die Konsole liefert dann scriptx_read_console.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs a script and returns result, console and errors with line numbers. ScriptX asks the user the first time and after every change to the script. If the script is still running after timeout seconds, it keeps running; scriptx_read_console then returns the console."
+          }
+        }
+      }
+    },
     "Für „%@“ gibt es gerade keine Spracherkennung.": {
       "localizations": {
         "en": {
@@ -937,6 +997,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub can’t be reached: %@"
+          }
+        }
+      }
+    },
+    "Größe des Widgets (Vorgabe medium)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size of the widget (default medium)"
+          }
+        }
+      }
+    },
+    "Höchste Wartezeit in Sekunden (Vorgabe 60)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum time to wait in seconds (default 60)"
+          }
+        }
+      }
+    },
+    "Im Dunkelmodus zeichnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw in dark mode"
           }
         }
       }
@@ -1131,6 +1221,16 @@
         }
       }
     },
+    "Klasse, Methode oder Suchwort, z. B. ListWidget oder addText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Class, method or search word, e.g. ListWidget or addText"
+          }
+        }
+      }
+    },
     "Konsole": {
       "localizations": {
         "en": {
@@ -1157,6 +1257,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empty Script"
+          }
+        }
+      }
+    },
+    "Liefert Konsole und Ergebnis des letzten Laufs eines Scripts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Returns console and result of a script’s last run."
+          }
+        }
+      }
+    },
+    "Liefert den Quelltext eines Scripts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Returns the source code of a script."
+          }
+        }
+      }
+    },
+    "Listet die Scripts im Scripts-Ordner von ScriptX (Scriptable-kompatible JavaScript-Scripts auf dem Mac).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists the scripts in the ScriptX scripts folder (Scriptable-compatible JavaScript scripts on the Mac)."
           }
         }
       }
@@ -1211,6 +1341,16 @@
         }
       }
     },
+    "Name des Scripts, ohne .js": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name of the script, without .js"
+          }
+        }
+      }
+    },
     "Nicht gefunden: %@": {
       "localizations": {
         "en": {
@@ -1227,6 +1367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not deleted"
+          }
+        }
+      }
+    },
+    "Nichts gefunden zu „%@“. Ohne query gibt es die Liste aller Klassen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing found for “%@”. Without query you get the list of all classes."
           }
         }
       }
@@ -1341,6 +1491,26 @@
         }
       }
     },
+    "Schlägt den vollständigen neuen Quelltext eines Scripts vor (neu oder geändert). Der Nutzer sieht die Änderungen in ScriptX und entscheidet; erst dann wird gesichert. Bei vorhandenen Scripts vorher lesen und die Kopfzeilen (icon-color …) behalten. Der Ordner ist oft mit iPhone und iPad geteilt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proposes the complete new source code of a script (new or changed). The user sees the changes in ScriptX and decides; only then is it saved. Read existing scripts first and keep the header lines (icon-color …). The folder is often shared with iPhone and iPad."
+          }
+        }
+      }
+    },
+    "Schlägt in der Scriptable-API nach, wie ScriptX sie kennt. Ohne query: alle Klassen. query \"ScriptX\" liefert die Anleitung zu den Extras von ScriptX. Vor dem Schreiben eines Scripts nutzen, statt Methoden zu raten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looks up the Scriptable API as ScriptX knows it. Without query: all classes. query \"ScriptX\" returns the guide to ScriptX extras. Use it before writing a script instead of guessing methods."
+          }
+        }
+      }
+    },
     "Schlüsselbund-Eintrag konnte nicht gelesen werden: %@": {
       "localizations": {
         "en": {
@@ -1371,6 +1541,16 @@
         }
       }
     },
+    "ScriptX führt Scriptable-kompatible JavaScript-Scripts auf dem Mac aus. Werkzeuge mit scriptx_ gehören zu ScriptX selbst (Scripts lesen, ausführen, Änderungen vorschlagen – je nachdem, was der Nutzer eingeschaltet hat), alle anderen bieten Scripts an. Die Liste ändert sich, wenn Scripts starten oder enden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX runs Scriptable-compatible JavaScript scripts on the Mac. Tools starting with scriptx_ belong to ScriptX itself (read scripts, run them, propose changes – depending on what the user turned on), all others are offered by scripts. The list changes when scripts start or end."
+          }
+        }
+      }
+    },
     "ScriptX hat keinen Zugriff auf %@ (Systemeinstellungen › Datenschutz & Sicherheit › %@).": {
       "localizations": {
         "de": {
@@ -1393,6 +1573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ScriptX cannot be reached: %@"
+          }
+        }
+      }
+    },
+    "ScriptX ließ sich nicht starten. Öffne die App und versuche es erneut.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t start ScriptX. Open the app and try again."
           }
         }
       }
@@ -1453,6 +1643,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Share…"
+          }
+        }
+      }
+    },
+    "Text für args.shortcutParameter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text for args.shortcutParameter"
+          }
+        }
+      }
+    },
+    "Text für args.widgetParameter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text for args.widgetParameter"
           }
         }
       }
@@ -1613,6 +1823,26 @@
         }
       }
     },
+    "Vollständiger Quelltext": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete source code"
+          }
+        }
+      }
+    },
+    "Von der KI, übernommen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the AI, accepted"
+          }
+        }
+      }
+    },
     "Vor dem Löschen": {
       "localizations": {
         "en": {
@@ -1679,12 +1909,12 @@
         }
       }
     },
-    "Werkzeuge von Scripts, die gerade in ScriptX laufen. Die Liste ändert sich, wenn Scripts starten oder enden.": {
+    "Werte für args.queryParameters": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tools of scripts currently running in ScriptX. The list changes as scripts start or end."
+            "value": "Values for args.queryParameters"
           }
         }
       }

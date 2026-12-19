@@ -9,6 +9,8 @@ public final class ScriptHistory: @unchecked Sendable {
         case before = "vorher"
         /// im Editor gesichert
         case saved = "gesichert"
+        /// Vorschlag einer KI-App, vom Nutzer übernommen
+        case ai = "ki"
         /// vor dem Löschen
         case deleted = "geloescht"
 
@@ -16,6 +18,7 @@ public final class ScriptHistory: @unchecked Sendable {
             switch self {
             case .before: return String(localized: "Vor dem Sichern", bundle: .module)
             case .saved: return String(localized: "Gesichert", bundle: .module)
+            case .ai: return String(localized: "Von der KI, übernommen", bundle: .module)
             case .deleted: return String(localized: "Vor dem Löschen", bundle: .module)
             }
         }

@@ -37,7 +37,7 @@ Einmal schreiben, überall benutzen: Was du auf dem iPad änderst, läuft kurz d
 - ⏱️ **Automatisch ausführen.** Ein Script als eigenes Symbol in die Menüleiste legen oder nach Zeitplan laufen lassen: alle paar Minuten, täglich, beim Start oder Aufwachen.
 - 🎨 **Galerie zum Stöbern.** Widgets und Scripts aus [awesome-scriptable](https://github.com/dersvenhesse/awesome-scriptable) und [scriptables.net](https://www.scriptables.net), mit Vorschaubildern und Suche.
 - 🤖 **KI im Script.** Mit einem Claude-Abo und Claude Code oder einem ChatGPT-Konto und Codex können deine Scripts eine KI fragen, ohne API-Schlüssel –
-  oder ganz lokal über Ollama bzw. Apple Intelligence (ab macOS 26). Umgekehrt kann die Claude-App über MCP Werkzeuge eines laufenden Scripts nutzen.
+  oder ganz lokal über Ollama bzw. Apple Intelligence (ab macOS 26). Umgekehrt kann die Claude-App über MCP Werkzeuge deiner Scripts nutzen und – wenn du es einschaltest – Scripts lesen, ausführen und Änderungen vorschlagen.
 - 🛟 **Nichts geht verloren.** Versionsverlauf je Script, gelöschte Scripts lassen sich wiederherstellen, die Konsole zeigt Fehlerzeilen und Netzanfragen.
 - 📤 **Teilen.** Scripts samt Kachelfarbe und Symbol exportieren oder über das Teilen-Menü weitergeben; die Datei läuft auch in Scriptable.
 

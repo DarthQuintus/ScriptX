@@ -275,14 +275,15 @@ eingetragen in der Claude-App, in Claude Code oder Codex). Der Host meldet sie d
 
 | Aufruf | Modus | Parameter | Ergebnis |
 |---|---|---|---|
-| `tools.open` | sync | `{id, name, tools: [{name, description, parameters (JSON-Schema)}]}` | `null`; ab jetzt aufrufbar |
+| `tools.open` | sync | `{id, name, tools: [{name, description, parameters (JSON-Schema), readOnly, destructive (je true, false oder null = keine Angabe)}]}` | `null`; ab jetzt aufrufbar |
 | `tools.update` | sync | `{id, tools}` | `null`; ersetzt die Liste |
 | `tools.close` | sync | `{id}` | `null`; offene Aufrufe enden mit Fehler, `tools.wait` endet |
 | `tools.result` | sync | `{call, content: [{type: "text", text} \| {type: "image", mimeType, data (base64)}], isError}` | `null`; Antwort auf `tools.call` |
+| `tools.progress` | sync | `{call, progress (0–1), message (Text oder null)}` | `null`; Fortschritt eines offenen Aufrufs, verlängert auch die Wartezeit |
 | `tools.wait` | async | `{id}` | `null`, sobald die Werkzeuge geschlossen sind (hält den Lauf offen) |
 
 Werkzeugnamen: Buchstaben, Ziffern, `_` und `-`, höchstens 64 Zeichen. Am Ende des Laufs schließt der Host alle Werkzeuge.
-Aufrufe ohne Antwort beendet der Host nach 5 Minuten mit Fehler.
+Aufrufe beendet der Host mit Fehler, wenn 5 Minuten lang weder Antwort noch Fortschritt kommt.
 
 ### widget
 
@@ -308,6 +309,7 @@ Auch hier kein eigener Aufruf, sondern Lauf-Optionen und Lauf-Ergebnis:
   Ohne `setMenuBar`, aber mit `Script.setWidget`, baut der Kern den Eintrag aus dem Widget (erster Text oben, weitere Texte und Daten im Menü;
   Daten als `{date (ms), style}`). Ergebnis: `{ok, menuBar: {title, symbol, items, refreshAfter (ms)|null}}`.
   Mac: ohne `refreshAfter` alle 5 Minuten, frühestens nach 30 Sekunden (`MenuBarContent`).
+- **Start für ein Werkzeug** (KI-App ruft ein Werkzeug eines Scripts auf, das nicht läuft): `config.runsForTools = true`, `config.runsInApp = false`.
 - **Zeitplan/Auslöser:** `config.runsOnSchedule = true`, `config.runsInApp = false`, `args.trigger` = `"interval"`, `"daily"`,
   `"launch"` (Start von ScriptX) oder `"wake"` (Mac aufgewacht).
 
@@ -320,3 +322,4 @@ Auch hier kein eigener Aufruf, sondern Lauf-Optionen und Lauf-Ergebnis:
 | `ai.delta` | `{id, text}` – nächstes Stück der Antwort |
 | `ai.tool` | `{id, call, tool, arguments}` – die KI ruft ein Werkzeug des Scripts auf; Antwort mit `ai.toolResult` |
 | `tools.call` | `{id, call, tool, arguments}` – eine KI-App ruft ein Werkzeug auf; Antwort mit `tools.result` |
+| `tools.cancel` | `{id, call}` – die KI-App hat den Aufruf abgebrochen; eine Antwort ist nicht mehr nötig |

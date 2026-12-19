@@ -103,6 +103,7 @@ export function createMockHost(opts = {}) {
     aiCancel: new Map(), // id → Abbruch auslösen
     toolServers: new Map(), // id → {name, tools, closed} (tools.open)
     toolCalls: new Map(), // Kennung des Aufrufs → Antwort abwarten (mock.callTool)
+    toolProgress: [], // gemeldeter Fortschritt (tools.progress)
     toolWaiters: new Map(), // id → tools.wait beenden
     requests: [],
     notDownloaded: new Set(opts.notDownloaded ?? []),
@@ -586,6 +587,10 @@ export function createMockHost(opts = {}) {
       state.toolCalls.delete(call);
       return null;
     },
+    'tools.progress': (p) => {
+      state.toolProgress.push(p);
+      return null;
+    },
     'tools.wait': async ({ id }) => new Promise((resolve) => {
       if (state.toolServers.get(id)?.closed) resolve(null);
       else state.toolWaiters.set(id, () => resolve(null));
@@ -646,11 +651,16 @@ export function createMockHost(opts = {}) {
     emit(event, data) {
       deliver(JSON.stringify({ event, data }));
     },
+    /** Aufruf abbrechen wie eine KI-App. */
+    cancelTool(id, call) {
+      deliver(JSON.stringify({ event: 'tools.cancel', data: { id, call } }));
+    },
     /** Werkzeug aufrufen wie eine KI-App; liefert {content, isError}. */
     callTool(id, tool, args = {}) {
       const call = `call${seq++}`;
       const answer = new Promise((resolve) => state.toolCalls.set(call, resolve));
       deliver(JSON.stringify({ event: 'tools.call', data: { id, call, tool, arguments: args } }));
+      answer.call = call; // für mock.cancelTool
       return answer;
     },
   };

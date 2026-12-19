@@ -55,6 +55,8 @@ public struct RunOptions: Sendable {
     /// Lauf für die Menüleiste (config.runsInMenuBar); `menuBarAction` = gewählter Eintrag (→ args.menuBarAction).
     public var menuBar = false
     public var menuBarAction: String?
+    /// Lauf, weil eine KI-App ein Werkzeug dieses Scripts braucht (config.runsForTools).
+    public var forTools = false
     /// Lauf nach Zeitplan oder Auslöser (config.runsOnSchedule, args.trigger).
     public var trigger: ScheduleTrigger?
 
@@ -84,6 +86,7 @@ public struct RunOptions: Sendable {
         var config: [String: Any] = [:]
         if inBackground { config = ["runsInApp": false, "runsWithSiri": true] }
         if menuBar { config = ["runsInApp": false, "runsInMenuBar": true] }
+        if forTools { config = ["runsInApp": false, "runsForTools": true] }
         if trigger != nil { config = ["runsInApp": false, "runsOnSchedule": true] }
         if let widgetFamily { config = ["runsInApp": false, "runsInWidget": true, "widgetFamily": widgetFamily] }
         let data = (try? JSONSerialization.data(withJSONObject: ["args": args, "config": config])) ?? Data("{}".utf8)
@@ -254,6 +257,7 @@ public final class ScriptEngine: @unchecked Sendable {
     public func run(path: String, options: RunOptions = RunOptions(),
                     completion: @escaping @Sendable (RunResult) -> Void) {
         host.ai.scriptName = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
+        host.tools.scriptName = host.ai.scriptName ?? ""
         queue.async {
             self.lastException = nil
             let promise = self.api?.invokeMethod("runFileJSON", withArguments: [path, options.json()])

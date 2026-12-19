@@ -37,6 +37,8 @@ export const MESSAGES_EN = {
   'AI.tools: Werkzeugname „{0}“ kommt doppelt vor.': 'AI.tools: Tool name "{0}" appears twice.',
   'AI.tools muss eine Liste von Werkzeugen sein.': 'AI.tools must be a list of tools.',
   'AI: Werkzeuge können der KI nur Text oder JSON zurückgeben.': 'AI: Tools can only return text or JSON to the AI.',
+  '{0}: {1} muss true oder false sein.': '{0}: {1} must be true or false.',
+  'onCancel braucht eine Funktion.': 'onCancel needs a function.',
   'Die Werkzeuge sind nicht mehr bereit.': 'The tools are no longer available.',
   'Unbekanntes Werkzeug: {0}': 'Unknown tool: {0}',
   'Abbrechen': 'Cancel',

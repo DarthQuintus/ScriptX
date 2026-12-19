@@ -947,6 +947,7 @@ declare const config: {
   runsFromHomeScreen: boolean;
   widgetFamily: string;
   runsInMenuBar: boolean;
+  runsForTools: boolean;
   runsOnSchedule: boolean;
 };
 

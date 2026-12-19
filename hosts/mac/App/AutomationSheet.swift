@@ -1,13 +1,15 @@
 import ScriptXKit
 import SwiftUI
 
-/// „Automatisch ausführen“: Script in der Menüleiste zeigen und/oder nach Zeitplan und bei Ereignissen laufen lassen.
+/// „Automatisch ausführen“: Script in der Menüleiste zeigen, nach Zeitplan und bei Ereignissen laufen lassen oder
+/// seine Werkzeuge für KI-Apps auf Abruf bereitstellen.
 struct AutomationSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var model: AppModel
     let script: ScriptInfo
 
     @State private var inMenuBar = false
+    @State private var forTools = false
     @State private var schedule = ScriptSchedule()
     @State private var loaded = false
 
@@ -48,6 +50,16 @@ struct AutomationSheet: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
+                Section {
+                    Toggle("Werkzeuge auf Abruf bereitstellen", isOn: $forTools)
+                    if forTools { ToolScriptStatus(tools: model.toolScripts, name: script.name) }
+                } header: {
+                    Text("KI-Apps (MCP)")
+                } footer: {
+                    Text("Für Scripts mit AITools: Ruft eine KI-App ein Werkzeug auf, startet ScriptX das Script im Hintergrund (config.runsForTools) und beendet es nach 2 Minuten ohne Aufruf. Beim Einschalten läuft es einmal, damit ScriptX seine Werkzeuge kennt.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+
                 if let next = model.scheduler.next[script.name] {
                     Text("Nächster Lauf: \(next.formatted(date: .abbreviated, time: .shortened))").foregroundStyle(.secondary)
                 }
@@ -65,6 +77,7 @@ struct AutomationSheet: View {
             guard !loaded else { return }
             loaded = true
             inMenuBar = model.menuBar.contains(script.name)
+            forTools = model.toolScripts.contains(script.name)
             schedule = model.scheduler.schedule(for: script.name)
         }
     }
@@ -101,9 +114,28 @@ struct AutomationSheet: View {
 
     private func save() {
         // Läuft das Script künftig ohne Zutun, muss es vertrauenswürdig sein (fragt bei Scripts aus dem Internet).
-        if (inMenuBar || schedule.isActive) && !ScriptTrust.shared.mayRun(path: script.path, origin: .user) { return }
+        if (inMenuBar || forTools || schedule.isActive) && !ScriptTrust.shared.mayRun(path: script.path, origin: .user) { return }
         model.menuBar.set(script.name, enabled: inMenuBar)
         model.scheduler.set(schedule, for: script.name)
+        model.toolScripts.set(script.name, enabled: forTools)
         dismiss()
+    }
+}
+
+/// Bekannte Werkzeuge des Scripts bzw. warum es keine gibt.
+private struct ToolScriptStatus: View {
+    @ObservedObject var tools: ToolScripts
+    let name: String
+
+    var body: some View {
+        if let error = tools.errors[name] {
+            HStack(alignment: .firstTextBaseline) {
+                Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+                Spacer()
+                Button("Erneut versuchen") { tools.learn(name) }
+            }
+        } else if !tools.toolNames(name).isEmpty {
+            LabeledContent("Werkzeuge") { Text(verbatim: tools.toolNames(name).joined(separator: ", ")) }
+        }
     }
 }

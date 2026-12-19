@@ -21,6 +21,11 @@ const TOOL_NAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Prüft ein Werkzeug {name, description, parameters (JSON-Schema), run}; `where` steht vor der Fehlermeldung. */
 export function checkAITool(tool, where) {
+  const hint = (t, key, place) => {
+    const v = t[key] ?? null;
+    if (v !== null && typeof v !== 'boolean') throw new TypeError(msg('{0}: {1} muss true oder false sein.', place, key));
+    return v;
+  };
   if (!tool || typeof tool !== 'object') throw new TypeError(msg('{0}: Werkzeug muss ein Objekt sein.', where));
   const name = String(tool.name ?? '');
   if (!TOOL_NAME_PATTERN.test(name)) throw new TypeError(msg('{0}: Ungültiger Name „{1}“ (nur Buchstaben, Ziffern, _ und -, höchstens 64 Zeichen).', where, name));
@@ -29,7 +34,10 @@ export function checkAITool(tool, where) {
   if (typeof parameters !== 'object' || parameters.type !== 'object') {
     throw new TypeError(msg('{0}: parameters von „{1}“ muss ein JSON-Schema mit type "object" sein.', where, name));
   }
-  return { name, description: String(tool.description ?? ''), parameters: JSON.parse(JSON.stringify(parameters)), run: tool.run };
+  return {
+    name, description: String(tool.description ?? ''), parameters: JSON.parse(JSON.stringify(parameters)), run: tool.run,
+    readOnly: hint(tool, 'readOnly', where), destructive: hint(tool, 'destructive', where),
+  };
 }
 
 function checkAITools(list) {

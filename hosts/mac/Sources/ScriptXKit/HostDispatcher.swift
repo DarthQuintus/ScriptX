@@ -203,6 +203,9 @@ final class HostDispatcher: @unchecked Sendable {
         case "tools.close":
             tools.close(try str(p, "id"))
             return nil
+        case "tools.progress":
+            tools.progress(p)
+            return nil
         case "tools.result":
             tools.result(p)
             return nil

@@ -23,6 +23,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   runsWithSiri: false,
   widgetFamily: null,
   runsInMenuBar: false, // nur ScriptX: Lauf für die Menüleiste (ScriptX.setMenuBar)
+  runsForTools: false, // nur ScriptX: von einer KI-App gestartet, die ein Werkzeug des Scripts (AITools) braucht
   runsOnSchedule: false, // nur ScriptX: Lauf nach Zeitplan oder Auslöser (args.trigger)
 });
 
