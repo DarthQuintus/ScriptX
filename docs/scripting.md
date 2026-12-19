@@ -153,6 +153,7 @@ tools.addPrompt({
 
 - `run` of a prompt returns text or a list like `[{ role: "user", content: "…" }, { role: "assistant", content: "…" }]`. The values in its
   arguments are always text. `read(call)` and `run(args, call)` get the same second parameter `call` as tools.
+- The Claude app only asks for resources and prompts when it starts. Start your script first and then Claude, or turn on **Offer tools on demand**.
 - Claude app: both are in the **+** menu under the ScriptX connector; you attach a resource yourself. Claude Code: type `@` for resources (Claude can
   also read them on its own) and `/` for prompts, e.g. `/mcp__scriptx__week 52`. What Claude should fetch by itself is better off as a tool.
 - ScriptX assigns the address of a resource: `script://<script>/<name>`. Remove with `removeResource(name)` and `removePrompt(name)`.

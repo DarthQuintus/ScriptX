@@ -190,7 +190,10 @@ Quellen: OpenAI-Doku zu Codex (learn.chatgpt.com/docs: auth, non-interactive-mod
   Prompts mit Argumenten über einen Dialog, Ressourcen hängt der Nutzer an. Was die KI selbst holen soll, bleibt ein Werkzeug.
 - Geprüft mit Claude Code 2.1.341 (`claude -p`, eigener `SCRIPTX_MCP_DIR`, `KI-Werkzeuge.js`), alte und neue Fassung (`MCP_SDK_GENERATION=v1`/`v2`): Ressource gelistet
   und gelesen, Prompt mit Argument geholt. `MCPClient` gegen `scriptx mcp`: alle fünf Methoden.
-- **Noch offen:** Anzeige in der Claude-App (nach dem Neubau der App und Neustart von Claude), `list_changed` in einer interaktiven Sitzung, Ressourcen auf Abruf in der App,
+- Geprüft in der Claude-App (2026-12-19, vom Nutzer): Ressource aus `KI-Werkzeuge.js` angehängt, Claude gab den Inhalt richtig wieder (`resources/read` im Protokoll);
+  Prompt `woche_planen` mit „KW 52“ gewählt, er kommt als angehängter Text in den Chat und Claude plante die Woche.
+  Bei `list_changed` holt die Claude-App nur die Werkzeuge neu; Ressourcen und Prompts fragt sie nur beim Start ab. Das Script muss also schon laufen oder auf Abruf bereitstehen.
+- **Noch offen:** `list_changed` in einer interaktiven Sitzung, Ressourcen auf Abruf in der App,
   Bilder als Ressource in den KI-Apps.
 - Nicht umgesetzt, weil Claude es nicht zeigt bzw. nicht unterstützt: eigene Adressvorlagen in `AITools`, Meldungen über geänderte Inhalte (`resources/updated`).
 
