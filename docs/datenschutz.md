@@ -20,6 +20,10 @@ Starte deshalb nur Scripts, denen du vertraust, besonders aus der Galerie oder v
 ScriptX fragt nach, bevor eine andere App, eine Webseite oder ein Kurzbefehl ein Script startet, das du in ScriptX noch nie ausgeführt hast,
 und beim ersten Start eines Scripts, das aus dem Internet geladen wurde. Zurücksetzen lässt sich das unter Einstellungen › Sicherheit.
 
+Scripts laden in der App nur verschlüsselt (HTTPS); unverschlüsselte Adressen (HTTP) außerhalb des lokalen Netzes sperrt macOS. Unter
+Einstellungen › Sicherheit › Ausnahmen für HTTP kannst du einzelne Domains freigeben. Die Liste ist anfangs leer. Andere im selben Netz können
+solche Abrufe mitlesen und verändern. ScriptX führt sie mit `/usr/bin/curl` aus, die Sperre für alles andere bleibt bestehen.
+
 ## KI
 
 Nutzt ein Script die Klasse `AI`, startet ScriptX das Programm des in Einstellungen › KI gewählten Anbieters mit deiner eigenen

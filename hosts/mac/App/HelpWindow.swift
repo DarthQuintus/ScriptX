@@ -67,6 +67,7 @@ struct MacDifferencesView: View {
                         item("Widgets brauchen ScriptX", "Die Scripts der Schreibtisch-Widgets laufen in ScriptX. Damit sie aktuell bleiben, schalte in den Einstellungen „Bei der Anmeldung starten“ ein. Knöpfe in Widgets wirken nur, solange ScriptX läuft.")
                         item("Links auf Scripts", "Adressen wie scriptable:///run/… lenkt ScriptX auf sich um. Für neue Links gibt URLScheme.forRunningScript() eine scriptx://-Adresse.")
                         item("Kurzbefehle", "Nutze in der Kurzbefehle-App die Aktion „Script ausführen“ von ScriptX. Läuft das Script schon, meldet sie einen Fehler.")
+                        item("Adressen mit http://", "ScriptX lädt nur verschlüsselt (HTTPS). Braucht ein Script eine Seite, die es nur über HTTP gibt, trage ihre Domain unter Einstellungen › Sicherheit › Ausnahmen für HTTP ein.")
                         item("Mitteilungen", "Alle Töne werden zum Standardton. Script-Ansichten in Mitteilungen (runsInNotification) gibt es nicht.")
                         item("Dialoge", "Alerts, Datumsauswahl sowie Kalender- und Kontaktdialoge sehen aus wie Mac-Dialoge und sind teils einfacher als auf dem iPad. Contact.note bleibt leer.")
                     }

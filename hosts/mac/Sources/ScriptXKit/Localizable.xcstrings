@@ -1547,6 +1547,16 @@
         }
       }
     },
+    "Ungültige Methode oder Kopfzeile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid method or header"
+          }
+        }
+      }
+    },
     "Ungültige URL: %@": {
       "localizations": {
         "en": {
@@ -1573,6 +1583,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Invalid Base64"
+          }
+        }
+      }
+    },
+    "Unverschlüsselte Abrufe (HTTP) von %@ sind gesperrt. Ausnahme eintragen: Einstellungen › Sicherheit. (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Unverschlüsselte Abrufe (HTTP) von %1$@ sind gesperrt. Ausnahme eintragen: Einstellungen › Sicherheit. (%2$@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unencrypted requests (HTTP) to %@ are blocked. Add an exception: Settings › Security. (%@)"
           }
         }
       }
@@ -1709,6 +1735,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Destination already exists: %@"
+          }
+        }
+      }
+    },
+    "Zu viele Weiterleitungen (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many redirects (%@)"
           }
         }
       }

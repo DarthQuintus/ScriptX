@@ -4,6 +4,7 @@ import Foundation
 public enum ScriptXSettings {
     public static let folderKey = "icloudRoot"
     public static let bookmarksKey = "fileBookmarks"
+    public static let httpExceptionsKey = "httpExceptions"
     static let appID = "local.scriptx.mac"
 
     /// In der App die eigenen Einstellungen, im Terminal die der App.
@@ -22,4 +23,13 @@ public enum ScriptXSettings {
         get { store.dictionary(forKey: bookmarksKey) as? [String: String] ?? [:] }
         set { store.set(newValue, forKey: bookmarksKey) }
     }
+
+    /// Domains, von denen Scripts unverschlüsselt (HTTP) laden dürfen. Trägt nur der Nutzer ein (Einstellungen › Sicherheit).
+    public static var httpExceptions: [String] {
+        get { (store.stringArray(forKey: httpExceptionsKey) ?? []).compactMap(PlainHTTP.normalize) }
+        set { store.set(Array(Set(newValue.compactMap(PlainHTTP.normalize))).sorted(), forKey: httpExceptionsKey) }
+    }
+
+    /// Domain aus einer Eingabe („http://www.beispiel.de/seite“ → „beispiel.de“); nil = keine Domain.
+    public static func httpDomain(from input: String) -> String? { PlainHTTP.normalize(input) }
 }

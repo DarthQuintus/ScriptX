@@ -20,6 +20,10 @@ So only run scripts you trust, especially from the gallery or from websites.
 ScriptX asks before another app, a website or a shortcut starts a script you have never run in ScriptX, and the first time you start a
 script that was downloaded from the internet. You can reset this under Settings › Security.
 
+In the app, scripts only load over encrypted connections (HTTPS); macOS blocks unencrypted addresses (HTTP) outside the local network. Under
+Settings › Security › HTTP Exceptions you can allow individual domains. The list is empty at first. Others on the same network can read and
+change such requests. ScriptX runs them with `/usr/bin/curl`; everything else stays blocked.
+
 ## AI
 
 When a script uses the `AI` class, ScriptX starts the program of the provider chosen in Settings › AI, with your own sign-in:

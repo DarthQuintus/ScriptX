@@ -40,6 +40,8 @@ Scriptable-Ordner in iCloud Drive.
   awesome-scriptable (README) und scriptables.de (HTML, alle Seiten); geladen wird erst beim Öffnen der Galerie, höchstens einmal am Tag.
 - Schutz vor fremden Scripts: `ScriptTrust` (App) fragt vor dem Start von außen (`runScript(named:origin:)`, Vorgabe `.external`) und bei
   aus dem Internet geladenen Dateien (`com.apple.quarantine`); KI-Rückfrage über `AIPermission.ask` (ScriptXKit, in der CLI nil = ohne Rückfrage).
+- HTTP: macOS sperrt es für die App (App Transport Security, bleibt zu). Ausnahmen trägt nur der Nutzer ein (`ScriptXSettings.httpExceptions`,
+  Einstellungen › Sicherheit); `NetworkHost` schickt genau diese Domains über `PlainHTTP` (`/usr/bin/curl`). Gilt nicht für WebView und Bilder in Tabellen.
 - Schlüsselbund: fehlt ein Schlüssel bei `Keychain.get`, fragt die App über `SecretPrompt.ask` (`Secrets`, App). Übertragung vom iPad:
   `KeyTransfer.js` (Ressource in ScriptXKit, läuft in Scriptable, eigene SHA-256/PBKDF2) ↔ `KeyTransfer.swift`; `KeychainTransferTests` prüft beide Seiten.
 - Fehlersuche: Konsole (`ConsoleView`) zeigt Netzanfragen (`LogLevel.network`, nur vom Host) und Fehlerzeilen (`LogEntry.line` aus `log.write`).

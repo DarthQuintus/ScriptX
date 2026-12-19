@@ -288,12 +288,32 @@
         }
       }
     },
+    "Abschnitte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sections"
+          }
+        }
+      }
+    },
     "Abschnitte und Reihenfolge – Kacheln lassen sich auch ziehen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sections and order – you can also drag tiles"
+          }
+        }
+      }
+    },
+    "Adressen mit http://": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Addresses with http://"
           }
         }
       }
@@ -555,6 +575,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Run"
+          }
+        }
+      }
+    },
+    "Ausnahme entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove exception"
+          }
+        }
+      }
+    },
+    "Ausnahmen für HTTP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTP Exceptions"
           }
         }
       }
@@ -1068,6 +1108,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The same scripts"
+          }
+        }
+      }
+    },
+    "Domain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domain"
           }
         }
       }
@@ -1800,6 +1850,16 @@
         }
       }
     },
+    "Hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
     "Hinzufügen …": {
       "localizations": {
         "en": {
@@ -2249,6 +2309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empty – drag tiles here or use “Move to”"
+          }
+        }
+      }
+    },
+    "Leer – Scripts über Rechtsklick › „Verschieben nach“ einordnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty – right-click a script and choose “Move To” to add it"
           }
         }
       }
@@ -3291,6 +3361,16 @@
         }
       }
     },
+    "ScriptX lädt nur verschlüsselt (HTTPS). Braucht ein Script eine Seite, die es nur über HTTP gibt, trage ihre Domain unter Einstellungen › Sicherheit › Ausnahmen für HTTP ein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ScriptX only loads over encrypted connections (HTTPS). If a script needs a site that is only available over HTTP, add its domain under Settings › Security › HTTP Exceptions."
+          }
+        }
+      }
+    },
     "ScriptX startet %@ mit deiner eigenen Anmeldung und nutzt nur dein Abo (%@), nie API-Schlüssel. Was ein Script mitschickt, geht an %@.": {
       "localizations": {
         "en": {
@@ -3437,6 +3517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scripts can read and change your files, send data over the internet and – with your permission – use your calendar, contacts and location. Only run scripts you trust."
+          }
+        }
+      }
+    },
+    "Scripts laden sonst nur verschlüsselt (HTTPS). Für diese Domains, mit und ohne www., ist auch HTTP erlaubt. Andere im selben Netz können solche Abrufe mitlesen und verändern. Gilt für Request, nicht für WebView.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripts otherwise only load over encrypted connections (HTTPS). HTTP is also allowed for these domains, with and without www. Others on the same network can read and change such requests. Applies to Request, not to WebView."
           }
         }
       }
@@ -4459,6 +4549,16 @@
         }
       }
     },
+    "Zurück zur Übersicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Overview"
+          }
+        }
+      }
+    },
     "Zurücksetzen": {
       "localizations": {
         "en": {
@@ -4741,36 +4841,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” was not started: the script is not trusted yet – run it once by hand."
-          }
-        }
-      }
-    },
-    "Abschnitte": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sections"
-          }
-        }
-      }
-    },
-    "Zurück zur Übersicht": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to Overview"
-          }
-        }
-      }
-    },
-    "Leer – Scripts über Rechtsklick › „Verschieben nach“ einordnen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empty – right-click a script and choose “Move To” to add it"
           }
         }
       }

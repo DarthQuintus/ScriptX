@@ -251,6 +251,19 @@ private struct KeychainSettings: View {
 private struct SecuritySettings: View {
     @ObservedObject private var trust = ScriptTrust.shared
     @State private var confirmReset = false
+    @State private var httpDomains = ScriptXSettings.httpExceptions
+    @State private var newDomain = ""
+
+    private func addDomain() {
+        guard let domain = ScriptXSettings.httpDomain(from: newDomain) else { return }
+        setDomains(httpDomains + [domain])
+        newDomain = ""
+    }
+
+    private func setDomains(_ domains: [String]) {
+        ScriptXSettings.httpExceptions = domains
+        httpDomains = ScriptXSettings.httpExceptions
+    }
 
     var body: some View {
         Form {
@@ -269,6 +282,25 @@ private struct SecuritySettings: View {
                 Text("KI erlaubt für")
             } footer: {
                 Text("Diese Scripts dürfen die KI über dein Abo fragen. Andere Scripts fragen vorher nach.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                ForEach(httpDomains, id: \.self) { domain in
+                    HStack {
+                        Text(domain)
+                        Spacer()
+                        Button { setDomains(httpDomains.filter { $0 != domain }) } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.plain).help("Ausnahme entfernen").accessibilityLabel("Ausnahme entfernen")
+                    }
+                }
+                HStack {
+                    TextField("Domain", text: $newDomain, prompt: Text(verbatim: "example.com")).onSubmit(addDomain)
+                    Button("Hinzufügen", action: addDomain).disabled(ScriptXSettings.httpDomain(from: newDomain) == nil)
+                }
+            } header: {
+                Text("Ausnahmen für HTTP")
+            } footer: {
+                Text("Scripts laden sonst nur verschlüsselt (HTTPS). Für diese Domains, mit und ohne www., ist auch HTTP erlaubt. Andere im selben Netz können solche Abrufe mitlesen und verändern. Gilt für Request, nicht für WebView.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
